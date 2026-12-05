@@ -20,6 +20,8 @@ import (
 
 func (a *App) mcpCmd() *cobra.Command {
 	var httpAddr, token string
+	var allowHosts []string
+	var allowAnyHost, allowRaw bool
 	cmd := &cobra.Command{
 		Use:   "mcp [--http <host:port> [--token <bearer>]]",
 		Short: "Serve the project's requests to AI agents over MCP (stdio, or HTTP)",
@@ -35,13 +37,19 @@ Register it with your agent, for example:
 another machine or in a container. Bind the loopback interface, or set
 --token (or APIC_MCP_TOKEN): the server runs the project's requests with
 the project's credentials, and refuses to listen on any other interface
-without a bearer token guarding it.`,
+without a bearer token guarding it.
+
+The agent chooses the request and its variables, so the server sends only
+to hosts the project's request and env files write out in a URL; a host
+that comes from a variable alone is refused. --allow-host adds one,
+--allow-any-host lifts the rule. curl_request returns placeholders for
+credentials unless the server was started with --allow-raw.`,
 		Example: `  apic mcp --dir ./api --env dev
   apic mcp --http 127.0.0.1:8765
   APIC_MCP_TOKEN=$(openssl rand -hex 16) apic mcp --http 0.0.0.0:8765`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			cfg := mcp.Config{Dir: a.g.dir, Env: a.g.env, Version: Version}
+			cfg := mcp.Config{Dir: a.g.dir, Env: a.g.env, Version: Version, AllowHosts: allowHosts, AllowAnyHost: allowAnyHost, AllowRaw: allowRaw}
 			if httpAddr != "" {
 				if token == "" {
 					token = os.Getenv("APIC_MCP_TOKEN")
@@ -70,6 +78,9 @@ without a bearer token guarding it.`,
 	}
 	cmd.Flags().StringVar(&httpAddr, "http", "", "serve the streamable HTTP transport on this host:port instead of stdio")
 	cmd.Flags().StringVar(&token, "token", "", "bearer token clients must send (default $APIC_MCP_TOKEN); required off the loopback interface")
+	cmd.Flags().StringArrayVar(&allowHosts, "allow-host", nil, "a host (or host:port) requests may go to besides those the project's files name (repeatable)")
+	cmd.Flags().BoolVar(&allowAnyHost, "allow-any-host", false, "send requests to any host, including one only the agent's variables name")
+	cmd.Flags().BoolVar(&allowRaw, "allow-raw", false, "let curl_request return live credentials when the agent asks for raw")
 	cmd.AddCommand(a.mcpInstallCmd())
 	return cmd
 }

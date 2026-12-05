@@ -97,7 +97,7 @@ Exit 2. A `{{placeholder}}` in the request has no value from any source: `--var`
 
 ### E102 request cannot be built
 
-Exit 2. The request's text could not be turned into a request: a built-in with bad arguments (`{{$randomInt 5 1}}`), an unknown built-in, a URL that does not parse once its placeholders are filled in, or a GraphQL body whose variables are not a JSON object.
+Exit 2. The request's text could not be turned into a request: a built-in with bad arguments (`{{$randomInt 5 1}}`), an unknown built-in, a URL that does not parse once its placeholders are filled in, or a GraphQL body whose variables are not a JSON object. Over `apic mcp` it is also a request whose URL, once its variables are filled in, is for a host the project's files do not name: start the server with `--allow-host`.
 
 **What to do:** Check the placeholder, URL, header or body the message names.
 
@@ -357,3 +357,4 @@ a file with an error-severity diagnostic refuses to run with
 | `unknown-auth-key` | a field of a `Security.Auth` configuration that apic does not act on |
 | `unknown-directive` | a `# @directive` apic does not know (ignored) |
 | `unknown-selector` | a selector that is not status, statusText, duration, header.*, cookie.*, body or body.$*, or a body path apic cannot read |
+| `var-expansion` | a file variable that refers to itself, or expands through more variable references or levels than a run follows |

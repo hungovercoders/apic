@@ -126,7 +126,7 @@ Tools exposed:
 | `clear_session {env?, all?}` | forget captured values and cookies |
 | `run_features {paths?, tags?, env?, vars?, use_session?}` | run Gherkin features; returns pass/fail counts and the failing steps. Scenarios are isolated unless `use_session` shares `.apic/session.json` with the other tools (see [testing.md](testing.md)) |
 | `validate_project {}` | parse every `.http` file and report problems with file, line, column and code, without sending anything; the same shape as `apic validate --json`. For an agent that just edited a file |
-| `curl_request {name, env?, vars?, raw?, lang?}` | the equivalent curl command (or with `lang`, HTTPie, PowerShell, Python, JavaScript or Go), `{"id", "lang", "command"}`, with credentials as shell placeholders and values masked unless `raw` is set; a missing variable is an error naming it, as for `apic curl` |
+| `curl_request {name, env?, vars?, raw?, lang?}` | the equivalent curl command (or with `lang`, HTTPie, PowerShell, Python, JavaScript or Go), `{"id", "lang", "command"}`, with credentials as shell placeholders and values masked (`raw` returns them live, on a server started with `--allow-raw`); a missing variable is an error naming it, as for `apic curl` |
 
 Each `.http` file is also exposed as a resource so the agent can read the
 definitions. Only the project's own `.http` and `.rest` files can be read this
@@ -138,6 +138,30 @@ server restarts). Assertion failures return `ok: false` rather than a tool error
 transport and usage problems return an error the agent can act on: the text
 is the message followed by `(E101 missing variable: <hint>)`, and the
 structured content is the same `{"error": {…}}` object the CLI writes.
+
+### What the server hands an agent
+
+Registering `apic mcp` gives the agent the project's requests and the
+credentials they carry, within two rules the command line does not have:
+
+- it can send any request in the project, with the project's credentials,
+  and read the response;
+- `vars` overrides any variable for one call, as `--var` does, but not
+  where the request goes: the server sends only to hosts the project's
+  request and env files write out in a URL. A host that comes from a
+  variable alone, a `baseUrl` the agent passed or a bare `{{host}}`, is
+  refused before anything is sent, and so is an auth token endpoint that
+  is not named. `apic mcp --allow-host api.example.com` adds a host and
+  `--allow-any-host` lifts the rule;
+- `curl_request` returns credentials as placeholders and masks. `raw`,
+  which returns them live, is refused unless the server was started with
+  `--allow-raw`;
+- it cannot read the env files, `.env` or the session, and it cannot write
+  a file other than through a request's own `>> file`.
+
+So give it to an agent you would let send those requests, point `--env`
+at an environment whose credentials you would hand it, and treat what the
+agent reads from an API's responses as able to steer it.
 
 ## 3. A skill (Claude Code, Codex, Cursor, any agent that loads skills)
 

@@ -50,6 +50,7 @@ var Codes = map[string]string{
 	"bad-step":            "a `# @step` phrase that does not parse",
 	"ambiguous-step":      "a `# @step` phrase that matches the same text as another step",
 	"bad-ref":             "a `# @ref` or `# @forceRef` whose target is not one request in the project",
+	"var-expansion":       "a file variable that refers to itself, or expands through more variable references or levels than a run follows",
 	"ref-cycle":           "a `# @ref` chain that leads back to the request it started from",
 	"bad-retry":           "a `# @retry` (or retry in apic.yaml) that is not `<attempts> [interval]`",
 	"bad-sleep":           "a `# @sleep` whose value is not a duration such as 500ms or 2s",

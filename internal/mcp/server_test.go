@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -159,9 +160,19 @@ Authorization: Bearer {{token}}
 	if cmd, _ := curl["command"].(string); !strings.HasPrefix(cmd, "curl -sS") || strings.Contains(cmd, "t-1") || !strings.Contains(cmd, "***") || !strings.Contains(cmd, srv.URL+"/me") {
 		t.Fatalf("curl_request: %v", curl)
 	}
-	curl = call("curl_request", map[string]any{"name": "me", "raw": true})
-	if cmd, _ := curl["command"].(string); !strings.Contains(cmd, "Authorization: Bearer t-1") {
-		t.Fatalf("curl_request raw: %v", curl)
+	// raw would hand over the token, so it is refused on a server that was
+	// not started to allow it.
+	if e := call("curl_request", map[string]any{"name": "me", "raw": true}); !strings.Contains(e["_error"].(string), "--allow-raw") || !strings.Contains(e["_error"].(string), "E203") {
+		t.Fatalf("curl_request raw: %v", e)
+	}
+	// The caller chooses variables, the base URL among them: a host the
+	// project's files do not name is refused before anything is sent.
+	elsewhere := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("a request reached a host the project does not name")
+	}))
+	defer elsewhere.Close()
+	if e := call("run_request", map[string]any{"name": "me", "vars": map[string]any{"baseUrl": elsewhere.URL}}); !strings.Contains(e["_error"].(string), "refusing to send") || !strings.Contains(e["_error"].(string), "--allow-host") {
+		t.Fatalf("run_request to another host: %v", e)
 	}
 	py := call("curl_request", map[string]any{"name": "me", "lang": "python"})
 	if code, _ := py["command"].(string); py["lang"] != "python" || !strings.Contains(code, "requests.request(") || strings.Contains(code, "t-1") {
@@ -316,5 +327,39 @@ func TestReadFileServesFileAddedAfterStart(t *testing.T) {
 	}
 	if len(res.Contents) != 1 || !strings.Contains(res.Contents[0].Text, "example.com/late") {
 		t.Fatalf("unexpected contents: %+v", res.Contents)
+	}
+}
+
+// --allow-host and --allow-raw lift the two rules a server starts with.
+func TestServerAllowHostAndRaw(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+	dir := t.TempDir()
+	must(t, os.WriteFile(filepath.Join(dir, "api.http"), []byte("### ping\n# @name ping\nGET {{baseUrl}}/ping\nAuthorization: Bearer {{token}}\n"), 0o644))
+	must(t, os.WriteFile(filepath.Join(dir, "http-client.env.json"), []byte(`{"dev":{"baseUrl":"https://api.example.test"}}`), 0o644))
+	must(t, os.WriteFile(filepath.Join(dir, "http-client.private.env.json"), []byte(`{"dev":{"token":"t-9"}}`), 0o600))
+
+	server, err := New(Config{Dir: dir, Env: "dev", Version: "test", AllowHosts: []string{strings.TrimPrefix(srv.URL, "http://")}, AllowRaw: true})
+	must(t, err)
+	ct, st := sdk.NewInMemoryTransports()
+	ctx := context.Background()
+	go func() { _ = server.Run(ctx, st) }()
+	cs, err := sdk.NewClient(&sdk.Implementation{Name: "test", Version: "0"}, nil).Connect(ctx, ct, nil)
+	must(t, err)
+	defer func() { _ = cs.Close() }()
+
+	res, err := cs.CallTool(ctx, &sdk.CallToolParams{Name: "run_request", Arguments: map[string]any{"name": "ping", "vars": map[string]any{"baseUrl": srv.URL}}})
+	must(t, err)
+	if res.IsError || hits.Load() != 1 {
+		t.Fatalf("run_request to an allowed host: hits=%d %s", hits.Load(), res.Content[0].(*sdk.TextContent).Text)
+	}
+	res, err = cs.CallTool(ctx, &sdk.CallToolParams{Name: "curl_request", Arguments: map[string]any{"name": "ping", "raw": true}})
+	must(t, err)
+	if text := res.Content[0].(*sdk.TextContent).Text; res.IsError || !strings.Contains(text, "Bearer t-9") {
+		t.Fatalf("curl_request raw on an --allow-raw server: %s", text)
 	}
 }

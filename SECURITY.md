@@ -97,7 +97,14 @@ this list and the behaviour is a bug worth reporting:
 - A `>> file` cannot replace the project's configuration, its request files,
   anything under `.git/` or `.apic/`, or an executable.
 - `apic curl --redact` emits shell placeholders rather than live credentials.
-- The MCP server serves only the project's own `.http` files.
+- The MCP server serves only the project's own `.http` files. It sends the
+  project's requests, with the project's credentials, only to hosts the
+  project's request and env files name, whatever variables its caller
+  passes, unless it was started with `--allow-host` or `--allow-any-host`;
+  and `curl_request` returns live credentials only on a server started with
+  `--allow-raw`. The site's
+  [agents page](https://apic.sh/agents/#what-the-server-hands-an-agent)
+  spells this out.
 - Over HTTP (`apic mcp --http`) the server binds the loopback interface
   unless a bearer token guards it; it refuses to listen on any other
   interface without `--token` or `APIC_MCP_TOKEN`, and answers every

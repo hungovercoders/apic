@@ -1,8 +1,10 @@
 package project
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -252,5 +254,59 @@ func TestLoadOverlayParsesBuffersInPlaceOfFiles(t *testing.T) {
 	}
 	if len(p.Diagnostics) != 1 || p.Diagnostics[0].Path != "api.http" || p.Diagnostics[0].Code != "bad-capture" {
 		t.Errorf("diagnostics = %+v, want the buffer's bad capture", p.Diagnostics)
+	}
+}
+
+// A file variable that fans out past what a run will expand, nests too
+// deeply or refers to itself is reported before anything runs; an ordinary
+// chain is not.
+func TestValidateWarnsAboutRunawayExpansion(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("@host = example.com\n@base = https://{{host}}/api\n@a0 = x\n")
+	for i := 1; i <= 5; i++ {
+		fmt.Fprintf(&b, "@a%d = %s\n", i, strings.Repeat(fmt.Sprintf("{{a%d}}", i-1), 10))
+	}
+	b.WriteString("@self = {{self}}\n\n### One\nGET {{base}}/{{a5}}\n")
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "api.http"), []byte(b.String()), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[int]bool{}
+	for _, d := range p.Validate() {
+		if d.Code == "var-expansion" {
+			got[d.Line] = true
+		}
+	}
+	// a4 is 11,111 references and a5 more; a3 (1,111) and the rest are fine.
+	if want := map[int]bool{7: true, 8: true, 9: true}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("var-expansion on lines %v, want %v", got, want)
+	}
+}
+
+// The hosts a project names are those its request and env files write out
+// in a URL; a placeholder is not a host.
+func TestNamedHosts(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"api.http":                     "@other = https://Files.example.com:8443/v1\n\n### One\nGET {{baseUrl}}/x\n\n### Two\nGET http://user:pw@literal.example.com:80/y\n\n### Three\nGET https://{{host}}/z\n",
+		"http-client.env.json":         `{"dev": {"baseUrl": "http://localhost:8089"}}`,
+		"http-client.private.env.json": `{"dev": {"tokenUrl": "https://login.example.com/oauth/token"}}`,
+		".env":                         "CALLBACK=https://[::1]:9000/cb\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{"files.example.com:8443": true, "literal.example.com": true, "localhost:8089": true, "login.example.com": true, "[::1]:9000": true}
+	if got := p.NamedHosts(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("NamedHosts = %v, want %v", got, want)
 	}
 }

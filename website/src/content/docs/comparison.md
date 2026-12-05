@@ -9,6 +9,14 @@ see the migration guides: from [Postman](migrate/postman.md),
 [Bruno](migrate/bruno.md), [Hurl](migrate/hurl.md),
 [httpyac](migrate/httpyac.md), and [curl and Taskfile](migrate/curl.md).
 
+## The short answer
+
+- **You have curl commands in a Taskfile, a Makefile or a wiki.** apic replaces them: the requests move into `.http` files and gain environments, a kept token, assertions and `--json`. [More](#against-taskfile--curl).
+- **You send `.http` files from VS Code, JetBrains or Neovim.** Keep doing that. apic runs the same files in the terminal, in CI and for agents; it is a partner, not a replacement. [More](#against-vs-code-rest-client-and-jetbrains-http-client).
+- **You use httpyac.** It is the closest tool and the richer one. Choose apic where Node is not welcome, or where an agent needs state between calls and an MCP server. [More](#against-httpyac).
+- **You use Bruno or Postman.** They are full products with a GUI and scripting. Choose apic if you want plain files your editor already understands, and one binary that an agent or a CI job can run. [Bruno](#against-bruno), [Postman](#against-postman).
+- **You use Hurl.** It is the closest single binary and stronger on protocol detail. Choose apic for the `.http` format, editor support, a session that persists and MCP. [More](#against-hurl).
+
 ## Summary
 
 "Editors" is VS Code REST Client and the JetBrains HTTP Client inside the
@@ -17,31 +25,31 @@ IDE; `ijhttp` is JetBrains' command-line runner for the same files, and
 Neovim. The other tools' cells follow their own documentation as of
 September 2026; they move fast, so a correction is a welcome pull request.
 
-| | Taskfile + curl | Editors | ijhttp | Kulala.nvim | httpyac | Bruno | Hurl | apic |
+| | apic | Taskfile + curl | Editors | ijhttp | Kulala.nvim | httpyac | Bruno | Hurl |
 |---|---|---|---|---|---|---|---|---|
-| Runs with nothing installed but a binary | curl is everywhere | editor only | needs a JVM (or Docker) | needs Neovim and curl | needs Node | needs Node for the CLI | yes | yes |
-| Request files editors can send with a click | no | yes (`.http`) | yes (`.http`) | yes (`.http`) | yes (`.http`) | Bruno app / extension (`.bru`) | no | yes (`.http`) |
-| Environments | shell vars | env files | env files | env files, `.env` | env files, `.env` | yes | `--variables-file` | env files, `.env`, shell, `--var` |
-| Capture and reuse values | shell plumbing | in-editor only | JS handlers, in one run | request references and scripts, in the editor | yes, in one run | JS scripts, in one run | yes, in one run | yes, and persisted between runs |
-| Assertions | none | none (JetBrains: JS) | JS (`client.test`) | JS or Lua | yes, plus JS | yes | yes | yes: JSONPath filters, types, length, JSON Schema |
-| Structured output for programs | curl's | no | JUnit report | no | `--json`, JUnit | reports (JSON, JUnit, HTML) | JSON report | JSON per request, NDJSON for flows, stable error codes |
-| Discovery (`list`, `describe`) | `task --list` | file tree | no | in the editor | no | GUI | no | yes |
-| Never prompts | yes | n/a | yes | n/a | picker unless `--all`/`--name` | yes | yes | yes |
-| MCP server for agents | no | no | no | no | no | no | no | yes |
-| Gherkin features without a Cucumber runtime | no | no | no | no | no | no | no | yes (`apic test`) |
-| Data-driven runs | shell loop | no | no | no | `@loop` | CSV and JSON in the CLI | no | yes (`run --data`) |
-| OpenAPI import | no | no | no | no | no | yes | no | yes |
-| Postman import | no | no | no | no | no | yes | no | yes (`apic import`, with environments and simple tests) |
-| curl export and import | is curl | yes | no | yes | extension | GUI | no | yes, plus HTTPie, PowerShell, Python, JavaScript and Go snippets |
-| Scripting | shell | JetBrains JS | JavaScript | JavaScript, Lua | JavaScript | JavaScript | no | no |
-| Auth helpers | via curl flags | some | basic, digest, OAuth2 (`Security.Auth`) | via curl, OAuth2 (`Security.Auth`) | OAuth2 (all flows), AWS, basic, digest | OAuth2, AWS, basic, digest | basic, AWS, digest | AWS SigV4 (no SDK), OAuth2 (client credentials, password, device code, authorization code with PKCE; JetBrains `Security.Auth` and `$auth.token`), digest, API key, basic, bearer, exec |
-| Cookie jar | via curl flags | some | yes | via curl | yes | yes | yes | yes (opt-in, per environment) |
-| Proxy | `-x` | IDE settings | `--proxy` | via curl | yes | yes | `-x` | yes (`--proxy`, `proxy:` and `noProxy:` in apic.yaml, `HTTP(S)_PROXY`) |
-| Client certificates, private CAs | via curl flags | JetBrains | `SSLConfiguration` | via curl | yes | yes | yes | yes (`tls:` in apic.yaml, flags, JetBrains `SSLConfiguration`) |
-| Multipart uploads with file parts | `curl -F` | yes | yes | yes | yes | yes | yes | yes |
-| HTTP version on the request line | `--http2` | JetBrains | yes | via curl | yes | no | `--http2` | yes (HTTP/1.1, HTTP/2) |
-| GraphQL, gRPC, WebSocket | curl for GraphQL | GraphQL (JetBrains: all three) | GraphQL, WebSocket | GraphQL, gRPC, WebSocket | GraphQL, gRPC, WS, MQTT, AMQP | yes | GraphQL | GraphQL; the rest are [not planned](#deliberately-not-planned) |
-| GUI | no | the editor | no | Neovim | VS Code extension | yes | no | terminal UI (`apic ui`) and a VS Code extension |
+| Runs with nothing installed but a binary | yes | curl is everywhere | editor only | needs a JVM (or Docker) | needs Neovim and curl | needs Node | needs Node for the CLI | yes |
+| Request files editors can send with a click | yes (`.http`) | no | yes (`.http`) | yes (`.http`) | yes (`.http`) | yes (`.http`) | Bruno app / extension (`.bru`) | no |
+| Environments | env files, `.env`, shell, `--var` | shell vars | env files | env files | env files, `.env` | env files, `.env` | yes | `--variables-file` |
+| Capture and reuse values | yes, and persisted between runs | shell plumbing | in-editor only | JS handlers, in one run | request references and scripts, in the editor | yes, in one run | JS scripts, in one run | yes, in one run |
+| Assertions | yes: JSONPath filters, types, length, JSON Schema | none | none (JetBrains: JS) | JS (`client.test`) | JS or Lua | yes, plus JS | yes | yes |
+| Structured output for programs | JSON per request, NDJSON for flows, stable error codes | curl's | no | JUnit report | no | `--json`, JUnit | reports (JSON, JUnit, HTML) | JSON report |
+| Discovery (`list`, `describe`) | yes | `task --list` | file tree | no | in the editor | no | GUI | no |
+| Never prompts | yes | yes | n/a | yes | n/a | picker unless `--all`/`--name` | yes | yes |
+| MCP server for agents | yes | no | no | no | no | no | no | no |
+| Gherkin features without a Cucumber runtime | yes (`apic test`) | no | no | no | no | no | no | no |
+| Data-driven runs | yes (`run --data`) | shell loop | no | no | no | `@loop` | CSV and JSON in the CLI | no |
+| OpenAPI import | yes | no | no | no | no | no | yes | no |
+| Postman import | yes (`apic import`, with environments and simple tests) | no | no | no | no | no | yes | no |
+| curl export and import | yes, plus HTTPie, PowerShell, Python, JavaScript and Go snippets | is curl | yes | no | yes | extension | GUI | no |
+| Scripting | no | shell | JetBrains JS | JavaScript | JavaScript, Lua | JavaScript | JavaScript | no |
+| Auth helpers | AWS SigV4 (no SDK), OAuth2 (client credentials, password, device code, authorization code with PKCE; JetBrains `Security.Auth` and `$auth.token`), digest, API key, basic, bearer, exec | via curl flags | some | basic, digest, OAuth2 (`Security.Auth`) | via curl, OAuth2 (`Security.Auth`) | OAuth2 (all flows), AWS, basic, digest | OAuth2, AWS, basic, digest | basic, AWS, digest |
+| Cookie jar | yes (opt-in, per environment) | via curl flags | some | yes | via curl | yes | yes | yes |
+| Proxy | yes (`--proxy`, `proxy:` and `noProxy:` in apic.yaml, `HTTP(S)_PROXY`) | `-x` | IDE settings | `--proxy` | via curl | yes | yes | `-x` |
+| Client certificates, private CAs | yes (`tls:` in apic.yaml, flags, JetBrains `SSLConfiguration`) | via curl flags | JetBrains | `SSLConfiguration` | via curl | yes | yes | yes |
+| Multipart uploads with file parts | yes | `curl -F` | yes | yes | yes | yes | yes | yes |
+| HTTP version on the request line | yes (HTTP/1.1, HTTP/2) | `--http2` | JetBrains | yes | via curl | yes | no | `--http2` |
+| GraphQL, gRPC, WebSocket | GraphQL; the rest are [not planned](#deliberately-not-planned) | curl for GraphQL | GraphQL (JetBrains: all three) | GraphQL, WebSocket | GraphQL, gRPC, WebSocket | GraphQL, gRPC, WS, MQTT, AMQP | yes | GraphQL |
+| GUI | terminal UI (`apic ui`) and a VS Code extension | no | the editor | no | Neovim | VS Code extension | yes | no |
 
 What is coming is tracked in the
 [epics on GitHub](https://github.com/hungovercoders/apic/issues?q=is%3Aissue+label%3Aepic):

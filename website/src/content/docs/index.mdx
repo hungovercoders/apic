@@ -23,18 +23,72 @@ hero:
 
 import { Tabs, TabItem, LinkCard, CardGrid } from '@astrojs/starlight/components';
 
-![apic ui --demo: send a request, run a file as a flow, read the checks, see what was captured](assets/apic-demo.svg)
+## A request is a text file
 
-```sh wrap
-apic demo                        # terminal 1: a fake API, a project in ./apic-demo
-cd apic-demo                     # terminal 2
-apic run login                   # POST, capture the token
-apic run whoami                  # reuse the token, check assertions
-apic run auth.http --json | jq   # a file as a flow, one JSON line each
-apic test                        # Gherkin features, same requests
-claude mcp add api -- apic mcp   # an agent calls them as tools
-apic ui --demo                   # or just the UI on the fake API
+Two requests from a file called `auth.http`. Each is what you would type
+into a REST client, and each `# @` comment is something apic does with it:
+
+```http title="auth.http"
+### Log in and keep the token
+# @name login
+# @assert status == 200
+# @capture token = body.$.access_token
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{"user": "{{user}}", "password": "{{password}}"}
+
+### Who am I, using the token login captured
+# @name whoami
+# @ref login
+# @assert status == 200
+# @assert body.$.email endsWith @example.com
+GET {{baseUrl}}/me
+Authorization: Bearer {{token}}
 ```
+
+Ask for the second request by name. apic sees it needs a token, logs in
+first, keeps the token for next time and checks both responses:
+
+```console title="apic run whoami"
+POST http://localhost:8089/auth/login
+200 OK · 1 ms · 30 B
+
+{
+  "access_token": "mock-token"
+}
+
+✓ status == 200
+↳ token = mock-token
+↳ ran login first (# @ref)
+
+GET http://localhost:8089/me
+200 OK · 0 ms · 30 B
+
+{
+  "email": "alice@example.com"
+}
+
+✓ status == 200
+✓ body.$.email endsWith @example.com
+```
+
+The exit code is 0, so the same command is a CI check. Add `--json` and it
+is one object a script or an AI agent can read. The file itself is still an
+ordinary `.http` file: everything apic adds is a comment, so VS Code,
+JetBrains and Neovim send it with one click, as before.
+
+## Why it's epic
+
+<CardGrid>
+{/* Component hrefs are attributes, not Markdown links, so they are written as the site serves them. */}
+<LinkCard title="Environments that travel" href="/format/#variables" description="http-client.env.json, .env, the shell and --var, with one precedence order you can print." />
+<LinkCard title="Tokens that persist" href="/format/#directives" description="Capture a value once; the next run, in a new shell or a new agent call, already has it." />
+<LinkCard title="Assertions and flows" href="/format/#assertion-operators" description="Check status, headers and JSON paths. A file runs in order with a pass/fail summary and an exit code." />
+<LinkCard title="Auth a text file cannot do" href="/auth/" description="AWS SigV4 with no SDK, OAuth2 with caching and refresh, basic, bearer, or any CLI that prints a token." />
+<LinkCard title="Gherkin without Cucumber" href="/testing/" description="Features run against the same requests with a built-in vocabulary. JUnit and cucumber reports included." />
+<LinkCard title="Built for agents" href="/agents/" description="Stable --json per request, discoverable requests, errors that say what to do next, and an MCP server." />
+</CardGrid>
 
 ## 30 seconds to epic
 
@@ -74,29 +128,36 @@ apic ui --demo
 </Tabs>
 
 `--demo` serves a small fake API inside the same process and opens the
-[terminal UI](tui.md) on an example project that targets it. There is
-nothing to sign up for or clone, and nothing is left behind when you quit.
+[terminal UI](tui.md) on an example project that targets it, the one the
+file above comes from. There is nothing to sign up for or clone, and
+nothing is left behind when you quit.
 
-:::tip[Prefer the plain CLI?]
-`apic demo` writes the same example project to `./apic-demo` and serves
-the API, so you can drive it by hand:
-`apic run login whoami -C apic-demo`.
-:::
+![apic ui --demo: send a request, run a file as a flow, read the checks, see what was captured](assets/apic-demo.svg)
 
-## Why it's epic
+## The rest, from the command line
 
-<CardGrid>
-{/* Component hrefs are attributes, not Markdown links, so they are written as the site serves them. */}
-<LinkCard title="Environments that travel" href="/format/#variables" description="http-client.env.json, .env, the shell and --var, with one precedence order you can print." />
-<LinkCard title="Tokens that persist" href="/format/#directives" description="Capture a value once; the next run, in a new shell or a new agent call, already has it." />
-<LinkCard title="Assertions and flows" href="/format/#assertion-operators" description="Check status, headers and JSON paths. A file runs in order with a pass/fail summary and an exit code." />
-<LinkCard title="Auth a text file cannot do" href="/auth/" description="AWS SigV4 with no SDK, OAuth2 with caching and refresh, basic, bearer, or any CLI that prints a token." />
-<LinkCard title="Gherkin without Cucumber" href="/testing/" description="Features run against the same requests with a built-in vocabulary. JUnit and cucumber reports included." />
-<LinkCard title="Built for agents" href="/agents/" description="Stable --json per request, discoverable requests, errors that say what to do next, and an MCP server." />
-</CardGrid>
+`apic demo` writes that example project to `./apic-demo` and serves its
+API, so every command here runs as written:
 
-The files stay ordinary `.http` files: everything apic adds is a comment, so
-VS Code, JetBrains and Neovim still send them with one click.
+```sh
+# terminal 1: a fake API, and a project in ./apic-demo
+apic demo
+
+# terminal 2
+cd apic-demo
+
+# one request: POST, check it, capture the token
+apic run login
+
+# a file as a flow, one JSON object per request
+apic run auth.http --json | jq
+
+# Gherkin features, run against the same requests
+apic test
+
+# hand the requests to an agent as tools
+claude mcp add api -- apic mcp
+```
 
 ## Where to go next
 

@@ -32,7 +32,7 @@ set, when `--no-color` is given, or when `--json` is used.
 | `--proxy <url>` | Send every request through this proxy: an `http`, `https`, `socks5` or `socks5h` URL, or a bare `host:port` for HTTP. Beats `proxy:` in `apic.yaml` and `HTTP_PROXY`/`HTTPS_PROXY`. Credentials go in the URL's userinfo and are shown as `***` wherever the proxy is reported. |
 | `--no-proxy` | Send every request directly, ignoring `--proxy`, `apic.yaml` and the environment. |
 | `--cert <pem>`, `--key <pem>` | Present a client certificate (mTLS); the key defaults to the `--cert` file. These override `tls:` in `apic.yaml` and the env files' `SSLConfiguration`. See [auth.md](auth.md#tls-and-client-certificates). |
-| `--redact` | Mask values on both sides of the exchange in `run` output: every request header value, the request body, query-string values, captured values, the response body, every response header value, and the `actual`/`expected` of every assertion. Status, timing, size and pass/fail survive, so a stored CI log still says what failed. Sensitive request headers (`Authorization`, `Cookie`, API-key headers, and any header whose value came from a secret source) and sensitive response headers (`Set-Cookie`, `WWW-Authenticate`) are masked even without it. |
+| `--redact` | Mask values on both sides of the exchange in `run` output: every request header value, the request body, query-string values, the URL's `user:password@` and any secret value substituted into its path, captured values, the response body, every response header value, and the `actual`/`expected` of every assertion. Status, timing, size and pass/fail survive, so a stored CI log still says what failed. Sensitive request headers (`Authorization`, `Cookie`, API-key headers, and any header whose value came from a secret source) and sensitive response headers (`Set-Cookie`, `WWW-Authenticate`) are masked even without it. |
 
 ## Exit codes
 
@@ -128,7 +128,7 @@ shows progress.
 | `--body-only` | Print only the response body, pretty-printed when JSON. For piping. |
 | `--keep-going` | In a flow, continue after a failure. |
 | `--retry "<n> [interval]"` | Retry policy for requests without `# @retry`: attempts and the wait between them (default `1s`). Overrides `retry:` in `apic.yaml`. |
-| `--report <file.html>` | Also write a self-contained HTML report of the run: summary, every request with its status, timing, assertions (actual against expected), captures and the request and response headers and bodies, collapsed. Honours `--redact` like the text output and shows a "redacted" badge; sensitive headers are masked either way. Refused when the path is a project file. |
+| `--report <file.html>` | Also write a self-contained HTML report of the run: summary, every request with its status, timing, assertions (actual against expected), captures and the request and response headers and bodies, collapsed. Honours `--redact` like the text output and shows a "redacted" badge; sensitive headers are masked either way. Written `0600`, since it can hold the bodies and tokens of the run. Refused when the path is a project file. |
 | `--no-retry` | Send every request once, ignoring `# @retry`, `--retry` and `apic.yaml`. |
 | `--output <file>` | Save the response body to this file, relative to the working directory, overwriting: what a `>>! file` line in the request does (see [format.md](format.md#saving-a-response)). One request only; a flow is refused, and so is a project input as the target. The text output says `↳ saved to <file>` and `--json` carries `saved_to`. |
 | `--data <file>` | Run the targets once per row: a CSV file whose header row names the variables, or a JSON array of objects; `-` reads stdin. See [Data-driven runs](#data-driven-runs). |
@@ -1234,7 +1234,7 @@ These work with every command.
 | `--no-proxy` | send requests directly, ignoring --proxy, apic.yaml and the environment |
 | `--no-session` | do not read or write captured values in .apic/session.json |
 | `--proxy <string>` | send requests through this proxy (http, https or socks5 URL); beats proxy: in apic.yaml and HTTP(S)_PROXY |
-| `--redact` | mask all request headers, bodies, query values and captures in output (for CI logs) |
+| `--redact` | mask all request headers, bodies, URL credentials, query values and captures in output (for CI logs) |
 | `--timeout <duration>` | request timeout (default 30s or apic.yaml) |
 | `--var <string>` | override a variable, name=value (repeatable) |
 

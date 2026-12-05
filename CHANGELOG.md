@@ -19,6 +19,7 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ### Fixed
 
+- `apic import` says why nothing was generated when every file it would write already exists (as `api.http` does after `apic init`), names the directory to list when `-o` was given, and says which env file the requests will use.
 - A file that starts with a byte order mark, as some Windows editors save it, parses as it would without one; its first line used to be misread.
 
 ### Security
@@ -26,6 +27,8 @@ What changed for people using apic, release by release. The format follows [Keep
 - **Breaking:** `# @auth exec` now needs your approval as well as the project's. `auth.allowExec: true` in `apic.yaml` ships with a repository, so by itself it let a cloned project run commands as you. Run `apic trust` once in a project you trust (`--revoke` takes it back, `--show` reports it), or set `APIC_ALLOW_EXEC=1` in a CI job; until then a request with `# @auth exec` is refused with E105 and the message names the command. The approval is kept under your configuration directory, outside any project.
 - `>> file` and `>>! file` refuse to save a response over the files apic, git or an agent are configured by (`apic.yaml`, the env files, `.mcp.json`, request and feature files, anything under `.git/`, `.apic/` and the like) or over an executable, so a request file cannot rewrite the project's configuration with what a server sends. `apic validate` reports such a target as `bad-save-path`.
 - Expanding a variable is bounded: file variables that refer to each other more than 10,000 times, a value over 1 MiB, or a `{{$random.*}}` longer than 1 MiB are refused with E102 instead of using unbounded memory and time.
+- A redirect to another host drops more than `Authorization` and `X-Api-Key`: any header whose value came from a secret or from `# @auth`, any header named like a credential, and the `Referer` (the first URL may carry an API key in its query). A 307 or 308 to another host is not followed when the request carried a secret and has a body.
+- `--redact` masks the URL's `user:password@` and a secret value substituted into its path, as well as query values. `--report` files are written `0600`.
 
 ## [0.2.0] - 2026-10-27
 

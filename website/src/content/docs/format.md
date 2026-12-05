@@ -63,7 +63,7 @@ skipping hidden directories, `node_modules`, `vendor` and `testdata`.
 | `# @step a user named {name} exists` | A Gherkin phrase that runs this request from a `.feature` file; `{name}` becomes a variable. Repeatable. See [testing.md](testing.md). |
 | `# @ref login` | Run `login` first when this request is missing a variable (once per invocation). Repeatable. See [Dependencies](#dependencies). |
 | `# @forceRef login` | Run `login` first every time this request runs. Repeatable. |
-| `# @no-redirect` | Do not follow 3xx redirects. |
+| `# @no-redirect` | Do not follow 3xx redirects. Without it they are followed, and one that leaves the host the request addressed loses its credentials: `Authorization`, cookies, API-key headers, any header whose value came from a secret or from `# @auth`, any header named like a credential, and the `Referer`. A 307 or 308 to another host is not followed when the request carried a secret and has a body: the 3xx is the response. |
 | `# @no-session` | Do not persist this request's captures. |
 | `# @no-cookies` | Send no cookies with this request and keep none it sets, when the [cookie jar](#cookies) is on. |
 | `# @timeout 10s` | Per-request timeout. |

@@ -124,3 +124,121 @@ func TestExpansionIsBounded(t *testing.T) {
 		t.Fatalf("want a length limit, got %v", err)
 	}
 }
+
+// A redirect to another host does not take a credential with it, whatever
+// the header is called and however it got there, nor the Referer, and a
+// 307 does not re-send a body that held a secret.
+func TestCrossHostRedirectDropsCredentials(t *testing.T) {
+	var got http.Header
+	var landed int
+	final := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		landed++
+		got = r.Header.Clone()
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	}))
+	t.Cleanup(final.Close)
+	start := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		code := http.StatusFound
+		if r.Method == http.MethodPost {
+			code = http.StatusTemporaryRedirect
+		}
+		http.Redirect(w, r, final.URL+"/landed", code)
+	}))
+	t.Cleanup(start.Close)
+	p, _ := loadProject(t, map[string]string{
+		"http-client.env.json":         `{"dev": {"base": "` + start.URL + `"}}`,
+		"http-client.private.env.json": `{"dev": {"vault": "v-secret", "pw": "p-secret"}}`,
+		"api.http": `# @name headers
+GET {{base}}/a?api_key={{vault}}
+X-Vault-Token: {{vault}}
+X-Tenant: {{vault}}
+Private-Token: literal
+X-Plain: plain
+
+###
+# @name exec
+# @auth apikey {{vault}} header=X-Custom
+GET {{base}}/b
+
+###
+# @name body
+POST {{base}}/c
+Content-Type: application/json
+
+{"password": "{{pw}}"}
+
+###
+# @name plainbody
+POST {{base}}/d
+Content-Type: application/json
+
+{"n": 1}
+`,
+	})
+	r, err := New(p, Options{Env: "dev", NoSession: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := func(name string) *Result {
+		t.Helper()
+		req, err := p.Lookup(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := r.Run(context.Background(), req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	run("headers")
+	for _, h := range []string{"X-Vault-Token", "X-Tenant", "Private-Token", "Referer"} {
+		if v := got.Get(h); v != "" {
+			t.Errorf("%s crossed to another host: %q", h, v)
+		}
+	}
+	if got.Get("X-Plain") != "plain" {
+		t.Errorf("X-Plain should survive, got %q", got.Get("X-Plain"))
+	}
+	run("exec")
+	if v := got.Get("X-Custom"); v != "" {
+		t.Errorf("the auth header crossed to another host: %q", v)
+	}
+	before := landed
+	if res := run("body"); res.Response.Status != http.StatusTemporaryRedirect || landed != before {
+		t.Errorf("a secret body followed a 307: status %d, landed %d times", res.Response.Status, landed-before)
+	}
+	if res := run("plainbody"); res.Response.Status != http.StatusOK {
+		t.Errorf("a plain body should follow a 307, got %d", res.Response.Status)
+	}
+}
+
+// --redact masks a credential wherever it sits in the URL: the userinfo,
+// a secret substituted into the path, and every query value; the host and
+// the rest of the path stay readable.
+func TestRedactMasksURLPathAndUserinfo(t *testing.T) {
+	p, _ := loadProject(t, map[string]string{
+		"http-client.env.json":         `{"dev": {"host": "api.example.com"}}`,
+		"http-client.private.env.json": `{"dev": {"key": "PRIV/SECRET", "pw": "hunter2"}}`,
+		"api.http":                     "# @name u\nGET https://alice:{{pw}}@{{host}}/v1/keys/{{key}}/items?k={{key}}&page=2\n",
+	})
+	r, err := New(p, Options{Env: "dev", NoSession: true, Vars: map[string]string{"unused": "x"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req, err := p.Lookup("u")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolved, err := r.Resolve(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := resolved.DisplayURL(true)
+	if want := "https://***@api.example.com/v1/keys/***/items?k=***&page=***"; got != want {
+		t.Errorf("redacted URL\n got %s\nwant %s", got, want)
+	}
+	if plain := resolved.DisplayURL(false); !strings.Contains(plain, "hunter2") {
+		t.Errorf("without --redact the URL is as written, got %s", plain)
+	}
+}

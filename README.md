@@ -58,6 +58,7 @@ Report a credential that escapes privately ([SECURITY.md](SECURITY.md)).
 
 ### 🔒 Security
 [![DAST](https://github.com/hungovercoders/apic/actions/workflows/ss-security-dast-check.yml/badge.svg?branch=main)](https://github.com/hungovercoders/apic/actions/workflows/ss-security-dast-check.yml)
+[![HTTPS Redirect](https://github.com/hungovercoders/apic/actions/workflows/ss-security-https-check.yml/badge.svg?branch=main)](https://github.com/hungovercoders/apic/actions/workflows/ss-security-https-check.yml)
 [![SAST](https://github.com/hungovercoders/apic/actions/workflows/ss-security-sast-check.yml/badge.svg?branch=main)](https://github.com/hungovercoders/apic/actions/workflows/ss-security-sast-check.yml)
 [![Licences](https://github.com/hungovercoders/apic/actions/workflows/ss-security-licences-check.yml/badge.svg?branch=main)](https://github.com/hungovercoders/apic/actions/workflows/ss-security-licences-check.yml)
 [![Secrets](https://github.com/hungovercoders/apic/actions/workflows/ss-security-secrets-check.yml/badge.svg?branch=main)](https://github.com/hungovercoders/apic/actions/workflows/ss-security-secrets-check.yml)

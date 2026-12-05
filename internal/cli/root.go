@@ -105,12 +105,12 @@ Exit codes: 0 ok · 1 assertion or capture failed · 2 usage/parse/missing varia
 	pf.StringVar(&a.g.proxy, "proxy", "", "send requests through this proxy (http, https or socks5 URL); beats proxy: in apic.yaml and HTTP(S)_PROXY")
 	pf.BoolVar(&a.g.noProxy, "no-proxy", false, "send requests directly, ignoring --proxy, apic.yaml and the environment")
 	pf.BoolVar(&a.g.cookies, "cookies", false, "keep a cookie jar per environment in .apic/cookies.json (or set cookies: true in apic.yaml)")
-	pf.BoolVar(&a.g.redact, "redact", false, "mask all request headers, bodies, query values and captures in output (for CI logs)")
+	pf.BoolVar(&a.g.redact, "redact", false, "mask all request headers, bodies, URL credentials, query values and captures in output (for CI logs)")
 	root.SetOut(a.Stdout)
 	root.SetErr(a.Stderr)
 
 	root.AddCommand(a.runCmd(), a.uiCmd(), a.testCmd(), a.listCmd(), a.describeCmd(), a.envCmd(), a.sessionCmd(), a.historyCmd(), a.selectCmd(), a.curlCmd(), a.snippetCmd(),
-		a.validateCmd(), a.fmtCmd(), a.importCmd(), a.initCmd(), a.skillCmd(), a.mcpCmd(), a.lspCmd(), a.demoCmd(), a.mockCmd(), a.versionCmd())
+		a.validateCmd(), a.fmtCmd(), a.importCmd(), a.initCmd(), a.skillCmd(), a.mcpCmd(), a.lspCmd(), a.demoCmd(), a.mockCmd(), a.trustCmd(), a.versionCmd())
 	_ = root.RegisterFlagCompletionFunc("env", a.completeEnvs)
 	codeArgumentErrors(root)
 	a.Root = root
@@ -160,6 +160,10 @@ func signalContext(parent context.Context) (context.Context, context.CancelFunc)
 
 // Execute runs the command tree with args (excluding the program name).
 func (a *App) Execute(ctx context.Context, args []string) int {
+	if len(args) > 0 && args[0] == "--version" {
+		// What most people type first; the command is `apic version`.
+		args = append([]string{"version"}, args[1:]...)
+	}
 	a.Root.SetArgs(args)
 	a.Root.SetOut(a.Stdout)
 	a.Root.SetErr(a.Stderr)
@@ -284,6 +288,7 @@ func (a *App) versionCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",
 		Short: "Print the apic version",
+		Long:  "Print the version, the commit it was built from, the Go version and the\nplatform. apic --version does the same.",
 		Example: `  apic version
   apic version --json | jq -r .version`,
 		RunE: func(cmd *cobra.Command, _ []string) error {

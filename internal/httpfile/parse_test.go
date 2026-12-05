@@ -423,3 +423,12 @@ func TestHTTPVersion(t *testing.T) {
 		t.Fatalf("diags: %+v", diags)
 	}
 }
+
+// A byte order mark before the first line is dropped, so a file variable
+// or request on line 1 parses as it would without one.
+func TestParseSkipsByteOrderMark(t *testing.T) {
+	f, diags := Parse("bom.http", "\ufeff@host = example.com\r\n\r\nGET https://{{host}}/a\r\n")
+	if len(diags) != 0 || len(f.Vars) != 1 || f.Vars[0].Name != "host" || len(f.Requests) != 1 || f.Requests[0].Method != "GET" {
+		t.Fatalf("diags=%+v vars=%+v requests=%d", diags, f.Vars, len(f.Requests))
+	}
+}

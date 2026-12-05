@@ -121,7 +121,7 @@ Exit 2. A directive is well formed but its value cannot be used: `# @timeout soo
 
 ### E105 authentication failed
 
-Exit 2. The request's auth could not be applied: an `# @auth` spec that does not parse, `# @auth exec` without `auth.allowExec`, an OAuth2 token endpoint that refused the grant, a browser sign-in with no terminal, or a JetBrains `Security.Auth` configuration that does not exist or cannot be used.
+Exit 2. The request's auth could not be applied: an `# @auth` spec that does not parse, `# @auth exec` without `auth.allowExec` or without your approval (`apic trust`), an OAuth2 token endpoint that refused the grant, a browser sign-in with no terminal, or a JetBrains `Security.Auth` configuration that does not exist or cannot be used.
 
 **What to do:** Check the # @auth spec (or auth.default), its credentials, and the token endpoint.
 
@@ -129,7 +129,7 @@ Exit 2. The request's auth could not be applied: an `# @auth` spec that does not
 
 ### E106 body file problem
 
-Exit 2. A file the request reads could not be used: a `< file` body, a multipart part's file, or a schema for `matchesSchema`. Paths are relative to the `.http` file and must resolve (symlinks included) inside the project root, so a request file cannot read something outside it.
+Exit 2. A file the request reads or writes could not be used: a `< file` body, a multipart part's file, a schema for `matchesSchema`, or a `>> file` that would replace something apic, git or an agent is configured by. Paths are relative to the `.http` file and must resolve (symlinks included) inside the project root, so a request file cannot read something outside it.
 
 **What to do:** Check that the file exists, relative to the .http file, and lies inside the project.
 

@@ -63,7 +63,7 @@ skipping hidden directories, `node_modules`, `vendor` and `testdata`.
 | `# @step a user named {name} exists` | A Gherkin phrase that runs this request from a `.feature` file; `{name}` becomes a variable. Repeatable. See [testing.md](testing.md). |
 | `# @ref login` | Run `login` first when this request is missing a variable (once per invocation). Repeatable. See [Dependencies](#dependencies). |
 | `# @forceRef login` | Run `login` first every time this request runs. Repeatable. |
-| `# @no-redirect` | Do not follow 3xx redirects. |
+| `# @no-redirect` | Do not follow 3xx redirects. Without it they are followed, and one that leaves the host the request addressed loses its credentials: `Authorization`, cookies, API-key headers, any header whose value came from a secret or from `# @auth`, any header named like a credential, and the `Referer`. A 307 or 308 to another host is not followed when the request carried a secret and has a body: the 3xx is the response. |
 | `# @no-session` | Do not persist this request's captures. |
 | `# @no-cookies` | Send no cookies with this request and keep none it sets, when the [cookie jar](#cookies) is on. |
 | `# @timeout 10s` | Per-request timeout. |
@@ -123,7 +123,7 @@ block, whose `Auth` configurations requests use as
 | `{{$random.integer(1, 100)}}` / `{{$random.float(0, 1)}}` | JetBrains' random numbers: an integer in [min, max), a float with three decimals; `(0, 1000)` without arguments |
 | `{{$random.alphabetic(10)}}` / `{{$random.alphanumeric(10)}}` / `{{$random.hexadecimal(10)}}` | random text of that length (10 without arguments) |
 | `{{$random.email}}` / `{{$random.uuid}}` | `<8 letters>@example.com`, a UUID v4 |
-| `{{$processEnv NAME}}` / `{{$env.NAME}}` | shell environment variable |
+| `{{$processEnv NAME}}` / `{{$env.NAME}}` | shell environment variable. Any request file can read any variable this way, and its value is not masked in output: see [what a request file can reach](#what-a-request-file-can-reach) |
 | `{{$dotenv NAME}}` | value from `.env` |
 | `{{$projectRoot}}` | the project root, absolute, for `< {{$projectRoot}}/fixtures/x.json` |
 | `{{$auth.token("name")}}`, `{{$auth.idToken("name")}}` | the access or ID token of a JetBrains `Security.Auth` configuration in the env files; see [JetBrains projects](auth.md#jetbrains-projects) |
@@ -165,7 +165,12 @@ GET {{baseUrl}}/reports/daily.csv
 `>> path` creates the file and fails (the request is not OK) when it
 already exists; `>>! path` overwrites. The path is relative to the
 `.http` file and must stay inside the project (`apic validate` reports
-`bad-save-path` otherwise); directories are created. The bytes are
+`bad-save-path` otherwise); directories are created. A response is
+whatever the server sent, so it cannot be saved over the files apic, git
+or an agent act on: `apic.yaml`, the env files and `.env`, `.mcp.json`,
+a `.http`, `.rest` or `.feature` file, anything under `.git/`, `.apic/`,
+`.github/`, `.githooks/`, `.claude/`, `.agents/`, `.cursor/` or
+`.vscode/`, or a file that is already executable. The bytes are
 written as they came, so a binary download stays intact, and the file
 is created `0600` when a secret went into the request (a private
 variable, a capture, a credential), `0644` otherwise. The run's output
@@ -399,7 +404,8 @@ GET {{baseUrl}}/jobs/{{jobId}}
 
 `# @retry <attempts> [interval]` sends the request again until every
 assertion passes or the attempts are spent, waiting `interval` between
-attempts (a Go duration such as `500ms` or `2s`; default `1s`). A transport
+attempts (a Go duration such as `500ms` or `2s`; default `1s`). Attempts
+are between 1 and 1000. A transport
 error counts as a failed attempt too. Each failed attempt prints a line as
 it happens (`attempt 1/10 · body.$.state == done: got "running"`), the
 report of the attempt that counted says how many it took, and `--json`
@@ -537,3 +543,23 @@ api/
   users.http
   .apic/session.json             captured values (created by apic, self-ignored)
 ```
+
+## What a request file can reach
+
+A `.http` file is a program apic runs for you, so read one you did not
+write before you run it, as you would a shell script. It can:
+
+- send any request to any host, with whatever it reads below in it;
+- read any environment variable of the process, with `{{$processEnv NAME}}`
+  or `{{$env.NAME}}`;
+- read any file inside the project, as a body (`< ./file`) or a multipart
+  part, though nothing outside it;
+- write a response to a file inside the project (`>> ./file`), though not
+  over the project's configuration, its request files, `.git/` or an
+  executable;
+- run a command, with `# @auth exec`, only when the project's `apic.yaml`
+  allows it and you have approved the project with
+  [`apic trust`](cli.md#apic-trust).
+
+The same holds for an agent driving the project through `apic mcp`: it
+can send the project's requests, with the project's credentials.

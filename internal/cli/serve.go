@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"syscall"
 	"time"
 
 	"github.com/hungovercoders/apic/internal/runner"
@@ -21,7 +22,11 @@ func listenLocal(port int) (net.Listener, error) {
 	}
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
-		return nil, runner.Usage(runner.CodeServer, err.Error())
+		msg := err.Error()
+		if errors.Is(err, syscall.EADDRINUSE) {
+			msg += fmt.Sprintf("; something else is listening on %d: pass --port to use another", port)
+		}
+		return nil, runner.Usage(runner.CodeServer, msg)
 	}
 	return ln, nil
 }

@@ -71,7 +71,7 @@ login   POST {{baseUrl}}/auth/login
 whoami  GET {{baseUrl}}/me
 
 $ apic describe whoami --json | jq '{ready, missing: [.variables[] | select(.missing) | .name]}'
-{"ready": false, "missing": ["token"]}
+{"ready": true, "missing": ["token"]}
 
 $ apic run login --json | jq '{ok, captured: .captures}'
 {"ok": true, "captured": {"token": "mock-token"}}
@@ -189,7 +189,7 @@ wording may improve between releases:
 | Where | What |
 |---|---|
 | `apic … --json`, exit 2 or 3 | one `{"error": {"code", "title", "message", "hint", "exit", "url"}}` object on stderr, plus `suggestions` (the closest known names, best first) when an unknown request or environment is near one that exists; stdout carries only results |
-| `apic run --json`, a request that could not be sent | its result has `"ok": false` and the same object as `error`, beside `errors` |
+| `apic run --json`, a request that could not be sent | its result has `"ok": false` and the same object as `error`, beside `errors`; `request.url` is the URL that was tried when the request resolved, and its template when it did not |
 | MCP tool error | the object as structured content; the text ends with `(code title: hint)` |
 
 The codes an agent meets most, and what to do:

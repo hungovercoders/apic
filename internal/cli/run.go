@@ -316,7 +316,7 @@ func (j *runJob) writeReport(r *runner.Runner, started time.Time, results []*run
 	if err := report.Run(&buf, meta, results); err != nil {
 		return runner.Usage(runner.CodeFile, fmt.Sprintf("write report %s: %v", j.f.report, err))
 	}
-	if err := os.WriteFile(j.f.report, buf.Bytes(), 0o644); err != nil { //nolint:gosec // a report the user asked for, at the path they named
+	if err := os.WriteFile(j.f.report, buf.Bytes(), 0o600); err != nil { // 0600: a report can hold the bodies and tokens of the run
 		return runner.Usage(runner.CodeFile, fmt.Sprintf("write report %s: %v (run result: %v)", j.f.report, err, describeOutcome(runErr)))
 	}
 	return nil

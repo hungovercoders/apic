@@ -15,9 +15,10 @@ installs apic.
 You have an API to call. Every tool you reach for is good at one thing and
 stops there:
 
-- **Postman and Bruno are apps.** A request lives in a workspace, not in
-  your repository. Running it in CI means another product, another account,
-  another export format.
+- **Postman and Bruno are apps.** A Postman request lives in a workspace,
+  not in your repository; Bruno keeps its own `.bru` files in git, which no
+  editor sends without Bruno. Running either in CI means another runtime
+  to install beside the app.
 - **`.http` files in VS Code or JetBrains are great until you leave the
   editor.** Click the link, read the response, done. Then you want to run
   the same file in a pipeline, from a script or from an AI agent, and there

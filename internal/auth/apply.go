@@ -25,8 +25,12 @@ type Env struct {
 	Cache     Cache
 	Client    *http.Client // used for token endpoints
 	AllowExec bool
-	Stderr    io.Writer // device-code and browser sign-in prompts
-	Now       func() time.Time
+	// ExecTrusted is the user's own approval of the project (apic trust, or
+	// APIC_ALLOW_EXEC): AllowExec comes from a file the project ships, so
+	// by itself it would let a cloned repository approve itself.
+	ExecTrusted bool
+	Stderr      io.Writer // device-code and browser sign-in prompts
+	Now         func() time.Time
 	// Interactive says a person is at a terminal, so a grant that needs a
 	// browser may start one; false under --json, in MCP and in tests.
 	Interactive bool
@@ -104,6 +108,9 @@ func applyExec(ctx context.Context, s *Spec, req *http.Request, env *Env) error 
 	if !env.AllowExec {
 		return fmt.Errorf("@auth exec is disabled: set `auth:\n  allowExec: true` in apic.yaml to let request files run %q", strings.Join(s.Args, " "))
 	}
+	if !env.ExecTrusted {
+		return fmt.Errorf("@auth exec needs your approval: this project asks to run %q; if you trust it, run `apic trust` once (or set APIC_ALLOW_EXEC=1 where nobody can, such as CI)", strings.Join(s.Args, " "))
+	}
 	header := s.Options["header"]
 	if header == "" {
 		header = "Authorization"
@@ -131,7 +138,8 @@ func applyExec(ctx context.Context, s *Spec, req *http.Request, env *Env) error 
 	}
 	if token == "" {
 		// The command comes from the project's own .http file and only runs
-		// when apic.yaml opts in with auth.allowExec; see apply's gate above.
+		// when apic.yaml opts in with auth.allowExec and the user has approved
+		// the project; see the gate above.
 		cmd := exec.CommandContext(ctx, s.Args[0], s.Args[1:]...) //nolint:gosec // operator-supplied by design, gated by auth.allowExec; nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command
 		var stderr strings.Builder
 		cmd.Stderr = &stderr

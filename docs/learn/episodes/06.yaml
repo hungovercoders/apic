@@ -113,6 +113,7 @@ shots:
         replace: ["apic run me health -C apic-auth | tail -4\n", ""]
     tape: |
       Type "cat apic-auth/apic.yaml" Enter Sleep 2500ms
+      Type "apic trust -C apic-auth" Enter Sleep 2500ms
       Type "cat apic-auth/api.http" Enter Sleep 4s
       Type "apic run me health -C apic-auth | tail -4" Enter Sleep 4s
     say:
@@ -148,7 +149,7 @@ shots:
       Type "cat apic-auth/apic.yaml" Enter Sleep 2500ms
       Type "apic run me-exec -C apic-auth | head -2" Enter Sleep 4s
     say:
-      - "The project opts in with allowExec true. The command runs directly, not through a shell, and its trimmed output becomes the bearer header. header and prefix change that, and ttl caches the output in the session."
+      - "The project asks with allowExec true, and apic trust is my own yes, kept outside the project so a cloned repository cannot approve itself. The command runs directly, not through a shell, and its trimmed output becomes the bearer header. header and prefix change that, and ttl caches the output in the session."
 
   - chapter: AWS SigV4
     clip: aws

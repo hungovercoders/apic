@@ -64,7 +64,7 @@ from stdin, so a copied command can be piped in.`,
 				if a.g.json {
 					return a.writeJSON(res)
 				}
-				a.printImport(res.Files, res.Skipped, res.EnvFile, res.BaseURL, res.Requests)
+				a.printImport(out, res.Files, res.Skipped, res.EnvFile, res.BaseURL, res.Requests)
 				for _, u := range res.Unsupported {
 					fmt.Fprintf(a.Stdout, "note  %s: %s: %s\n", u.Request, u.What, u.Reason)
 				}
@@ -83,7 +83,7 @@ from stdin, so a copied command can be piped in.`,
 			if a.g.json {
 				return a.writeJSON(res)
 			}
-			a.printImport(res.Files, res.Skipped, res.EnvFile, res.BaseURL, res.Requests)
+			a.printImport(out, res.Files, res.Skipped, res.EnvFile, res.BaseURL, res.Requests)
 			return nil
 		},
 	}
@@ -196,7 +196,7 @@ func nonNil(s []string) []string {
 	return s
 }
 
-func (a *App) printImport(files, skipped []string, envFile, baseURL string, requests int) {
+func (a *App) printImport(out string, files, skipped []string, envFile, baseURL string, requests int) {
 	for _, f := range files {
 		if f == envFile {
 			continue
@@ -213,5 +213,23 @@ func (a *App) printImport(files, skipped []string, envFile, baseURL string, requ
 			fmt.Fprintf(a.Stdout, "wrote %s\n", envFile)
 		}
 	}
-	fmt.Fprintf(a.Stdout, "%d request(s) generated; run `apic list` to see them\n", requests)
+	if requests == 0 && len(skipped) > 0 {
+		// Saying "0 generated" and stopping reads as an empty document.
+		fmt.Fprintln(a.Stdout, "nothing generated: the files above already exist; --force overwrites them, or -o <dir> writes somewhere else")
+		return
+	}
+	sub := filepath.Clean(out) != "."
+	list := "apic list"
+	if sub {
+		list += " -C " + filepath.ToSlash(filepath.Clean(out))
+	}
+	fmt.Fprintf(a.Stdout, "%d request(s) generated; run `%s` to see them\n", requests, list)
+	switch {
+	case envFile != "" && sub:
+		// Env files are read from the project root, so one written into a
+		// subdirectory only counts when that directory is the project.
+		fmt.Fprintf(a.Stdout, "note  %s is read when %s is the project (-C %s); run from here, the requests use this directory's env file instead\n", envFile, filepath.Clean(out), filepath.ToSlash(filepath.Clean(out)))
+	case envFile == "" && baseURL != "" && requests > 0:
+		fmt.Fprintf(a.Stdout, "note  kept the existing http-client.env.json; the document's server is %s: set baseUrl to it there, or pass --var baseUrl=%s\n", baseURL, baseURL)
+	}
 }

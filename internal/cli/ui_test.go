@@ -101,6 +101,12 @@ func TestVersionJSONAndListFilter(t *testing.T) {
 	if code := a.Execute(context.Background(), []string{"version", "--json"}); code != 0 || !strings.Contains(out.String(), `"version"`) || !strings.Contains(out.String(), `"os"`) {
 		t.Fatalf("code=%d out=%s", code, out.String())
 	}
+	out.Reset()
+	a = New()
+	a.Stdout, a.Stderr = &out, &errb
+	if code := a.Execute(context.Background(), []string{"--version"}); code != 0 || !strings.HasPrefix(out.String(), "apic ") {
+		t.Fatalf("--version: code=%d out=%s", code, out.String())
+	}
 	dir := t.TempDir()
 	mustWrite(t, dir+"/a.http", "### One\n# @name alpha\nGET http://example.com/a\n\n### Two\n# @name beta\nGET http://example.com/b\n")
 	out.Reset()

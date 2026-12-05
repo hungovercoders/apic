@@ -12,6 +12,7 @@ func TestParseRetry(t *testing.T) {
 	}{
 		"1":        {1, time.Second},
 		"10":       {10, time.Second},
+		"1000":     {1000, time.Second},
 		"5 500ms":  {5, 500 * time.Millisecond},
 		" 30  2s ": {30, 2 * time.Second},
 		"3 0s":     {3, 0},
@@ -24,7 +25,7 @@ func TestParseRetry(t *testing.T) {
 			t.Errorf("ParseRetry(%q) = %d, %s, %v; want %d, %s", in, n, d, err, want.n, want.d)
 		}
 	}
-	for _, in := range []string{"", "0", "-1", "x", "1.5", "3 soon", "3 -1s", "3 2s extra"} {
+	for _, in := range []string{"", "0", "-1", "x", "1.5", "3 soon", "3 -1s", "3 2s extra", "1001", "1000000000"} {
 		if _, _, err := ParseRetry(in); err == nil {
 			t.Errorf("ParseRetry(%q) should fail", in)
 		}

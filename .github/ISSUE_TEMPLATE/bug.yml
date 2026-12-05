@@ -1,0 +1,38 @@
+name: Bug report
+description: Something apic does that it should not, or does not do that it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A credential that escapes is a security report, not a bug report: please use the
+        [private advisory form](https://github.com/hungovercoders/apic/security/advisories/new) instead.
+  - type: input
+    id: version
+    attributes:
+      label: apic version
+      description: The output of `apic version`
+    validations:
+      required: true
+  - type: textarea
+    id: did
+    attributes:
+      label: What you ran
+      description: The command, and the smallest `.http` file that shows it, with your own credentials removed
+      render: sh
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The output, with `--json` if you have it, and the exit code
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true

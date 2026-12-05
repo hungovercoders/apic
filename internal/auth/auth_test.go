@@ -434,7 +434,14 @@ func TestExec(t *testing.T) {
 	if err := Apply(context.Background(), s, req, nil, &Env{}); err == nil || !strings.Contains(err.Error(), "allowExec") {
 		t.Fatalf("want disabled error, got %v", err)
 	}
-	if err := Apply(context.Background(), s, req, nil, &Env{AllowExec: true}); err != nil {
+	// The project asking is not enough: its user has to have agreed.
+	if err := Apply(context.Background(), s, req, nil, &Env{AllowExec: true}); err == nil || !strings.Contains(err.Error(), "apic trust") {
+		t.Fatalf("want approval error, got %v", err)
+	}
+	if err := Apply(context.Background(), s, req, nil, &Env{ExecTrusted: true}); err == nil || !strings.Contains(err.Error(), "allowExec") {
+		t.Fatalf("want disabled error, got %v", err)
+	}
+	if err := Apply(context.Background(), s, req, nil, &Env{AllowExec: true, ExecTrusted: true}); err != nil {
 		t.Fatal(err)
 	}
 	if got := req.Header.Get("Authorization"); !strings.HasPrefix(got, "Bearer ") || len(got) < 8 {
@@ -443,7 +450,7 @@ func TestExec(t *testing.T) {
 	s, _ = Parse("exec go env GOOS header=X-Api-Key prefix= ttl=1h")
 	cache := memCache{}
 	now := time.Now()
-	env := &Env{AllowExec: true, Cache: cache, Now: func() time.Time { return now }}
+	env := &Env{AllowExec: true, ExecTrusted: true, Cache: cache, Now: func() time.Time { return now }}
 	_ = Apply(context.Background(), s, req, nil, env)
 	if got := req.Header.Get("X-Api-Key"); strings.Contains(got, " ") || got == "" {
 		t.Fatalf("x-api-key %q", got)
@@ -452,7 +459,7 @@ func TestExec(t *testing.T) {
 		t.Fatal("ttl should cache")
 	}
 	s, _ = Parse("exec definitely-not-a-command-xyz")
-	if err := Apply(context.Background(), s, req, nil, &Env{AllowExec: true}); err == nil {
+	if err := Apply(context.Background(), s, req, nil, &Env{AllowExec: true, ExecTrusted: true}); err == nil {
 		t.Fatal("want exec failure")
 	}
 }
@@ -461,7 +468,7 @@ func TestExecCacheSaveErrorReturned(t *testing.T) {
 	s, _ := Parse("exec go env GOOS ttl=1h")
 	req := httptest.NewRequest("GET", "http://x/", nil)
 	errWant := errors.New("save failed")
-	if err := Apply(context.Background(), s, req, nil, &Env{AllowExec: true, Cache: errCache{err: errWant}}); !errors.Is(err, errWant) {
+	if err := Apply(context.Background(), s, req, nil, &Env{AllowExec: true, ExecTrusted: true, Cache: errCache{err: errWant}}); !errors.Is(err, errWant) {
 		t.Fatalf("want cache save error, got %v", err)
 	}
 }

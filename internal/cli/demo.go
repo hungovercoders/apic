@@ -2,6 +2,9 @@ package cli
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -42,15 +45,29 @@ project this command just wrote unless you cd into it or pass -C.`,
 			if err != nil {
 				return err
 			}
+			// The demo's private env file holds made-up credentials, but the
+			// project is the example people copy: ignore what init ignores.
+			if err := ensureGitignore(out, &written); err != nil {
+				return err
+			}
 			url := fmt.Sprintf("http://localhost:%d", port)
+			// An env file kept from an earlier run may point at another
+			// port: say so, or every request fails to connect.
+			stale := ""
+			envFile := filepath.Join(out, "http-client.env.json")
+			if data, err := os.ReadFile(envFile); err == nil && !strings.Contains(string(data), `"`+url+`"`) { //nolint:gosec // the demo project's own env file
+				stale = fmt.Sprintf("%s does not point at %s: edit its baseUrl, or run again with --force", envFile, url)
+			}
 			if a.g.json {
 				if err := a.writeJSON(struct {
 					Out       string   `json:"out"`
 					URL       string   `json:"url"`
 					Written   []string `json:"written"`
 					Skipped   []string `json:"skipped,omitempty"`
+					Warning   string   `json:"warning,omitempty"`
 					Listening bool     `json:"listening"`
 				}{
+					Warning:   stale,
 					Out:       out,
 					URL:       url,
 					Written:   written,
@@ -65,6 +82,9 @@ project this command just wrote unless you cd into it or pass -C.`,
 				}
 				for _, f := range skipped {
 					fmt.Fprintf(a.Stdout, "kept  %s (use --force to overwrite)\n", f)
+				}
+				if stale != "" {
+					fmt.Fprintf(a.Stdout, "note  %s\n", stale)
 				}
 				fmt.Fprintf(a.Stdout, "demo api listening on %s\n", url)
 				fmt.Fprintf(a.Stdout, "try: apic run login whoami -C %s --env local\n", out)

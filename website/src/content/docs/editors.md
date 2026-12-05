@@ -15,10 +15,9 @@ Two extensions, and they cooperate:
 - **REST Client** (`humao.rest-client`) provides the `http` language, the
   highlighting, and "Send Request" above each request. apic's `# @` lines
   are comments to it, so a file with assertions and captures still sends.
-- **apic** (`hungovercoders.apic`, on the
-  [Marketplace](https://marketplace.visualstudio.com/items?itemName=hungovercoders.apic)
-  and [Open VSX](https://open-vsx.org/extension/hungovercoders/apic)) layers
-  apic on top. **Run**, **Describe** and **Copy as curl** sit above every
+- **apic** (`hungovercoders.apic`; not on the Marketplace or Open VSX
+  yet, so for now it is [built from this repository](#installing-the-extension))
+  layers apic on top. **Run**, **Describe** and **Copy as curl** sit above every
   request, and **Run file as flow** at the top of a file; a run goes
   through apic's runner, assertions, captures and `# @ref` dependencies
   included, marks the request line `✓ 200 · 12 ms`, and opens a response
@@ -48,12 +47,18 @@ Two extensions, and they cooperate:
   diagnostics, completion and hover come from [`apic lsp`](#any-editor-with-an-lsp-client)
   instead, so problems show as you type rather than on save.
 
-Install it from the Marketplace or Open VSX (search for **apic**), or
-from the `.vsix` attached to a `vscode-v*` entry on the
-[releases page](https://github.com/hungovercoders/apic/releases?q=vscode):
+### Installing the extension
+
+The extension has not been published to the Marketplace or Open VSX yet
+([the issue that tracks it](https://github.com/hungovercoders/apic/issues/59)).
+Until it is, build the `.vsix` from the repository (Node 22) and
+install that:
 
 ```sh
-code --install-extension apic-<version>.vsix
+git clone https://github.com/hungovercoders/apic
+cd apic/editors/vscode
+npm ci && npm run package
+code --install-extension apic-*.vsix
 ```
 
 To build it from the repository instead: `cd editors/vscode && npm ci &&

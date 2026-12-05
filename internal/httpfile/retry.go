@@ -12,10 +12,14 @@ import (
 // gives none.
 const DefaultRetryInterval = time.Second
 
+// MaxRetryAttempts bounds a retry policy: a request file is input, and one
+// that asks for a billion attempts would hold a run for ever.
+const MaxRetryAttempts = 1000
+
 // ParseRetry parses a retry policy, "<attempts> [interval]": how many times
 // to send a request until its assertions pass, and how long to wait between
 // attempts (a Go duration such as 500ms or 2s; default 1s). Attempts must be
-// at least 1. It is the value of `# @retry`, of `--retry` and of retry in
+// between 1 and MaxRetryAttempts. It is the value of `# @retry`, of `--retry` and of retry in
 // apic.yaml.
 func ParseRetry(s string) (n int, interval time.Duration, err error) {
 	fields := strings.Fields(s)
@@ -25,6 +29,9 @@ func ParseRetry(s string) (n int, interval time.Duration, err error) {
 	n, err = strconv.Atoi(fields[0])
 	if err != nil || n < 1 {
 		return 0, 0, fmt.Errorf("attempts must be a whole number of at least 1, got %q", fields[0])
+	}
+	if n > MaxRetryAttempts {
+		return 0, 0, fmt.Errorf("attempts must be at most %d, got %d", MaxRetryAttempts, n)
 	}
 	interval = DefaultRetryInterval
 	if len(fields) == 2 {

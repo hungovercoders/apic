@@ -6,7 +6,7 @@
       "properties": {
         "allowExec": {
           "type": "boolean",
-          "description": "Permit `# @auth exec ...`, which runs a command from a request file. Off by default because agents edit request files."
+          "description": "Permit `# @auth exec ...`, which runs a command from a request file. Off by default because agents edit request files. The command also needs the approval of whoever runs it: apic trust, or APIC_ALLOW_EXEC=1."
         },
         "default": {
           "type": "string",

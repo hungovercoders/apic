@@ -51,10 +51,14 @@ Report a credential that escapes privately ([SECURITY.md](SECURITY.md)).
 
 ## Pipeline status
 
+<details>
+<summary>Checks on main</summary>
+
 [![slopstopper](https://img.shields.io/badge/quality-slopstopper-2c7be5?style=flat-square)](https://slopstopper.dev/)
 
 ### 🔒 Security
 [![DAST](https://github.com/hungovercoders/apic/actions/workflows/ss-security-dast-check.yml/badge.svg?branch=main)](https://github.com/hungovercoders/apic/actions/workflows/ss-security-dast-check.yml)
+[![HTTPS Redirect](https://github.com/hungovercoders/apic/actions/workflows/ss-security-https-check.yml/badge.svg?branch=main)](https://github.com/hungovercoders/apic/actions/workflows/ss-security-https-check.yml)
 [![SAST](https://github.com/hungovercoders/apic/actions/workflows/ss-security-sast-check.yml/badge.svg?branch=main)](https://github.com/hungovercoders/apic/actions/workflows/ss-security-sast-check.yml)
 [![Licences](https://github.com/hungovercoders/apic/actions/workflows/ss-security-licences-check.yml/badge.svg?branch=main)](https://github.com/hungovercoders/apic/actions/workflows/ss-security-licences-check.yml)
 [![Secrets](https://github.com/hungovercoders/apic/actions/workflows/ss-security-secrets-check.yml/badge.svg?branch=main)](https://github.com/hungovercoders/apic/actions/workflows/ss-security-secrets-check.yml)
@@ -86,7 +90,8 @@ Report a credential that escapes privately ([SECURITY.md](SECURITY.md)).
 [![Deployed Checks](https://github.com/hungovercoders/apic/actions/workflows/ss-cloudflare-deployed.yml/badge.svg?branch=main)](https://github.com/hungovercoders/apic/actions/workflows/ss-cloudflare-deployed.yml)
 [![Workflow Failures](https://github.com/hungovercoders/apic/actions/workflows/ss-workflow-failure-issue.yml/badge.svg?branch=main)](https://github.com/hungovercoders/apic/actions/workflows/ss-workflow-failure-issue.yml)
 
+</details>
+
 ## Licence
 
-[MIT](LICENSE); every release archive, package and image ships the notices
-for Go and the modules the binary links.
+[MIT](LICENSE); every release ships the notices for what the binary links.

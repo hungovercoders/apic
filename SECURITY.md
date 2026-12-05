@@ -44,9 +44,16 @@ In scope, and the areas most worth looking at:
 Out of scope:
 
 - Running an untrusted `.http` file. A `.http` file is executable input: it can
-  make apic send any request anywhere. `# @auth exec` runs a command and is
-  gated behind `auth.allowExec` in `apic.yaml` for that reason. Treat a `.http`
-  file the way you would treat a shell script.
+  make apic send any request anywhere. Treat a `.http` file the way you
+  would treat a shell script. `# @auth exec` runs a command, so it needs both
+  `auth.allowExec` in the project's `apic.yaml` and the approval of whoever
+  runs it (`apic trust`, kept outside the project, or `APIC_ALLOW_EXEC`); a
+  way to run a command without that approval is in scope.
+- A request file reading what the process can: any environment variable
+  (`{{$processEnv NAME}}`, `{{$env.NAME}}`) and any file inside the project
+  (`< ./file`). That is the format, shared with REST Client; the site's
+  [format page](https://apic.sh/format/#what-a-request-file-can-reach) says
+  so. Reading a file outside the project is in scope.
 - `--insecure`, which disables TLS verification because you asked it to.
 - Vulnerabilities in a dependency with no path to reaching apic. CI runs
   `govulncheck`, which reports only what the binary actually calls; a finding it
@@ -79,10 +86,16 @@ this list and the behaviour is a bug worth reporting:
   sensitive response headers (`Set-Cookie`, `WWW-Authenticate`) are masked in
   output whether or not `--redact` is passed.
 - `--redact` additionally masks both bodies, every header value, query values,
+  the URL's `user:password@` and secrets substituted into its path,
   captured values and assertion values, keeping only status, timing and
   pass/fail — so a redacted run is safe to store but not useful for chaining.
-- Credential headers apic sets are dropped when a redirect leaves the host
-  originally addressed.
+- When a redirect leaves the host originally addressed, the credential
+  headers are dropped: the well-known ones, any whose value came from a
+  secret or from `# @auth`, any named like a credential, and the `Referer`.
+  A 307 or 308 to another host is not followed when the request carried a
+  secret and has a body.
+- A `>> file` cannot replace the project's configuration, its request files,
+  anything under `.git/` or `.apic/`, or an executable.
 - `apic curl --redact` emits shell placeholders rather than live credentials.
 - The MCP server serves only the project's own `.http` files.
 - Over HTTP (`apic mcp --http`) the server binds the loopback interface

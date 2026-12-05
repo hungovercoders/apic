@@ -28,9 +28,26 @@ type VarInfo struct {
 	RefRuns    bool   `json:"ref_runs,omitempty"`    // CapturedBy is a `# @ref` of the request, so it runs first
 }
 
+// The limits on expanding one placeholder. A file variable may refer to
+// others, and each reference is rendered again, so a few short lines can
+// ask for an unbounded amount of work and memory: the depth, the number of
+// file-variable references and the size of any one value are all capped.
+const (
+	maxExpansionDepth = 8
+	maxExpansionSteps = 10000
+	maxExpandedBytes  = 1 << 20
+	maxRandomLength   = 1 << 20
+)
+
+// expansion counts the work of resolving one placeholder against those
+// limits; a top-level resolution starts with a fresh one.
+type expansion struct {
+	depth, steps int
+}
+
 // lookup resolves a plain variable name (no `$`, no response reference) for a
 // request, walking the precedence layers.
-func (r *Runner) lookup(req *httpfile.Request, name string, depth int) (VarInfo, bool, error) {
+func (r *Runner) lookup(req *httpfile.Request, name string, x *expansion) (VarInfo, bool, error) {
 	info := VarInfo{Name: name}
 	// --var and APIC_VAR_* are the documented way to inject a secret in CI
 	// (docs/getting-started.md, docs/cookbook.md), and apic test already
@@ -56,11 +73,11 @@ func (r *Runner) lookup(req *httpfile.Request, name string, depth int) (VarInfo,
 	}
 	if r.Envs != nil {
 		if v, ok := r.Envs.PrivateVars(r.Opts.Env)[name]; ok {
-			info.Value, info.Source, info.Secret = v, envSource("http-client.private.env.json", r.Opts.Env), true
+			info.Value, info.Source, info.Secret = v, envSource("http-client.private.env.json", r.Envs.Private, r.Opts.Env, name), true
 			return info, true, nil
 		}
 		if v, ok := r.Envs.PublicVars(r.Opts.Env)[name]; ok {
-			info.Value, info.Source = v, envSource("http-client.env.json", r.Opts.Env)
+			info.Value, info.Source = v, envSource("http-client.env.json", r.Envs.Public, r.Opts.Env, name)
 			return info, true, nil
 		}
 		if v, ok := r.Envs.DotEnv[name]; ok {
@@ -76,19 +93,27 @@ func (r *Runner) lookup(req *httpfile.Request, name string, depth int) (VarInfo,
 				continue
 			}
 			info.Source = fmt.Sprintf("%s:%d @%s", req.File.Path, fv.Line, fv.Name)
-			if depth > 8 {
+			if x.depth > maxExpansionDepth {
 				return info, true, fmt.Errorf("variable %q exceeds max expansion depth", name)
 			}
+			if x.steps++; x.steps > maxExpansionSteps {
+				return info, true, fmt.Errorf("variable %q: expanding it takes more than %d variable references", name, maxExpansionSteps)
+			}
 			secret := false
+			x.depth++
 			v, err := template.Render(fv.Value, func(e string) (string, bool, error) {
-				val, ok, sec, err := r.resolveExprMeta(req, e, depth+1)
+				val, ok, sec, err := r.resolveExprMeta(req, e, x)
 				if sec {
 					secret = true
 				}
 				return val, ok, err
 			})
+			x.depth--
 			if err != nil {
 				return info, false, err
+			}
+			if len(v) > maxExpandedBytes {
+				return info, true, fmt.Errorf("variable %q expands to more than %d bytes", name, maxExpandedBytes)
 			}
 			info.Value, info.Secret = v, secret
 			return info, true, nil
@@ -104,20 +129,22 @@ func (r *Runner) lookup(req *httpfile.Request, name string, depth int) (VarInfo,
 	return info, false, nil
 }
 
-func envSource(file, env string) string {
-	if env == "" {
-		return file + " ($shared)"
+// envSource names where an env-file variable came from: the environment's
+// own block, or $shared when the environment does not set it.
+func envSource(file string, vars map[string]map[string]string, env, name string) string {
+	if _, own := vars[env][name]; env == "" || !own {
+		return file + " [$shared]"
 	}
 	return file + " [" + env + "]"
 }
 
 // resolveExpr resolves any `{{expr}}` for a request.
 func (r *Runner) resolveExpr(req *httpfile.Request, expr string) (string, bool, error) {
-	val, ok, _, err := r.resolveExprMeta(req, expr, 0)
+	val, ok, _, err := r.resolveExprMeta(req, expr, &expansion{})
 	return val, ok, err
 }
 
-func (r *Runner) resolveExprMeta(req *httpfile.Request, expr string, depth int) (string, bool, bool, error) {
+func (r *Runner) resolveExprMeta(req *httpfile.Request, expr string, x *expansion) (string, bool, bool, error) {
 	if strings.HasPrefix(expr, "$auth.") {
 		return r.authBuiltin(req, expr)
 	}
@@ -128,7 +155,7 @@ func (r *Runner) resolveExprMeta(req *httpfile.Request, expr string, depth int) 
 		v, ok, err := r.responseRef(expr)
 		return v, ok, false, err
 	}
-	info, ok, err := r.lookup(req, expr, depth)
+	info, ok, err := r.lookup(req, expr, x)
 	return info.Value, ok, info.Secret, err
 }
 
@@ -334,6 +361,9 @@ func (c randomCall) length(def int) (int, error) {
 	n, err := strconv.Atoi(c.args[0])
 	if err != nil || n < 0 || len(c.args) > 1 {
 		return 0, fmt.Errorf("$random.%s takes one length, got (%s)", c.kind, c.raw)
+	}
+	if n > maxRandomLength {
+		return 0, fmt.Errorf("$random.%s length is at most %d, got %d", c.kind, maxRandomLength, n)
 	}
 	return n, nil
 }

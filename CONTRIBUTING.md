@@ -44,7 +44,7 @@ publishing), `task docs` (preview the documentation site).
   and watching it go red.
 - **Docs updated in the same change.** The user docs are the site,
   [apic.sh](https://apic.sh/), under `website/src/content/docs/`. A new
-  command needs a row in the README table, a section in `cli.md` and a line
+  command needs a section in `cli.md` and a line
   in `cheatsheet.md`; a new or changed flag needs `task docs:cli`, which
   regenerates the reference at the end of `cli.md` (a test fails when it is
   stale); a new `.http` feature needs `format.md`.

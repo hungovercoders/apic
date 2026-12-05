@@ -139,6 +139,7 @@ homebrew_casks:
       - man/apic-skill.1
       - man/apic-snippet.1
       - man/apic-test.1
+      - man/apic-trust.1
       - man/apic-ui.1
       - man/apic-validate.1
       - man/apic-version.1

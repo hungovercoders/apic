@@ -1,0 +1,20 @@
+name: Feature request
+description: Something apic could do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you are trying to do
+      description: The task, not the feature. What do you run today, and where does it fall short?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: A command, a directive or a flag as you would like to type it. New request features are `# @directive` comments, so the file still runs in VS Code REST Client and JetBrains.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you have tried instead

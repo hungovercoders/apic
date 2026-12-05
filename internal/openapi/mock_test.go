@@ -2,6 +2,7 @@ package openapi
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -481,5 +482,18 @@ paths:
 	}
 	if res, body := mockCall(t, srv, "GET", "/pets", nil); res.status != 404 || !strings.Contains(body, "GET /pets is not in the document") {
 		t.Fatalf("/pets = %d %q", res.status, body)
+	}
+}
+
+// A few hundred bytes of nested aliases would decode to billions of values;
+// the document is refused when it is read, before anything expands it.
+func TestMockRefusesAliasExpansion(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("openapi: 3.0.3\ninfo: {title: T, version: \"1\"}\npaths: {}\nx-a0: &a0 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]\n")
+	for i := 1; i <= 9; i++ {
+		fmt.Fprintf(&b, "x-a%d: &a%d [*a%d, *a%d, *a%d, *a%d, *a%d, *a%d, *a%d, *a%d, *a%d, *a%d]\n", i, i, i-1, i-1, i-1, i-1, i-1, i-1, i-1, i-1, i-1, i-1)
+	}
+	if _, err := NewMock([]byte(b.String())); err == nil || !strings.Contains(err.Error(), "aliases expand") {
+		t.Fatalf("err = %v", err)
 	}
 }

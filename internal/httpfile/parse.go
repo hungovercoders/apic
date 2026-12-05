@@ -136,6 +136,8 @@ func ParseFile(path string) (*File, []Diagnostic, error) {
 // Parse parses .http content. path is used only for diagnostics and IDs.
 func Parse(path, content string) (*File, []Diagnostic) {
 	p := &parser{file: &File{Path: path}}
+	// A byte order mark (Windows editors write one) is not part of line 1.
+	content = strings.TrimPrefix(content, "\ufeff")
 	p.parse(strings.Split(strings.ReplaceAll(content, "\r\n", "\n"), "\n"))
 	return p.file, p.diags
 }

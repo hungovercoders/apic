@@ -8,7 +8,8 @@ API, and read the file that described it.
 ## You will need
 
 - A terminal. Nothing else: this lesson installs apic and the demo API
-  ships inside it.
+  ships inside it. The course's commands are written for a POSIX shell
+  (bash or zsh); on Windows, follow along in WSL or Git Bash.
 
 ## Steps
 
@@ -118,6 +119,7 @@ wrote apic-demo/http-client.private.env.json
 wrote apic-demo/jobs.http
 wrote apic-demo/todos.http
 wrote apic-demo/http-client.env.json
+wrote apic-demo/.gitignore
 demo api listening on http://localhost:8089
 try: apic run login whoami -C apic-demo --env local
 ```

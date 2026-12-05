@@ -21,6 +21,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -249,6 +250,7 @@ type Resolved struct {
 	// SecretHeaders names headers whose value came from a secret source
 	// (private env file, .env, session or a capture).
 	SecretHeaders map[string]bool `json:"-"`
+	urlSecrets    []string        // secret values substituted into the URL, for DisplayURL
 	// Parts are the parts of a multipart/form-data body, for renderers and
 	// the curl exporter; Body then holds a one-line summary of them.
 	Parts   []FormPart `json:"-"`
@@ -327,14 +329,27 @@ func (r Resolved) DisplayBody(redact bool) string {
 	return r.Body
 }
 
-// DisplayURL returns the URL with query values masked when redacting.
+// DisplayURL returns the URL as written, or when redacting with its
+// credentials masked: the userinfo, every query value, and any secret
+// value that was substituted into the path.
 func (r Resolved) DisplayURL(redact bool) string {
 	if !redact {
 		return r.URL
 	}
-	base, query, ok := strings.Cut(r.URL, "?")
-	if !ok {
-		return r.URL
+	base, query, hasQuery := strings.Cut(r.URL, "?")
+	if scheme, rest, ok := strings.Cut(base, "://"); ok {
+		authority, _, _ := strings.Cut(rest, "/")
+		if i := strings.LastIndex(authority, "@"); i >= 0 {
+			base = scheme + "://" + Masked + authority[i:] + base[len(scheme)+3+len(authority):]
+		}
+	}
+	for _, v := range r.urlSecrets {
+		for _, form := range []string{v, url.PathEscape(v), url.QueryEscape(v)} {
+			base = strings.ReplaceAll(base, form, Masked)
+		}
+	}
+	if !hasQuery {
+		return base
 	}
 	parts := strings.Split(query, "&")
 	for i, p := range parts {
@@ -659,13 +674,21 @@ func (r *Runner) Resolve(req *httpfile.Request) (*Resolved, error) {
 	res.SecretHeaders = map[string]bool{}
 	usesSecret := func(text string) bool {
 		for _, e := range template.Exprs(text) {
-			if _, _, secret, _ := r.resolveExprMeta(req, e, 0); secret {
+			if _, _, secret, _ := r.resolveExprMeta(req, e, &expansion{}); secret {
 				return true
 			}
 		}
 		return false
 	}
 	res.secret = usesSecret(req.URL)
+	for _, e := range template.Exprs(req.URL) {
+		// A base URL is where the request goes, not a credential, however
+		// it was passed in; anything else secret in the URL is masked by
+		// --redact wherever it sits.
+		if v, _, secret, _ := r.resolveExprMeta(req, e, &expansion{}); secret && v != "" && !strings.Contains(v, "://") {
+			res.urlSecrets = append(res.urlSecrets, v)
+		}
+	}
 	graphql := req.IsGraphQL()
 	for _, h := range req.Headers {
 		if graphql && strings.EqualFold(h.Name, httpfile.GraphQLHeader) {
@@ -823,6 +846,7 @@ func (r *Runner) authEnv() (*auth.Env, error) {
 	}
 	e := &auth.Env{
 		AllowExec:   r.Project.Config.Auth.AllowExec,
+		ExecTrusted: project.ExecTrusted(r.Project.Root),
 		Stderr:      r.Stderr,
 		Interactive: r.Interactive,
 		Client:      &http.Client{Timeout: r.Opts.Timeout, Transport: tr},
@@ -888,7 +912,7 @@ func (r *Runner) SetVar(name, value string) {
 func (r *Runner) MissingError(req *httpfile.Request, missing []string) error {
 	var parts []string
 	for _, m := range missing {
-		info, _, _ := r.lookup(req, m, 0)
+		info, _, _ := r.lookup(req, m, &expansion{})
 		hint := fmt.Sprintf("pass --var %s=... or add it to %s", m, env.PublicFile)
 		if info.CapturedBy != "" {
 			hint = fmt.Sprintf("it is captured by request %q; run `apic run %s` first, or pass --var %s=...", info.CapturedBy, info.CapturedBy, m)
@@ -974,6 +998,9 @@ func (r *Runner) saveBody(req *httpfile.Request, path string, overwrite, fromCwd
 		real, err := r.filePath(req, path, ">> file")
 		if err != nil {
 			return err
+		}
+		if what := project.ProtectedSaveTarget(r.Project.Root, real); what != "" {
+			return usagef(CodeBodyFile, "%s:%d: >> file %q is %s; a response cannot be saved over it", req.File.Path, req.Line, path, what)
 		}
 		target = real
 	}
@@ -1371,6 +1398,9 @@ func (r *Runner) attempt(ctx context.Context, req *httpfile.Request, resolved *R
 	if err != nil {
 		return nil, err
 	}
+	if _, off := req.Directive("no-redirect"); !off {
+		client.CheckRedirect = crossHostRedirectPolicy(credentialHeaders(resolved, httpReq), resolved.secret || resolved.AuthSpec != nil)
+	}
 	var digest *auth.DigestTransport
 	if s := resolved.AuthSpec; s != nil && s.Type == "digest" {
 		digest = &auth.DigestTransport{Base: client.Transport, User: s.Args[0], Pass: s.Args[1], State: r.digest, Host: httpReq.URL.Scheme + "://" + httpReq.URL.Host}
@@ -1641,7 +1671,15 @@ func (r *Runner) RunAll(ctx context.Context, reqs []*httpfile.Request) ([]*Resul
 		}
 		res, err := r.Run(ctx, req)
 		if err != nil && res == nil {
-			res = &Result{Request: Resolved{Name: req.Name, File: req.File.Path, Line: req.Line, Method: req.Method, URL: req.URL}, Errors: []string{err.Error()}, Error: Info(err), req: req}
+			res = &Result{Request: Resolved{Name: req.Name, File: req.File.Path, Line: req.Line, Method: req.Method, URL: req.URL}, Errors: []string{err.Error()}, Error: Info(err), Redact: r.Opts.Redact, req: req}
+			// A request that resolved and then could not be sent reports
+			// the URL it tried, not its template: that is what to check.
+			var te *TransportError
+			if errors.As(err, &te) {
+				if resolved, rerr := r.Resolve(req); rerr == nil && len(resolved.missing) == 0 {
+					res.Request = *resolved
+				}
+			}
 		}
 		out = append(out, res)
 		if r.OnResult != nil {
@@ -1799,7 +1837,7 @@ func (r *Runner) describeVar(req *httpfile.Request, e string, refRuns map[string
 	if strings.HasPrefix(e, "$") || strings.Contains(e, ".response.") {
 		return r.describeBuiltin(req, e, refRuns)
 	}
-	info, ok, err := r.lookup(req, e, 0)
+	info, ok, err := r.lookup(req, e, &expansion{})
 	if err != nil {
 		info.Source = info.Source + ": " + err.Error()
 		info.Missing = true
@@ -1816,14 +1854,14 @@ func (r *Runner) describeVar(req *httpfile.Request, e string, refRuns map[string
 // describeBuiltin describes a built-in ($uuid, $env, …) or a response
 // reference.
 func (r *Runner) describeBuiltin(req *httpfile.Request, e string, refRuns map[string]bool) (VarInfo, bool) {
-	v, ok, secret, err := r.resolveExprMeta(req, e, 0)
+	v, ok, secret, err := r.resolveExprMeta(req, e, &expansion{})
 	info := VarInfo{Name: e, Source: "built-in", Value: v, Secret: secret, Missing: !ok || err != nil}
 	if name, _, isRef := strings.Cut(e, ".response."); isRef {
 		info.Source = "response reference (flow only)"
 		if !ok && err == nil && refRuns[name] {
 			// `# @ref` runs the request first, as for a
 			// captured variable.
-			info.RefRuns = true
+			info.RefRuns, info.CapturedBy = true, name
 		}
 	}
 	if err != nil {
@@ -1865,7 +1903,7 @@ func (r *Runner) EnvVars() []VarInfo {
 	}
 	var out []VarInfo
 	for n := range names {
-		info, _, _ := r.lookup(nil, n, 0)
+		info, _, _ := r.lookup(nil, n, &expansion{})
 		out = append(out, info)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
@@ -1899,21 +1937,59 @@ func (r *Runner) client(req *httpfile.Request, host string, want protoWant) (*ht
 // project asks for, and a file can write X-Api-Key: {{secret}} by hand. Those
 // would otherwise follow a redirect to any host that answers.
 func stripSensitiveOnCrossHostRedirect(req *http.Request, via []*http.Request) error {
-	if len(via) >= 10 {
-		return errors.New("stopped after 10 redirects")
+	return crossHostRedirectPolicy(nil, false)(req, via)
+}
+
+// reCredentialHeader is a header name that reads as carrying a credential
+// whatever put it there.
+var reCredentialHeader = regexp.MustCompile(`(?i)token|secret|passw|credential|session|api-?key|auth`)
+
+// credentialHeaders names the headers of a built request that must not
+// follow it to another host: those whose value came from a secret source,
+// and those the request file did not write, which is what `# @auth` adds.
+func credentialHeaders(resolved *Resolved, built *http.Request) map[string]bool {
+	written := map[string]bool{}
+	for _, h := range resolved.Headers {
+		written[http.CanonicalHeaderKey(h.Name)] = true
 	}
-	if len(via) == 0 {
-		return nil
+	out := map[string]bool{}
+	for name := range resolved.SecretHeaders {
+		out[http.CanonicalHeaderKey(name)] = true
 	}
-	if strings.EqualFold(req.URL.Host, via[0].URL.Host) {
-		return nil
-	}
-	for name := range req.Header {
-		if sensitiveHeaders[strings.ToLower(name)] {
-			req.Header.Del(name)
+	for name := range built.Header {
+		if !written[name] && name != "Content-Type" && name != "Content-Length" && name != "User-Agent" && name != "Accept" {
+			out[name] = true
 		}
 	}
-	return nil
+	return out
+}
+
+// crossHostRedirectPolicy follows redirects, and when one leaves the host
+// that was addressed it drops what should not travel: the well-known
+// credential headers, the ones named in drop, any header whose name reads
+// as a credential, and the Referer (the first URL may carry an API key in
+// its query). With secret set, a redirect that would send the request's
+// body to the new host (307 or 308) is not followed: the 3xx is the
+// response, as with `# @no-redirect`.
+func crossHostRedirectPolicy(drop map[string]bool, secret bool) func(*http.Request, []*http.Request) error {
+	return func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 10 {
+			return errors.New("stopped after 10 redirects")
+		}
+		if len(via) == 0 || strings.EqualFold(req.URL.Host, via[0].URL.Host) {
+			return nil
+		}
+		if secret && req.GetBody != nil && req.ContentLength != 0 {
+			return http.ErrUseLastResponse
+		}
+		for name := range req.Header {
+			if sensitiveHeaders[strings.ToLower(name)] || drop[name] || reCredentialHeader.MatchString(name) {
+				req.Header.Del(name)
+			}
+		}
+		req.Header.Del("Referer")
+		return nil
+	}
 }
 
 func cloneDefaultTransport() *http.Transport {

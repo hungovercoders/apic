@@ -167,3 +167,28 @@ func TestImportCurlBodyThatSplitsTheBlockGoesToASideFile(t *testing.T) {
 		t.Errorf("without --into: code=%d err=%s", code, stderr.String())
 	}
 }
+
+// After apic init the default api.http exists, so importing a document
+// whose operations have no tag writes nothing: the output says so and says
+// what to do, and -o names the directory to list.
+func TestImportExplainsCollisionAndSubdirectory(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	mustWrite(t, dir+"/api.http", "### One\n# @name one\nGET http://example.com/\n")
+	mustWrite(t, dir+"/spec.yaml", "openapi: 3.0.3\ninfo: {title: T, version: \"1\"}\nservers: [{url: http://localhost:9}]\npaths:\n  /pets:\n    get:\n      responses:\n        \"200\": {description: ok}\n")
+	run := func(args ...string) string {
+		a := New()
+		var out bytes.Buffer
+		a.Stdout, a.Stderr = &out, &out
+		if code := a.Execute(context.Background(), args); code != 0 {
+			t.Fatalf("%v: code=%d %s", args, code, out.String())
+		}
+		return out.String()
+	}
+	if out := run("import", "spec.yaml"); !strings.Contains(out, "nothing generated") || !strings.Contains(out, "--force") {
+		t.Fatalf("collision: %s", out)
+	}
+	if out := run("import", "spec.yaml", "-o", "pets"); !strings.Contains(out, "apic list -C pets") || !strings.Contains(out, "note  ") {
+		t.Fatalf("subdirectory: %s", out)
+	}
+}

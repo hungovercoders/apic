@@ -46,8 +46,8 @@ Three things worth noticing while you are there:
 
 ### 2. The apic extension
 
-Install **apic** from the Marketplace or Open VSX (search for `apic`), or
-from the `.vsix` on the [releases page](https://github.com/hungovercoders/apic/releases?q=vscode).
+The **apic** extension is not on the Marketplace or Open VSX yet; until it
+is, [build its `.vsix` from the repository](../editors.md#installing-the-extension).
 It does not replace REST Client; it layers on top, and the two lenses sit
 side by side above every request:
 

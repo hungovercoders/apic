@@ -286,3 +286,27 @@ func TestValidateWarnsAboutRunawayExpansion(t *testing.T) {
 		t.Fatalf("var-expansion on lines %v, want %v", got, want)
 	}
 }
+
+// The hosts a project names are those its request and env files write out
+// in a URL; a placeholder is not a host.
+func TestNamedHosts(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"api.http":                     "@other = https://Files.example.com:8443/v1\n\n### One\nGET {{baseUrl}}/x\n\n### Two\nGET http://user:pw@literal.example.com:80/y\n\n### Three\nGET https://{{host}}/z\n",
+		"http-client.env.json":         `{"dev": {"baseUrl": "http://localhost:8089"}}`,
+		"http-client.private.env.json": `{"dev": {"tokenUrl": "https://login.example.com/oauth/token"}}`,
+		".env":                         "CALLBACK=https://[::1]:9000/cb\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{"files.example.com:8443": true, "literal.example.com": true, "localhost:8089": true, "login.example.com": true, "[::1]:9000": true}
+	if got := p.NamedHosts(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("NamedHosts = %v, want %v", got, want)
+	}
+}

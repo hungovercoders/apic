@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"regexp"
 	"sort"
@@ -40,6 +41,7 @@ type Config struct {
 	Key        string
 	Proxy      string // --proxy and --no-proxy
 	NoProxy    bool
+	CheckHost  func(*url.URL) error // runner.Options.CheckHost, for a server running features for a caller
 
 	usageErr      error           // first usage error raised by a step (unknown environment, request or variable)
 	transportErr  error           // first transport error raised by a step
@@ -256,7 +258,7 @@ func (c *Config) scenarioWith(env string, store *session.Store, jar *session.Jar
 		vars[k] = v
 	}
 	opts := runner.Options{Env: env, Vars: vars, Timeout: c.Timeout, Insecure: c.Insecure, Redact: c.Redact, Cookies: c.Cookies,
-		CACert: c.CACert, Cert: c.Cert, Key: c.Key, Proxy: c.Proxy, NoProxy: c.NoProxy, NoHistory: true}
+		CACert: c.CACert, Cert: c.Cert, Key: c.Key, Proxy: c.Proxy, NoProxy: c.NoProxy, NoHistory: true, CheckHost: c.CheckHost}
 	if store != nil {
 		opts.Session = store
 	} else if !c.UseSession {

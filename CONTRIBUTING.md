@@ -1,6 +1,7 @@
 # Contributing
 
-Thanks for looking. Issues and pull requests are welcome.
+Thanks for looking. Issues and pull requests are welcome. Everyone taking
+part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 If you are an AI agent working in this repository, read
 [AGENTS.md](AGENTS.md) instead — it is the same ground in more detail, plus the

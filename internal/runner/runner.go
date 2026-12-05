@@ -91,6 +91,28 @@ type Options struct {
 	// `apic test` and the iterations of `apic run --data` set it, so a
 	// test suite or a data file does not push a request's history out.
 	NoHistory bool
+	// CheckHost, when set, is asked before anything is sent to a URL: a
+	// request, or an auth token endpoint. Its error stops the request. A
+	// server that sends requests for someone else (apic mcp) sets it; the
+	// command line does not. A redirect is not asked about: one that
+	// leaves the host has already lost its credentials.
+	CheckHost func(*url.URL) error
+}
+
+// hostCheck is a transport that asks Options.CheckHost about every request
+// that is not a redirect being followed.
+type hostCheck struct {
+	base  http.RoundTripper
+	check func(*url.URL) error
+}
+
+func (h hostCheck) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.Response == nil {
+		if err := h.check(req.URL); err != nil {
+			return nil, err
+		}
+	}
+	return h.base.RoundTrip(req)
 }
 
 // Progress reports one failed attempt of a request that is being retried,
@@ -851,6 +873,9 @@ func (r *Runner) authEnv() (*auth.Env, error) {
 		Interactive: r.Interactive,
 		Client:      &http.Client{Timeout: r.Opts.Timeout, Transport: tr},
 	}
+	if r.Opts.CheckHost != nil {
+		e.Client.Transport = hostCheck{base: tr, check: r.Opts.CheckHost}
+	}
 	if r.Session != nil {
 		e.Cache = sessionCache{r}
 	}
@@ -1393,6 +1418,11 @@ func (r *Runner) attempt(ctx context.Context, req *httpfile.Request, resolved *R
 	}
 	if want == protoHTTP2 && httpReq.URL.Scheme != "https" {
 		return nil, usagef(CodeDirective, "%s:%d: HTTP/2 needs an https:// URL; apic does not send cleartext HTTP/2 (h2c). Write HTTP/1.1 or leave the version out", req.File.Path, req.Line)
+	}
+	if r.Opts.CheckHost != nil {
+		if err := r.Opts.CheckHost(httpReq.URL); err != nil {
+			return nil, err
+		}
 	}
 	client, err := r.client(req, httpReq.URL.Host, want)
 	if err != nil {

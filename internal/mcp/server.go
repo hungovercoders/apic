@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,6 +29,12 @@ type Config struct {
 	Dir     string // project root
 	Env     string // default environment
 	Version string
+	// AllowHosts are hosts (host or host:port) requests may go to besides
+	// those the project's files name; AllowAnyHost lifts the check.
+	AllowHosts   []string
+	AllowAnyHost bool
+	// AllowRaw lets curl_request return live credentials when asked.
+	AllowRaw bool
 }
 
 const instructions = `apic serves HTTP requests defined in plain .http files in a project.
@@ -63,7 +70,7 @@ func New(cfg Config) (*sdk.Server, error) {
 	sdk.AddTool(srv, &sdk.Tool{Name: "clear_session", Description: "Forget captured values for an environment (or all of them)."}, s.clearSession)
 	sdk.AddTool(srv, &sdk.Tool{Name: "run_features", Description: "Run Gherkin .feature files (default: features/ under the project) against the project's requests and return a pass/fail summary with the failing steps."}, s.runFeatures)
 	sdk.AddTool(srv, &sdk.Tool{Name: "validate_project", Description: "Parse every .http file and report problems (bad selectors, unknown directives, duplicate names, missing body files, # @ref cycles) with file, line, column and a code, without sending any request. The same shape as `apic validate --json`."}, s.validateProject)
-	sdk.AddTool(srv, &sdk.Tool{Name: "curl_request", Description: "The curl command equivalent to a request (or with lang, HTTPie, PowerShell, Python requests, JavaScript fetch or Go), with its variables resolved. Credentials are shell placeholders and header, body and query values are masked unless raw is set, so the command can go into a log or a ticket as it is."}, s.curlRequest)
+	sdk.AddTool(srv, &sdk.Tool{Name: "curl_request", Description: "The curl command equivalent to a request (or with lang, HTTPie, PowerShell, Python requests, JavaScript fetch or Go), with its variables resolved. Credentials are shell placeholders and header, body and query values are masked, so the command can go into a log or a ticket as it is; raw, which returns them live, works only on a server started with --allow-raw."}, s.curlRequest)
 
 	p, err := project.Load(root)
 	if err != nil {
@@ -104,11 +111,34 @@ func (s *service) newRunner(env string, vars map[string]string, keepGoing bool) 
 		env = s.cfg.Env
 	}
 	runner.Version = s.cfg.Version
-	r, err := runner.New(p, runner.Options{Env: env, Vars: vars, KeepGoing: keepGoing})
+	r, err := runner.New(p, runner.Options{Env: env, Vars: vars, KeepGoing: keepGoing, CheckHost: s.hostCheck(p)})
 	if err != nil {
 		return nil, err
 	}
 	return r, nil
+}
+
+// hostCheck is the rule for where this server's caller may send the
+// project's requests: to a host the project's own files name, or one the
+// server was started with. The caller chooses variables, the base URL
+// among them, and a request carries the project's credentials, so without
+// it whoever steers the caller could have them sent anywhere. Nil when the
+// server was started with --allow-any-host.
+func (s *service) hostCheck(p *project.Project) func(*url.URL) error {
+	if s.cfg.AllowAnyHost {
+		return nil
+	}
+	named := p.NamedHosts()
+	for _, h := range s.cfg.AllowHosts {
+		named[strings.ToLower(strings.TrimSpace(h))] = true
+	}
+	return func(u *url.URL) error {
+		key := project.HostKey(u)
+		if named[key] {
+			return nil
+		}
+		return runner.Usagef(runner.CodeBuild, "refusing to send to %s: no request or env file in the project names that host, so it came from a variable; if it is meant, start the server with `apic mcp --allow-host %s`", key, key)
+	}
 }
 
 // toolError returns a tool-level error the agent can read and act on.
@@ -200,11 +230,14 @@ type curlInput struct {
 	Name string            `json:"name" jsonschema:"request id from list_requests"`
 	Env  string            `json:"env,omitempty" jsonschema:"environment name; defaults to the server's --env"`
 	Vars map[string]string `json:"vars,omitempty" jsonschema:"variable overrides, highest precedence"`
-	Raw  bool              `json:"raw,omitempty" jsonschema:"include the live credentials and values, so the command runs as printed; by default they are placeholders and masks"`
+	Raw  bool              `json:"raw,omitempty" jsonschema:"include the live credentials and values, so the command runs as printed; by default they are placeholders and masks. Refused unless the server was started with --allow-raw"`
 	Lang string            `json:"lang,omitempty" jsonschema:"curl (default), httpie, powershell, python, js or go"`
 }
 
 func (s *service) curlRequest(_ context.Context, _ *sdk.CallToolRequest, in curlInput) (*sdk.CallToolResult, any, error) {
+	if in.Raw && !s.cfg.AllowRaw {
+		return toolError(runner.Usage(runner.CodeFlag, "raw would return the project's live credentials, and this server was not started with `apic mcp --allow-raw`; call again without raw for a command with placeholders"))
+	}
 	r, err := s.newRunner(in.Env, in.Vars, false)
 	if err != nil {
 		return toolError(err)
@@ -397,7 +430,7 @@ func (s *service) runFeatures(ctx context.Context, _ *sdk.CallToolRequest, in fe
 	}
 	runner.Version = s.cfg.Version
 	sum, _, code, err := bdd.RunSummary(ctx, bdd.Options{
-		Config: bdd.Config{Project: p, Env: env, Vars: in.Vars, UseSession: in.UseSession, Stderr: os.Stderr},
+		Config: bdd.Config{Project: p, Env: env, Vars: in.Vars, UseSession: in.UseSession, Stderr: os.Stderr, CheckHost: s.hostCheck(p)},
 		Paths:  in.Paths, Tags: in.Tags,
 	})
 	if err != nil && sum == nil {

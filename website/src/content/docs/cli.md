@@ -833,6 +833,9 @@ pass one. See [agents.md](agents.md).
 |---|---|
 | `--http <host:port>` | Serve the streamable HTTP transport on this address instead of stdio. |
 | `--token <bearer>` | The bearer token clients must send. Default `$APIC_MCP_TOKEN`. Required when `--http` binds anything but the loopback interface; the server refuses to start otherwise. |
+| `--allow-host <host[:port]>` | A host requests may go to besides those the project names. Repeatable. The server sends only to hosts the project's request and env files write out in an `http://` or `https://` URL, since the agent chooses the variables, the base URL included; a host that comes from a variable alone (`https://{{host}}/`, or a `baseUrl` the agent passed) is refused with E102 until it is allowed here. |
+| `--allow-any-host` | Lift that rule: send to any host. |
+| `--allow-raw` | Let `curl_request` return live credentials when the agent asks for `raw`. Without it `raw` is refused with E203. |
 
 ```sh
 apic mcp install -C api --env dev                   # .mcp.json, read by Claude Code
@@ -1458,6 +1461,9 @@ apic mcp [--http <host:port> [--token <bearer>]] [flags]
 
 | Flag | Meaning |
 |---|---|
+| `--allow-any-host` | send requests to any host, including one only the agent's variables name |
+| `--allow-host <string>` | a host (or host:port) requests may go to besides those the project's files name (repeatable) |
+| `--allow-raw` | let curl_request return live credentials when the agent asks for raw |
 | `--http <string>` | serve the streamable HTTP transport on this host:port instead of stdio |
 | `--token <string>` | bearer token clients must send (default $APIC_MCP_TOKEN); required off the loopback interface |
 

@@ -81,7 +81,7 @@ var Catalogue = []Entry{
 		"A `{{placeholder}}` in the request has no value from any source: `--var`, the environment's entry in the env files, `.env`, the session, or a request earlier in the same run. The message names each missing variable and, when another request's `# @capture` provides it, that request. A `# @ref` to that request makes it run first by itself; `apic describe <request>` shows where every variable comes from."},
 	{CodeBuild, ExitUsage, "request cannot be built",
 		"Check the placeholder, URL, header or body the message names.",
-		"The request's text could not be turned into a request: a built-in with bad arguments (`{{$randomInt 5 1}}`), an unknown built-in, a URL that does not parse once its placeholders are filled in, or a GraphQL body whose variables are not a JSON object."},
+		"The request's text could not be turned into a request: a built-in with bad arguments (`{{$randomInt 5 1}}`), an unknown built-in, a URL that does not parse once its placeholders are filled in, or a GraphQL body whose variables are not a JSON object. Over `apic mcp` it is also a request whose URL, once its variables are filled in, is for a host the project's files do not name: start the server with `--allow-host`."},
 	{CodeInvalidFile, ExitUsage, "request file has errors",
 		"Run apic validate to see every problem with its line and column.",
 		"The `.http` file failed to parse where the request is: a malformed directive, a multipart body without a boundary, a GraphQL request without a query. apic refuses to send from a file with errors rather than guess; `apic validate` lists them all."},

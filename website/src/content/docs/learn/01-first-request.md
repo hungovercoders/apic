@@ -119,6 +119,7 @@ wrote apic-demo/http-client.private.env.json
 wrote apic-demo/jobs.http
 wrote apic-demo/todos.http
 wrote apic-demo/http-client.env.json
+wrote apic-demo/.gitignore
 demo api listening on http://localhost:8089
 try: apic run login whoami -C apic-demo --env local
 ```

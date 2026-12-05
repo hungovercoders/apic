@@ -19,6 +19,7 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ### Fixed
 
+- `apic demo` writes the same `.gitignore` as `apic init`, so the example project ignores its private env file, `.env` and `.apic/`.
 - `apic import` says why nothing was generated when every file it would write already exists (as `api.http` does after `apic init`), names the directory to list when `-o` was given, and says which env file the requests will use.
 - A file that starts with a byte order mark, as some Windows editors save it, parses as it would without one; its first line used to be misread.
 

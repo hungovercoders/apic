@@ -123,7 +123,7 @@ block, whose `Auth` configurations requests use as
 | `{{$random.integer(1, 100)}}` / `{{$random.float(0, 1)}}` | JetBrains' random numbers: an integer in [min, max), a float with three decimals; `(0, 1000)` without arguments |
 | `{{$random.alphabetic(10)}}` / `{{$random.alphanumeric(10)}}` / `{{$random.hexadecimal(10)}}` | random text of that length (10 without arguments) |
 | `{{$random.email}}` / `{{$random.uuid}}` | `<8 letters>@example.com`, a UUID v4 |
-| `{{$processEnv NAME}}` / `{{$env.NAME}}` | shell environment variable |
+| `{{$processEnv NAME}}` / `{{$env.NAME}}` | shell environment variable. Any request file can read any variable this way, and its value is not masked in output: see [what a request file can reach](#what-a-request-file-can-reach) |
 | `{{$dotenv NAME}}` | value from `.env` |
 | `{{$projectRoot}}` | the project root, absolute, for `< {{$projectRoot}}/fixtures/x.json` |
 | `{{$auth.token("name")}}`, `{{$auth.idToken("name")}}` | the access or ID token of a JetBrains `Security.Auth` configuration in the env files; see [JetBrains projects](auth.md#jetbrains-projects) |
@@ -542,3 +542,23 @@ api/
   users.http
   .apic/session.json             captured values (created by apic, self-ignored)
 ```
+
+## What a request file can reach
+
+A `.http` file is a program apic runs for you, so read one you did not
+write before you run it, as you would a shell script. It can:
+
+- send any request to any host, with whatever it reads below in it;
+- read any environment variable of the process, with `{{$processEnv NAME}}`
+  or `{{$env.NAME}}`;
+- read any file inside the project, as a body (`< ./file`) or a multipart
+  part, though nothing outside it;
+- write a response to a file inside the project (`>> ./file`), though not
+  over the project's configuration, its request files, `.git/` or an
+  executable;
+- run a command, with `# @auth exec`, only when the project's `apic.yaml`
+  allows it and you have approved the project with
+  [`apic trust`](cli.md#apic-trust).
+
+The same holds for an agent driving the project through `apic mcp`: it
+can send the project's requests, with the project's credentials.

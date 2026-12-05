@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/hungovercoders/apic/security/advisories/new
+    about: A credential that escapes, or anything else better kept private until it is fixed
+  - name: Documentation
+    url: https://apic.sh/
+    about: The user docs, the course and the error catalogue

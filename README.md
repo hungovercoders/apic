@@ -51,6 +51,9 @@ Report a credential that escapes privately ([SECURITY.md](SECURITY.md)).
 
 ## Pipeline status
 
+<details>
+<summary>Every check that runs on main</summary>
+
 [![slopstopper](https://img.shields.io/badge/quality-slopstopper-2c7be5?style=flat-square)](https://slopstopper.dev/)
 
 ### 🔒 Security
@@ -85,6 +88,8 @@ Report a credential that escapes privately ([SECURITY.md](SECURITY.md)).
 ### 🤖 Operational
 [![Deployed Checks](https://github.com/hungovercoders/apic/actions/workflows/ss-cloudflare-deployed.yml/badge.svg?branch=main)](https://github.com/hungovercoders/apic/actions/workflows/ss-cloudflare-deployed.yml)
 [![Workflow Failures](https://github.com/hungovercoders/apic/actions/workflows/ss-workflow-failure-issue.yml/badge.svg?branch=main)](https://github.com/hungovercoders/apic/actions/workflows/ss-workflow-failure-issue.yml)
+
+</details>
 
 ## Licence
 

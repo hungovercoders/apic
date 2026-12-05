@@ -42,6 +42,11 @@ project this command just wrote unless you cd into it or pass -C.`,
 			if err != nil {
 				return err
 			}
+			// The demo's private env file holds made-up credentials, but the
+			// project is the example people copy: ignore what init ignores.
+			if err := ensureGitignore(out, &written); err != nil {
+				return err
+			}
 			url := fmt.Sprintf("http://localhost:%d", port)
 			if a.g.json {
 				if err := a.writeJSON(struct {

@@ -82,14 +82,32 @@
 	.hero > img {
 		display: none;
 	}
+
+	/* Starlight's gap puts the second button on a row of its own on a
+	   narrow phone; this one keeps the pair side by side down to 340px. */
+	.hero .actions {
+		gap: 0.75rem;
+	}
+}
+
+/* Between the phone layout and the one with a contents column, the sidebar
+   leaves the hero too little room for the logo and both buttons, so the
+   buttons stacked. The header shows the logo there too. */
+@media (min-width: 50rem) and (max-width: 71.999rem) {
+	.hero {
+		grid-template-columns: 1fr;
+	}
+
+	.hero > img {
+		display: none;
+	}
 }
 
 /* Starlight hides the header's theme picker below 50rem and repeats it in
-   the mobile menu's footer, but a page with no sidebar (the landing page,
-   template: splash) has no mobile menu, so on a phone the home page offered
-   no way to choose dark or light mode. Keep the picker in the header at
-   every width. The GitHub icon stays out of the narrow header: the hero and
-   the mobile menu already link there. */
+   the mobile menu's footer, but a page with no sidebar (the 404 page) has no
+   mobile menu, so on a phone it offered no way to choose dark or light mode.
+   Keep the picker in the header at every width. The GitHub icon stays out
+   of the narrow header: the mobile menu already links there. */
 @media (max-width: 49.999rem) {
 	.header .right-group {
 		display: flex;

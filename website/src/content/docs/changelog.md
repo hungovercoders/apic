@@ -8,6 +8,45 @@ root; edit that file and run task docs:changelog. -->
 
 What changed for people using apic, release by release. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions [Semantic Versioning](https://semver.org/): while apic is 0.x, a minor bump adds a command, a directive, a flag or an MCP tool, and a patch bump fixes something without changing what the binary accepts. Every release's notes on GitHub are its section here, so a change a user would notice gets a line under Unreleased in the pull request that makes it.
 
+## [0.3.0] - 2026-12-05
+
+Three changes need action when upgrading, all under Security below: a project that uses `# @auth exec` needs `apic trust` run once (or `APIC_ALLOW_EXEC=1` in CI); `apic mcp` sends only to hosts the project's files name unless started with `--allow-host` or `--allow-any-host`; and `raw` over MCP needs `--allow-raw`.
+
+### Added
+
+- `apic validate` warns (`var-expansion`) about a file variable that refers to itself or fans out past what a run will expand, rather than leaving it to fail when a request uses it.
+- `install.sh` reads `APIC_DOWNLOAD_BASE`, a mirror of the releases, as `install.ps1` already did.
+- The Agent Skill is now a pack of three. `apic` briefs an agent on using apic as before; `api-design` on designing the HTTP API the requests call (resources and URLs, methods and status codes, problem-details errors, pagination, versioning, idempotency, caching, long-running work and the OpenAPI document, each decision proved by a request or an `apic mock`); and `api-security` on keeping it safe and showing it (the OWASP API Security Top 10 as checks, authentication, authorisation, input and resource limits, headers and CORS, secrets and logging, each a request or Gherkin scenario that fails while the control is missing). `apic skill <name>` prints one. The `apic` skill is about using apic, so `apic skill install` and `apic init` write it as before; the other two are opinions about your API, so `apic skill install --all` adds them (or `--skill <name>` picks exactly the skills wanted), `--user` writes the chosen skills under your home directory once for every project, and `apic skill --json` gained a `skills` array naming the pack. Each skill has evals under `skills/<name>/evals/` that `task agent:eval` runs with and without it.
+- This changelog, on [apic.sh/changelog](https://apic.sh/changelog/) and attached to each release on GitHub as its notes, in place of a list of commits.
+- `apic --version` prints what `apic version` does.
+
+### Changed
+
+- `# @retry`, `--retry` and `retry:` take at most 1000 attempts; more is `bad-retry` in `apic validate` and a usage error at run time.
+- `apic env` labels a variable an environment inherits as `[$shared]` rather than with the environment's name.
+- A request that resolved and then could not be sent reports the URL it tried (`GET http://localhost:8089/x`, and `request.url` in `--json`) rather than its template.
+- `apic test`'s default output no longer ends each step with the Go function that implements it.
+- `apic ui`'s response tab now sets what was sent apart from what came back: a `request` rule above the request line (and, with `H`, its headers and body), a `response` rule above the status, timings, headers and body, and a `checks` rule above the assertions and captures; the checks tab is divided the same way. The timings line breaks between words on a narrow pane instead of mid-word.
+- `apic ui` puts a blank column either side of the divider between the request list and the detail pane, so neither runs into the line. The list keeps its status codes and timings in two aligned columns, drops a description before it drops a timing, and takes two fifths of the terminal (up to 52 columns) instead of a third. The tab strip shows the selected request's name whole or not at all.
+
+### Fixed
+
+- `apic demo` on a port other than the one its kept `http-client.env.json` points at says so, instead of leaving every request to fail (`warning` in `--json`).
+- `apic demo` writes the same `.gitignore` as `apic init`, so the example project ignores its private env file, `.env` and `.apic/`.
+- `apic import` says why nothing was generated when every file it would write already exists (as `api.http` does after `apic init`), names the directory to list when `-o` was given, and says which env file the requests will use.
+- A file that starts with a byte order mark, as some Windows editors save it, parses as it would without one; its first line used to be misread.
+
+### Security
+
+- **Breaking:** `apic mcp` sends requests only to hosts the project's request and env files write out in a URL. The agent chooses a request's variables, the base URL among them, so it could be steered into sending the project's credentials elsewhere; a host that comes from a variable alone is now refused with E102, as is an auth token endpoint that is not named. `--allow-host <host[:port]>` adds one and `--allow-any-host` lifts the rule.
+- **Breaking:** over MCP, `curl_request` with `raw` is refused with E203 unless the server was started with `--allow-raw`; it returned the project's live credentials to the agent. `apic curl` is unchanged.
+- **Breaking:** `# @auth exec` now needs your approval as well as the project's. `auth.allowExec: true` in `apic.yaml` ships with a repository, so by itself it let a cloned project run commands as you. Run `apic trust` once in a project you trust (`--revoke` takes it back, `--show` reports it), or set `APIC_ALLOW_EXEC=1` in a CI job; until then a request with `# @auth exec` is refused with E105 and the message names the command. The approval is kept under your configuration directory, outside any project.
+- `>> file` and `>>! file` refuse to save a response over the files apic, git or an agent are configured by (`apic.yaml`, the env files, `.mcp.json`, request and feature files, anything under `.git/`, `.apic/` and the like) or over an executable, so a request file cannot rewrite the project's configuration with what a server sends. `apic validate` reports such a target as `bad-save-path`.
+- Expanding a variable is bounded: file variables that refer to each other more than 10,000 times, a value over 1 MiB, or a `{{$random.*}}` longer than 1 MiB are refused with E102 instead of using unbounded memory and time.
+- A redirect to another host drops more than `Authorization` and `X-Api-Key`: any header whose value came from a secret or from `# @auth`, any header named like a credential, and the `Referer` (the first URL may carry an API key in its query). A 307 or 308 to another host is not followed when the request carried a secret and has a body.
+- `--redact` masks the URL's `user:password@` and a secret value substituted into its path, as well as query values. `--report` files are written `0600`.
+- `apic mock` and `apic import` refuse an OpenAPI document whose YAML aliases expand to millions of values, and an OAuth2 token response is read up to 1 MiB.
+
 ## [0.2.0] - 2026-10-27
 
 ### Added
@@ -58,6 +97,7 @@ The first release: `.http` files run from the terminal, CI or an AI agent, with 
 - `apic ui`, a terminal UI with its own terminal layer, and `apic demo`, an offline API and project to try everything on.
 - `apic skill` and `apic init` carry the Agent Skill that briefs an AI agent on all of the above.
 
+[0.3.0]: https://github.com/hungovercoders/apic/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/hungovercoders/apic/compare/v0.1.4...v0.2.0
 [0.1.4]: https://github.com/hungovercoders/apic/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/hungovercoders/apic/compare/v0.1.2...v0.1.3

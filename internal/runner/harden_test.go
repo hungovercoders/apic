@@ -112,7 +112,7 @@ func TestExpansionIsBounded(t *testing.T) {
 			}()
 			select {
 			case err := <-done:
-				if err == nil || !(strings.Contains(err.Error(), "expands to more than") || strings.Contains(err.Error(), "variable references")) {
+				if err == nil || (!strings.Contains(err.Error(), "expands to more than") && !strings.Contains(err.Error(), "variable references")) {
 					t.Fatalf("want an expansion limit error, got %v", err)
 				}
 			case <-time.After(20 * time.Second):

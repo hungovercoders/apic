@@ -52,7 +52,7 @@ Report a credential that escapes privately ([SECURITY.md](SECURITY.md)).
 ## Pipeline status
 
 <details>
-<summary>Every check that runs on main</summary>
+<summary>Checks on main</summary>
 
 [![slopstopper](https://img.shields.io/badge/quality-slopstopper-2c7be5?style=flat-square)](https://slopstopper.dev/)
 
@@ -93,5 +93,4 @@ Report a credential that escapes privately ([SECURITY.md](SECURITY.md)).
 
 ## Licence
 
-[MIT](LICENSE); every release archive, package and image ships the notices
-for Go and the modules the binary links.
+[MIT](LICENSE); every release ships the notices for what the binary links.

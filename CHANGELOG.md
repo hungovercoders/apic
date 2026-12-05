@@ -4,13 +4,16 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
+Three changes need action when upgrading, all under Security below: a project that uses `# @auth exec` needs `apic trust` run once (or `APIC_ALLOW_EXEC=1` in CI); `apic mcp` sends only to hosts the project's files name unless started with `--allow-host` or `--allow-any-host`; and `raw` over MCP needs `--allow-raw`.
+
 ### Added
 
 - `apic validate` warns (`var-expansion`) about a file variable that refers to itself or fans out past what a run will expand, rather than leaving it to fail when a request uses it.
 - `install.sh` reads `APIC_DOWNLOAD_BASE`, a mirror of the releases, as `install.ps1` already did.
 - The Agent Skill is now a pack of three. `apic` briefs an agent on using apic as before; `api-design` on designing the HTTP API the requests call (resources and URLs, methods and status codes, problem-details errors, pagination, versioning, idempotency, caching, long-running work and the OpenAPI document, each decision proved by a request or an `apic mock`); and `api-security` on keeping it safe and showing it (the OWASP API Security Top 10 as checks, authentication, authorisation, input and resource limits, headers and CORS, secrets and logging, each a request or Gherkin scenario that fails while the control is missing). `apic skill <name>` prints one. The `apic` skill is about using apic, so `apic skill install` and `apic init` write it as before; the other two are opinions about your API, so `apic skill install --all` adds them (or `--skill <name>` picks exactly the skills wanted), `--user` writes the chosen skills under your home directory once for every project, and `apic skill --json` gained a `skills` array naming the pack. Each skill has evals under `skills/<name>/evals/` that `task agent:eval` runs with and without it.
 - This changelog, on [apic.sh/changelog](https://apic.sh/changelog/) and attached to each release on GitHub as its notes, in place of a list of commits.
-
 - `apic --version` prints what `apic version` does.
 
 ### Changed
@@ -38,7 +41,6 @@ What changed for people using apic, release by release. The format follows [Keep
 - Expanding a variable is bounded: file variables that refer to each other more than 10,000 times, a value over 1 MiB, or a `{{$random.*}}` longer than 1 MiB are refused with E102 instead of using unbounded memory and time.
 - A redirect to another host drops more than `Authorization` and `X-Api-Key`: any header whose value came from a secret or from `# @auth`, any header named like a credential, and the `Referer` (the first URL may carry an API key in its query). A 307 or 308 to another host is not followed when the request carried a secret and has a body.
 - `--redact` masks the URL's `user:password@` and a secret value substituted into its path, as well as query values. `--report` files are written `0600`.
-
 - `apic mock` and `apic import` refuse an OpenAPI document whose YAML aliases expand to millions of values, and an OAuth2 token response is read up to 1 MiB.
 
 ## [0.2.0] - 2026-10-27
@@ -91,7 +93,8 @@ The first release: `.http` files run from the terminal, CI or an AI agent, with 
 - `apic ui`, a terminal UI with its own terminal layer, and `apic demo`, an offline API and project to try everything on.
 - `apic skill` and `apic init` carry the Agent Skill that briefs an AI agent on all of the above.
 
-[Unreleased]: https://github.com/hungovercoders/apic/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/hungovercoders/apic/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/hungovercoders/apic/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/hungovercoders/apic/compare/v0.1.4...v0.2.0
 [0.1.4]: https://github.com/hungovercoders/apic/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/hungovercoders/apic/compare/v0.1.2...v0.1.3

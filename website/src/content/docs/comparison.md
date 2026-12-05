@@ -126,7 +126,8 @@ apic's advantages are specific:
 
 - **No Node.** The `bru` CLI is an npm package. apic is one binary.
 - **Editor-native files.** `.bru` needs Bruno or its extension. `.http` is
-  understood by VS Code, JetBrains and Neovim out of the box.
+  understood by JetBrains out of the box, by VS Code with REST Client and
+  by Neovim with Kulala.
 - **State between invocations.** `bru run` is stateless; a token set in one
   run is gone in the next. apic's session keeps captures per environment,
   which is what an agent issuing one command at a time needs.

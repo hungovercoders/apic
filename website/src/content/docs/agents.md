@@ -71,7 +71,7 @@ login   POST {{baseUrl}}/auth/login
 whoami  GET {{baseUrl}}/me
 
 $ apic describe whoami --json | jq '{ready, missing: [.variables[] | select(.missing) | .name]}'
-{"ready": false, "missing": ["token"]}
+{"ready": true, "missing": ["token"]}
 
 $ apic run login --json | jq '{ok, captured: .captures}'
 {"ok": true, "captured": {"token": "mock-token"}}

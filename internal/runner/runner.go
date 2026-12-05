@@ -659,7 +659,7 @@ func (r *Runner) Resolve(req *httpfile.Request) (*Resolved, error) {
 	res.SecretHeaders = map[string]bool{}
 	usesSecret := func(text string) bool {
 		for _, e := range template.Exprs(text) {
-			if _, _, secret, _ := r.resolveExprMeta(req, e, 0); secret {
+			if _, _, secret, _ := r.resolveExprMeta(req, e, &expansion{}); secret {
 				return true
 			}
 		}
@@ -888,7 +888,7 @@ func (r *Runner) SetVar(name, value string) {
 func (r *Runner) MissingError(req *httpfile.Request, missing []string) error {
 	var parts []string
 	for _, m := range missing {
-		info, _, _ := r.lookup(req, m, 0)
+		info, _, _ := r.lookup(req, m, &expansion{})
 		hint := fmt.Sprintf("pass --var %s=... or add it to %s", m, env.PublicFile)
 		if info.CapturedBy != "" {
 			hint = fmt.Sprintf("it is captured by request %q; run `apic run %s` first, or pass --var %s=...", info.CapturedBy, info.CapturedBy, m)
@@ -974,6 +974,9 @@ func (r *Runner) saveBody(req *httpfile.Request, path string, overwrite, fromCwd
 		real, err := r.filePath(req, path, ">> file")
 		if err != nil {
 			return err
+		}
+		if what := project.ProtectedSaveTarget(r.Project.Root, real); what != "" {
+			return usagef(CodeBodyFile, "%s:%d: >> file %q is %s; a response cannot be saved over it", req.File.Path, req.Line, path, what)
 		}
 		target = real
 	}
@@ -1799,7 +1802,7 @@ func (r *Runner) describeVar(req *httpfile.Request, e string, refRuns map[string
 	if strings.HasPrefix(e, "$") || strings.Contains(e, ".response.") {
 		return r.describeBuiltin(req, e, refRuns)
 	}
-	info, ok, err := r.lookup(req, e, 0)
+	info, ok, err := r.lookup(req, e, &expansion{})
 	if err != nil {
 		info.Source = info.Source + ": " + err.Error()
 		info.Missing = true
@@ -1816,7 +1819,7 @@ func (r *Runner) describeVar(req *httpfile.Request, e string, refRuns map[string
 // describeBuiltin describes a built-in ($uuid, $env, …) or a response
 // reference.
 func (r *Runner) describeBuiltin(req *httpfile.Request, e string, refRuns map[string]bool) (VarInfo, bool) {
-	v, ok, secret, err := r.resolveExprMeta(req, e, 0)
+	v, ok, secret, err := r.resolveExprMeta(req, e, &expansion{})
 	info := VarInfo{Name: e, Source: "built-in", Value: v, Secret: secret, Missing: !ok || err != nil}
 	if name, _, isRef := strings.Cut(e, ".response."); isRef {
 		info.Source = "response reference (flow only)"
@@ -1865,7 +1868,7 @@ func (r *Runner) EnvVars() []VarInfo {
 	}
 	var out []VarInfo
 	for n := range names {
-		info, _, _ := r.lookup(nil, n, 0)
+		info, _, _ := r.lookup(nil, n, &expansion{})
 		out = append(out, info)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })

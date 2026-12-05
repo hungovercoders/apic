@@ -165,7 +165,12 @@ GET {{baseUrl}}/reports/daily.csv
 `>> path` creates the file and fails (the request is not OK) when it
 already exists; `>>! path` overwrites. The path is relative to the
 `.http` file and must stay inside the project (`apic validate` reports
-`bad-save-path` otherwise); directories are created. The bytes are
+`bad-save-path` otherwise); directories are created. A response is
+whatever the server sent, so it cannot be saved over the files apic, git
+or an agent act on: `apic.yaml`, the env files and `.env`, `.mcp.json`,
+a `.http`, `.rest` or `.feature` file, anything under `.git/`, `.apic/`,
+`.github/`, `.githooks/`, `.claude/`, `.agents/`, `.cursor/` or
+`.vscode/`, or a file that is already executable. The bytes are
 written as they came, so a binary download stays intact, and the file
 is created `0600` when a secret went into the request (a private
 variable, a capture, a credential), `0644` otherwise. The run's output

@@ -160,6 +160,10 @@ func signalContext(parent context.Context) (context.Context, context.CancelFunc)
 
 // Execute runs the command tree with args (excluding the program name).
 func (a *App) Execute(ctx context.Context, args []string) int {
+	if len(args) > 0 && args[0] == "--version" {
+		// What most people type first; the command is `apic version`.
+		args = append([]string{"version"}, args[1:]...)
+	}
 	a.Root.SetArgs(args)
 	a.Root.SetOut(a.Stdout)
 	a.Root.SetErr(a.Stderr)
@@ -284,6 +288,7 @@ func (a *App) versionCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",
 		Short: "Print the apic version",
+		Long:  "Print the version, the commit it was built from, the Go version and the\nplatform. apic --version does the same.",
 		Example: `  apic version
   apic version --json | jq -r .version`,
 		RunE: func(cmd *cobra.Command, _ []string) error {

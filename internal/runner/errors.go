@@ -93,7 +93,7 @@ var Catalogue = []Entry{
 		"The request's auth could not be applied: an `# @auth` spec that does not parse, `# @auth exec` without `auth.allowExec`, an OAuth2 token endpoint that refused the grant, a browser sign-in with no terminal, or a JetBrains `Security.Auth` configuration that does not exist or cannot be used."},
 	{CodeBodyFile, ExitUsage, "body file problem",
 		"Check that the file exists, relative to the .http file, and lies inside the project.",
-		"A file the request reads could not be used: a `< file` body, a multipart part's file, or a schema for `matchesSchema`. Paths are relative to the `.http` file and must resolve (symlinks included) inside the project root, so a request file cannot read something outside it."},
+		"A file the request reads or writes could not be used: a `< file` body, a multipart part's file, a schema for `matchesSchema`, or a `>> file` that would replace something apic, git or an agent is configured by. Paths are relative to the `.http` file and must resolve (symlinks included) inside the project root, so a request file cannot read something outside it."},
 	{CodeRef, ExitUsage, "@ref problem",
 		"Point # @ref at exactly one request, and break any cycle.",
 		"A `# @ref` or `# @forceRef` names no request, several requests, or leads back to the request it started from. `apic validate` reports these as `bad-ref` and `ref-cycle` before anything runs."},

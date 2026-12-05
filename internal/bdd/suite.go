@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	gherkin "github.com/cucumber/gherkin/go/v42"
@@ -90,6 +91,13 @@ func Run(ctx context.Context, opts Options) (int, error) {
 		masker = &maskWriter{w: opts.Output, cfg: &opts.Config, format: opts.Format}
 		output = masker
 	}
+	var defs *defLocWriter
+	if opts.Format == "pretty" || opts.Format == "" {
+		// godog ends every step line with the Go function that implements
+		// it, which says nothing to someone reading a feature run.
+		defs = &defLocWriter{w: output}
+		output = defs
+	}
 	// Stop-on-failure is handled by the hooks: godog's own option aborts the
 	// run before later scenarios have results, which breaks its formatters.
 	opts.stopOnFailure = opts.StopOnFailure
@@ -114,6 +122,11 @@ func Run(ctx context.Context, opts Options) (int, error) {
 		},
 	}
 	code := suite.Run()
+	if defs != nil {
+		if err := defs.flush(); err != nil {
+			return ExitUsage, err
+		}
+	}
 	if masker != nil {
 		if err := masker.flush(); err != nil {
 			return ExitUsage, err
@@ -176,6 +189,43 @@ func (m *maskWriter) flush() error {
 		}
 	}
 	_, err := io.WriteString(m.w, m.cfg.mask(m.buf.String()))
+	return err
+}
+
+// reDefLoc is the step-definition comment godog's pretty formatter puts
+// after a step: padding, then `# file.go:12 -> pkg.func`, coloured or not.
+var reDefLoc = regexp.MustCompile(`[ \t]*(?:\x1b\[[0-9;]*m)?# [^\s:]+\.go:\d+ -> [^\x1b\n]*(?:\x1b\[[0-9;]*m)?$`)
+
+// defLocWriter drops that comment from each line it passes on.
+type defLocWriter struct {
+	w   io.Writer
+	buf bytes.Buffer
+}
+
+// Write passes on every complete line of p, keeping a partial last line
+// for the next call.
+func (d *defLocWriter) Write(p []byte) (int, error) {
+	d.buf.Write(p)
+	for {
+		i := bytes.IndexByte(d.buf.Bytes(), '\n')
+		if i < 0 {
+			return len(p), nil
+		}
+		line := d.buf.Next(i + 1)
+		line = append(reDefLoc.ReplaceAll(line[:i], nil), '\n')
+		if _, err := d.w.Write(line); err != nil {
+			return len(p), err
+		}
+	}
+}
+
+// flush writes a last line that had no newline.
+func (d *defLocWriter) flush() error {
+	if d.buf.Len() == 0 {
+		return nil
+	}
+	_, err := d.w.Write(reDefLoc.ReplaceAll(d.buf.Bytes(), nil))
+	d.buf.Reset()
 	return err
 }
 

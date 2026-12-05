@@ -628,6 +628,9 @@ func (v *validator) bodies(r *httpfile.Request) {
 		if _, ok := Within(v.p.Root, target); !ok {
 			v.add(r.File.Path, "error", "bad-save-path", sv.Line, sv.Column, sv.Column+len(sv.Path),
 				fmt.Sprintf(">> %s resolves outside the project root; the response body is only written inside it", sv.Path))
+		} else if what := ProtectedSaveTarget(v.p.Root, target); what != "" {
+			v.add(r.File.Path, "error", "bad-save-path", sv.Line, sv.Column, sv.Column+len(sv.Path),
+				fmt.Sprintf(">> %s is %s; a response cannot be saved over it", sv.Path, what))
 		}
 	}
 	if r.IsGraphQL() {

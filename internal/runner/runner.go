@@ -1853,7 +1853,7 @@ func (r *Runner) describeBuiltin(req *httpfile.Request, e string, refRuns map[st
 		if !ok && err == nil && refRuns[name] {
 			// `# @ref` runs the request first, as for a
 			// captured variable.
-			info.RefRuns = true
+			info.RefRuns, info.CapturedBy = true, name
 		}
 	}
 	if err != nil {

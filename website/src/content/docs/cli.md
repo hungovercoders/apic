@@ -701,6 +701,7 @@ Codes:
 | `ambiguous-step` | A `# @step` phrase that matches the same text as another step. |
 | `bad-ref` | A `# @ref` or `# @forceRef` whose target is not exactly one request in the project. |
 | `ref-cycle` | A `# @ref` chain that leads back to the request it started from. |
+| `var-expansion` | A file variable that refers to itself, or whose value expands through more than 10,000 variable references or 8 levels: a request that uses it is refused. |
 | `bad-retry` | A `# @retry` directive, or `retry` in `apic.yaml`, that is not `<attempts> [interval]`. |
 | `bad-sleep` | A `# @sleep` whose value is not a duration such as `500ms` or `2s`. |
 | `bad-http-version` | A request line whose HTTP version is not `HTTP/1.1` or `HTTP/2`. |

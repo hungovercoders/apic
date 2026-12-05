@@ -33,8 +33,8 @@ type VarInfo struct {
 // ask for an unbounded amount of work and memory: the depth, the number of
 // file-variable references and the size of any one value are all capped.
 const (
-	maxExpansionDepth = 8
-	maxExpansionSteps = 10000
+	maxExpansionDepth = template.MaxExpansionDepth
+	maxExpansionSteps = template.MaxExpansionSteps
 	maxExpandedBytes  = 1 << 20
 	maxRandomLength   = 1 << 20
 )

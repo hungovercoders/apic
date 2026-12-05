@@ -23,6 +23,26 @@ func (e *MissingError) Error() string {
 	return "missing variables: " + strings.Join(e.Exprs, ", ")
 }
 
+// The bounds on resolving one placeholder through file variables that
+// refer to each other: how deep the references may nest, and how many
+// are followed in all. A request file is input, and a few lines of
+// variables that each use the last one ten times would otherwise take
+// unbounded time and memory.
+const (
+	MaxExpansionDepth = 8
+	MaxExpansionSteps = 10000
+)
+
+// Refs returns every placeholder expression in s, in order, repeats
+// included.
+func Refs(s string) []string {
+	var out []string
+	for _, m := range rePlaceholder.FindAllStringSubmatch(s, -1) {
+		out = append(out, m[1])
+	}
+	return out
+}
+
 // Exprs returns the distinct placeholder expressions in s, in order.
 func Exprs(s string) []string {
 	seen := map[string]bool{}

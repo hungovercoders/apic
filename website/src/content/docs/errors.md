@@ -357,3 +357,4 @@ a file with an error-severity diagnostic refuses to run with
 | `unknown-auth-key` | a field of a `Security.Auth` configuration that apic does not act on |
 | `unknown-directive` | a `# @directive` apic does not know (ignored) |
 | `unknown-selector` | a selector that is not status, statusText, duration, header.*, cookie.*, body or body.$*, or a body path apic cannot read |
+| `var-expansion` | a file variable that refers to itself, or expands through more variable references or levels than a run follows |

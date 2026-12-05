@@ -21,6 +21,7 @@ import (
 	"github.com/hungovercoders/apic/internal/phrase"
 	"github.com/hungovercoders/apic/internal/selector"
 	"github.com/hungovercoders/apic/internal/suggest"
+	"github.com/hungovercoders/apic/internal/template"
 )
 
 // ConfigFile is the optional per-project configuration file name.
@@ -410,6 +411,9 @@ func (p *Project) Validate() []httpfile.Diagnostic {
 	v.duplicateNames()
 	v.diags = append(v.diags, validateAuthConfigs(p.Root)...)
 	v.config()
+	for _, f := range p.Files {
+		v.expansion(f)
+	}
 	for _, r := range p.Requests() {
 		v.steps(r)
 		v.refs(r)
@@ -460,6 +464,54 @@ func (v *validator) duplicateNames() {
 			v.add(r.File.Path, "warning", "duplicate-name", line, col, end,
 				fmt.Sprintf("request name %q is also used elsewhere; `apic run %s` will be ambiguous", name, name))
 		}
+	}
+}
+
+// expansion reports a file variable whose value cannot be resolved within
+// the runner's limits: one that refers to itself, nests too deeply, or
+// fans out into more references than a run will follow. It reads the file
+// alone, so a variable an env file overrides is judged by its file value.
+func (v *validator) expansion(f *httpfile.File) {
+	decl := map[string]httpfile.Var{}
+	for _, fv := range f.Vars {
+		decl[fv.Name] = fv // the last declaration wins, as in a run
+	}
+	type cost struct{ steps, depth int }
+	const over = template.MaxExpansionSteps + 1
+	done := map[string]cost{}
+	path := map[string]bool{}
+	var measure func(name string) cost
+	measure = func(name string) cost {
+		if c, ok := done[name]; ok {
+			return c
+		}
+		if path[name] {
+			return cost{over, template.MaxExpansionDepth + 1}
+		}
+		path[name] = true
+		c := cost{steps: 1}
+		for _, ref := range template.Refs(decl[name].Value) {
+			if _, ok := decl[ref]; !ok {
+				continue
+			}
+			sub := measure(ref)
+			c.steps = min(c.steps+sub.steps, over)
+			c.depth = max(c.depth, sub.depth+1)
+		}
+		delete(path, name)
+		done[name] = c
+		return c
+	}
+	for _, fv := range f.Vars {
+		if decl[fv.Name].Line != fv.Line {
+			continue
+		}
+		c := measure(fv.Name)
+		if c.steps <= template.MaxExpansionSteps && c.depth <= template.MaxExpansionDepth {
+			continue
+		}
+		v.add(f.Path, "warning", "var-expansion", fv.Line, 0, 0,
+			fmt.Sprintf("@%s refers to itself, or expands through more than %d variable references or %d levels; a request that uses it will be refused", fv.Name, template.MaxExpansionSteps, template.MaxExpansionDepth))
 	}
 }
 

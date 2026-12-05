@@ -106,15 +106,26 @@
 /* Starlight hides the header's theme picker below 50rem and repeats it in
    the mobile menu's footer, but a page with no sidebar (the 404 page) has no
    mobile menu, so on a phone it offered no way to choose dark or light mode.
-   Keep the picker in the header at every width. The GitHub icon stays out
-   of the narrow header: the mobile menu already links there. */
+   Keep the picker in the header at every width, and the GitHub icon with
+   it: the repository is where a visitor goes next, and behind the menu
+   button it was a tap away from being seen at all. */
 @media (max-width: 49.999rem) {
 	.header .right-group {
 		display: flex;
 	}
 
-	.header .right-group .social-icons {
+	/* Four controls and the title share 320px, so the icon gives up its
+	   divider and the group its wide gaps; otherwise the title is clipped. */
+	.header .right-group {
+		gap: 0.5rem;
+	}
+
+	.header .right-group .social-icons::after {
 		display: none;
+	}
+
+	.header .right-group .social-icons {
+		gap: 0;
 	}
 
 	/* Pack the search button and the picker on the right, as on a desktop. */
@@ -126,5 +137,18 @@
 	   ones need less, and on a 320px screen the spare width clipped the title. */
 	.header .right-group starlight-theme-select select {
 		width: calc(5em + 1rem);
+	}
+}
+
+/* Below 340px there is no room left for the word beside the logo, and half
+   a word is worse than none: keep it for screen readers only. */
+@media (max-width: 21.249rem) {
+	.header .site-title span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 }

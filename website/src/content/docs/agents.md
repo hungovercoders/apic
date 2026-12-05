@@ -139,6 +139,25 @@ transport and usage problems return an error the agent can act on: the text
 is the message followed by `(E101 missing variable: <hint>)`, and the
 structured content is the same `{"error": {…}}` object the CLI writes.
 
+### What the server hands an agent
+
+Registering `apic mcp` gives the agent what you have at the command line
+in that project, and no more than that:
+
+- it can send any request in the project, with the project's credentials,
+  and read the response;
+- `vars` overrides any variable for one call, as `--var` does, the base
+  URL included, so the agent decides where a request goes as well as
+  which one is sent;
+- `curl_request` with `raw` returns the command with live credentials in
+  it; without `raw` they are placeholders and masks;
+- it cannot read the env files, `.env` or the session, and it cannot write
+  a file other than through a request's own `>> file`.
+
+So give it to an agent you would let run `apic` in that directory, point
+`--env` at an environment whose credentials you would hand it, and treat
+what the agent reads from an API's responses as able to steer it.
+
 ## 3. A skill (Claude Code, Codex, Cursor, any agent that loads skills)
 
 The `AGENTS.md` paragraph above costs a few hundred tokens on every turn,

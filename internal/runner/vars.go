@@ -73,11 +73,11 @@ func (r *Runner) lookup(req *httpfile.Request, name string, x *expansion) (VarIn
 	}
 	if r.Envs != nil {
 		if v, ok := r.Envs.PrivateVars(r.Opts.Env)[name]; ok {
-			info.Value, info.Source, info.Secret = v, envSource("http-client.private.env.json", r.Opts.Env), true
+			info.Value, info.Source, info.Secret = v, envSource("http-client.private.env.json", r.Envs.Private, r.Opts.Env, name), true
 			return info, true, nil
 		}
 		if v, ok := r.Envs.PublicVars(r.Opts.Env)[name]; ok {
-			info.Value, info.Source = v, envSource("http-client.env.json", r.Opts.Env)
+			info.Value, info.Source = v, envSource("http-client.env.json", r.Envs.Public, r.Opts.Env, name)
 			return info, true, nil
 		}
 		if v, ok := r.Envs.DotEnv[name]; ok {
@@ -129,9 +129,11 @@ func (r *Runner) lookup(req *httpfile.Request, name string, x *expansion) (VarIn
 	return info, false, nil
 }
 
-func envSource(file, env string) string {
-	if env == "" {
-		return file + " ($shared)"
+// envSource names where an env-file variable came from: the environment's
+// own block, or $shared when the environment does not set it.
+func envSource(file string, vars map[string]map[string]string, env, name string) string {
+	if _, own := vars[env][name]; env == "" || !own {
+		return file + " [$shared]"
 	}
 	return file + " [" + env + "]"
 }

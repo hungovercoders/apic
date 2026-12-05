@@ -164,3 +164,31 @@ func TestCancellationStopsAKeepGoingFlow(t *testing.T) {
 		})
 	}
 }
+
+// A second run on another port keeps the env file of the first, which
+// still points at the old port: the output says so rather than leaving
+// every request to fail.
+func TestDemoNotesAKeptEnvFileOnAnotherPort(t *testing.T) {
+	dir := t.TempDir()
+	mustWrite(t, dir+"/http-client.env.json", `{"local": {"baseUrl": "http://localhost:1"}}`)
+	port := freePort(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		deadline := time.Now().Add(5 * time.Second)
+		for time.Now().Before(deadline) {
+			if c, err := net.Dial("tcp", fmt.Sprintf("127.0.0.1:%d", port)); err == nil {
+				_ = c.Close()
+				break
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		cancel()
+	}()
+	a := New()
+	var out bytes.Buffer
+	a.Stdout, a.Stderr = &out, &out
+	code := a.Execute(ctx, []string{"demo", "--out", dir, "--port", fmt.Sprint(port)})
+	if code != 0 || !strings.Contains(out.String(), "does not point at") || !strings.Contains(out.String(), "--force") {
+		t.Fatalf("code=%d\n%s", code, out.String())
+	}
+}

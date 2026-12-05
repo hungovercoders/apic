@@ -935,6 +935,10 @@ them.
 | `--port <port>` | Localhost port to serve on and to write into `http-client.env.json`. Must be `1-65535`. Default `8089`. |
 | `--force` | Overwrite existing scaffold files in `--out`. |
 
+Files already in `--out` are kept, so a second run with another `--port`
+leaves `http-client.env.json` pointing at the first: the output notes it
+(`warning` in `--json`), and `--force` rewrites it.
+
 `--json` prints one startup object and then keeps serving:
 
 ```json

@@ -1,12 +1,16 @@
 #!/bin/sh
 # Install the latest apic release binary from GitHub.
 #   curl -fsSL https://raw.githubusercontent.com/hungovercoders/apic/main/install.sh | sh
-# Options: APIC_VERSION=v1.2.3 to pin, APIC_INSTALL_DIR to choose the directory.
+# Options: APIC_VERSION=v1.2.3 to pin, APIC_INSTALL_DIR to choose the directory
+# (default /usr/local/bin when writable, else ~/.local/bin), APIC_DOWNLOAD_BASE
+# for a mirror of the releases laid out as <base>/<tag>/<file>.
 set -eu
 
 REPO="hungovercoders/apic"
 VERSION="${APIC_VERSION:-}"
 INSTALL_DIR="${APIC_INSTALL_DIR:-}"
+BASE="${APIC_DOWNLOAD_BASE:-https://github.com/$REPO/releases/download}"
+BASE="${BASE%/}"
 
 os=$(uname -s | tr '[:upper:]' '[:lower:]')
 arch=$(uname -m)
@@ -33,13 +37,13 @@ mkdir -p "$INSTALL_DIR"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-url="https://github.com/$REPO/releases/download/$VERSION/apic_${number}_${os}_${arch}.tar.gz"
+url="$BASE/$VERSION/apic_${number}_${os}_${arch}.tar.gz"
 archive="$tmp/apic_${number}_${os}_${arch}.tar.gz"
 checksums="$tmp/checksums.txt"
 archive_name=$(basename "$archive")
 echo "downloading $url"
 curl -fsSL "$url" -o "$archive"
-curl -fsSL "https://github.com/$REPO/releases/download/$VERSION/checksums.txt" -o "$checksums"
+curl -fsSL "$BASE/$VERSION/checksums.txt" -o "$checksums"
 expected=$(awk -v file="$archive_name" '$2 == file { print $1 }' "$checksums")
 [ -n "$expected" ] || { echo "checksum not found for $archive_name" >&2; exit 1; }
 if command -v sha256sum >/dev/null 2>&1; then

@@ -185,7 +185,7 @@ func tokenRequest(ctx context.Context, s *Spec, env *Env, form url.Values) (*tok
 		return nil, fmt.Errorf("oauth2: token request: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	data, _ := io.ReadAll(resp.Body)
+	data, _ := io.ReadAll(io.LimitReader(resp.Body, maxTokenResponse))
 	var tok tokenResponse
 	if err := json.Unmarshal(data, &tok); err != nil {
 		return nil, fmt.Errorf("oauth2: %s returned %d with a non-JSON body: %s", s.Options["tokenUrl"], resp.StatusCode, truncate(string(data)))
@@ -198,6 +198,10 @@ func tokenRequest(ctx context.Context, s *Spec, env *Env, form url.Values) (*tok
 	}
 	return &tok, nil
 }
+
+// maxTokenResponse bounds what is read from a token or device endpoint: the
+// URL comes from a request file, and a token response is a few kilobytes.
+const maxTokenResponse = 1 << 20
 
 type deviceResponse struct {
 	DeviceCode              string `json:"device_code"`
@@ -227,7 +231,7 @@ func deviceCode(ctx context.Context, s *Spec, env *Env) (*tokenResponse, error) 
 	if err != nil {
 		return nil, fmt.Errorf("oauth2: device authorization: %w", err)
 	}
-	data, _ := io.ReadAll(resp.Body)
+	data, _ := io.ReadAll(io.LimitReader(resp.Body, maxTokenResponse))
 	_ = resp.Body.Close()
 	var dev deviceResponse
 	if err := json.Unmarshal(data, &dev); err != nil || dev.DeviceCode == "" {

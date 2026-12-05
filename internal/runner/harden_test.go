@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hungovercoders/apic/internal/httpfile"
 	"github.com/hungovercoders/apic/internal/project"
 )
 
@@ -240,5 +241,31 @@ func TestRedactMasksURLPathAndUserinfo(t *testing.T) {
 	}
 	if plain := resolved.DisplayURL(false); !strings.Contains(plain, "hunter2") {
 		t.Errorf("without --redact the URL is as written, got %s", plain)
+	}
+}
+
+// A variable the environment inherits is labelled $shared, not with the
+// environment's name; and a request that resolved but could not connect
+// reports the URL it tried rather than its template.
+func TestSharedSourceAndResolvedURLOnTransportFailure(t *testing.T) {
+	p, _ := loadProject(t, map[string]string{
+		"apic.yaml":            "history: 0\n",
+		"http-client.env.json": `{"$shared": {"common": "c"}, "dev": {"baseUrl": "http://127.0.0.1:1"}}`,
+		"api.http":             "### One\n# @name one\nGET {{baseUrl}}/x\n",
+	})
+	r, err := New(p, Options{Env: "dev", NoSession: true, NoProxy: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := mustLookup(t, r, "one")
+	for name, want := range map[string]string{"common": "[$shared]", "baseUrl": "[dev]"} {
+		info, ok, err := r.lookup(req, name, &expansion{})
+		if err != nil || !ok || !strings.HasSuffix(info.Source, want) {
+			t.Fatalf("%s: source = %q, ok=%v err=%v", name, info.Source, ok, err)
+		}
+	}
+	results, err := r.RunAll(context.Background(), []*httpfile.Request{req})
+	if err == nil || len(results) != 1 || results[0].Request.URL != "http://127.0.0.1:1/x" {
+		t.Fatalf("err=%v results=%+v", err, results)
 	}
 }

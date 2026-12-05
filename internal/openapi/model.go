@@ -32,6 +32,9 @@ func parseDocument(data []byte) (*document, error) {
 	if root.Kind != yaml.MappingNode {
 		return nil, fmt.Errorf("document is not an object")
 	}
+	if expandedSize(root, map[*yaml.Node]int{}, map[*yaml.Node]bool{}) > maxExpandedNodes {
+		return nil, fmt.Errorf("the document's YAML aliases expand to more than %d values; an OpenAPI document shares structure with $ref, not with nested aliases", maxExpandedNodes)
+	}
 	d := &document{root: root}
 	version := str(d.get(root, "openapi"))
 	d.v31 = strings.HasPrefix(version, "3.1")
@@ -223,6 +226,37 @@ func (d *document) pointer(path string) *yaml.Node {
 		cur = next
 	}
 	return cur
+}
+
+// maxExpandedNodes bounds a document once its aliases are followed. Nine
+// levels of `[*a, *a, *a, ...]` are a few hundred bytes of YAML and
+// billions of values decoded; no real description comes near this.
+const maxExpandedNodes = 5_000_000
+
+// expandedSize counts the values decoding n would produce, following
+// aliases, and stops counting past the limit. A node on the current path (a
+// recursive anchor) counts once, as decode treats it.
+func expandedSize(n *yaml.Node, seen map[*yaml.Node]int, path map[*yaml.Node]bool) int {
+	if n == nil || path[n] {
+		return 1
+	}
+	if size, ok := seen[n]; ok {
+		return size
+	}
+	path[n] = true
+	size := 1
+	if n.Kind == yaml.AliasNode {
+		size = expandedSize(n.Alias, seen, path)
+	}
+	for _, c := range n.Content {
+		if size > maxExpandedNodes {
+			break
+		}
+		size += expandedSize(c, seen, path)
+	}
+	delete(path, n)
+	seen[n] = size
+	return size
 }
 
 func str(n *yaml.Node) string {

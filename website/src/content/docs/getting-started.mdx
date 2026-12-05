@@ -32,6 +32,9 @@ the cask installs the binary, the man pages and shell completions, and
 go install github.com/hungovercoders/apic/cmd/apic@latest   # Go 1.26 or newer
 ```
 
+The binary lands in `$(go env GOPATH)/bin`. The same command upgrades it;
+deleting that file removes it.
+
 </TabItem>
 
 <TabItem label="Linux / macOS">
@@ -46,6 +49,13 @@ curl -fsSL https://raw.githubusercontent.com/hungovercoders/apic/main/install.sh
 `| APIC_VERSION=v1.2.3 sh` pins a version, `| APIC_INSTALL_DIR=~/bin sh`
 chooses where it lands; the variable goes before `sh`, which runs the
 installer. The installer verifies the release checksum.
+
+Without `APIC_INSTALL_DIR` the binary goes to `/usr/local/bin` when you can
+write there and to `~/.local/bin` when you cannot; the last line printed
+says which, and whether that directory is on your `PATH`. Running the
+installer again upgrades; `rm "$(command -v apic)"` removes it.
+`APIC_DOWNLOAD_BASE` names a mirror of the releases, laid out as
+`<base>/<tag>/<file>`, for a network that cannot reach GitHub.
 
 </TabItem>
 
@@ -86,6 +96,10 @@ chooses the directory and `$env:APIC_NO_MODIFY_PATH = "1"` leaves `PATH`
 alone. The zip is also on [GitHub Releases](https://github.com/hungovercoders/apic/releases)
 to install by hand.
 
+Running the installer again upgrades. To remove apic, delete that
+directory and take it off your user `PATH`. `$env:APIC_DOWNLOAD_BASE`
+names a mirror of the releases, laid out as `<base>/<tag>/<file>`.
+
 </TabItem>
 
 <TabItem label="Docker">
@@ -105,6 +119,22 @@ containers.
 </Tabs>
 
 Check it with `apic version`.
+
+Homebrew and the deb, rpm and apk packages install shell completion. For
+the other routes, load it from your shell's startup file:
+
+```sh
+source <(apic completion bash)                     # ~/.bashrc
+source <(apic completion zsh)                      # ~/.zshrc
+apic completion fish | source                      # ~/.config/fish/config.fish
+apic completion powershell | Out-String | iex      # $PROFILE
+```
+
+apic keeps nothing outside the directory it is installed in and the
+projects you run it in (each has a `.apic/` for its session), except
+`trusted.json` under your configuration directory once you have run
+[`apic trust`](cli.md#apic-trust). `brew uninstall apic`, `sudo dpkg -r apic`,
+`sudo rpm -e apic` or `apk del apic` remove a packaged install.
 
 ## 2. See it work before writing anything
 
@@ -135,6 +165,12 @@ finishes after a couple of polls, a slow endpoint, a CSV download and a
 GraphQL query, so every guide in these docs has something to run against.
 
 ## 3. Create a project
+
+From here to section 6 the examples describe an API of your own:
+`https://dev.example.com` stands for it and will not answer. Put your API's
+address in its place, or follow along against the demo, whose requests have
+the same shape: `apic demo` in one terminal, and `-C apic-demo` on each
+command in another.
 
 A project is any directory containing `.http` files. Keeping them in an
 `api/` folder next to your code works well. `apic init` writes a working

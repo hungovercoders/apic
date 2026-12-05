@@ -1671,7 +1671,15 @@ func (r *Runner) RunAll(ctx context.Context, reqs []*httpfile.Request) ([]*Resul
 		}
 		res, err := r.Run(ctx, req)
 		if err != nil && res == nil {
-			res = &Result{Request: Resolved{Name: req.Name, File: req.File.Path, Line: req.Line, Method: req.Method, URL: req.URL}, Errors: []string{err.Error()}, Error: Info(err), req: req}
+			res = &Result{Request: Resolved{Name: req.Name, File: req.File.Path, Line: req.Line, Method: req.Method, URL: req.URL}, Errors: []string{err.Error()}, Error: Info(err), Redact: r.Opts.Redact, req: req}
+			// A request that resolved and then could not be sent reports
+			// the URL it tried, not its template: that is what to check.
+			var te *TransportError
+			if errors.As(err, &te) {
+				if resolved, rerr := r.Resolve(req); rerr == nil && len(resolved.missing) == 0 {
+					res.Request = *resolved
+				}
+			}
 		}
 		out = append(out, res)
 		if r.OnResult != nil {

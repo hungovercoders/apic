@@ -404,7 +404,8 @@ GET {{baseUrl}}/jobs/{{jobId}}
 
 `# @retry <attempts> [interval]` sends the request again until every
 assertion passes or the attempts are spent, waiting `interval` between
-attempts (a Go duration such as `500ms` or `2s`; default `1s`). A transport
+attempts (a Go duration such as `500ms` or `2s`; default `1s`). Attempts
+are between 1 and 1000. A transport
 error counts as a failed attempt too. Each failed attempt prints a line as
 it happens (`attempt 1/10 · body.$.state == done: got "running"`), the
 report of the attempt that counted says how many it took, and `--json`

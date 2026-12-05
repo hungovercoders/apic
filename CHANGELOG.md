@@ -6,6 +6,7 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ### Added
 
+- `install.sh` reads `APIC_DOWNLOAD_BASE`, a mirror of the releases, as `install.ps1` already did.
 - The Agent Skill is now a pack of three. `apic` briefs an agent on using apic as before; `api-design` on designing the HTTP API the requests call (resources and URLs, methods and status codes, problem-details errors, pagination, versioning, idempotency, caching, long-running work and the OpenAPI document, each decision proved by a request or an `apic mock`); and `api-security` on keeping it safe and showing it (the OWASP API Security Top 10 as checks, authentication, authorisation, input and resource limits, headers and CORS, secrets and logging, each a request or Gherkin scenario that fails while the control is missing). `apic skill <name>` prints one. The `apic` skill is about using apic, so `apic skill install` and `apic init` write it as before; the other two are opinions about your API, so `apic skill install --all` adds them (or `--skill <name>` picks exactly the skills wanted), `--user` writes the chosen skills under your home directory once for every project, and `apic skill --json` gained a `skills` array naming the pack. Each skill has evals under `skills/<name>/evals/` that `task agent:eval` runs with and without it.
 - This changelog, on [apic.sh/changelog](https://apic.sh/changelog/) and attached to each release on GitHub as its notes, in place of a list of commits.
 
@@ -13,12 +14,16 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ### Changed
 
+- `# @retry`, `--retry` and `retry:` take at most 1000 attempts; more is `bad-retry` in `apic validate` and a usage error at run time.
+- `apic env` labels a variable an environment inherits as `[$shared]` rather than with the environment's name.
+- A request that resolved and then could not be sent reports the URL it tried (`GET http://localhost:8089/x`, and `request.url` in `--json`) rather than its template.
 - `apic test`'s default output no longer ends each step with the Go function that implements it.
 - `apic ui`'s response tab now sets what was sent apart from what came back: a `request` rule above the request line (and, with `H`, its headers and body), a `response` rule above the status, timings, headers and body, and a `checks` rule above the assertions and captures; the checks tab is divided the same way. The timings line breaks between words on a narrow pane instead of mid-word.
 - `apic ui` puts a blank column either side of the divider between the request list and the detail pane, so neither runs into the line. The list keeps its status codes and timings in two aligned columns, drops a description before it drops a timing, and takes two fifths of the terminal (up to 52 columns) instead of a third. The tab strip shows the selected request's name whole or not at all.
 
 ### Fixed
 
+- `apic demo` on a port other than the one its kept `http-client.env.json` points at says so, instead of leaving every request to fail (`warning` in `--json`).
 - `apic demo` writes the same `.gitignore` as `apic init`, so the example project ignores its private env file, `.env` and `.apic/`.
 - `apic import` says why nothing was generated when every file it would write already exists (as `api.http` does after `apic init`), names the directory to list when `-o` was given, and says which env file the requests will use.
 - A file that starts with a byte order mark, as some Windows editors save it, parses as it would without one; its first line used to be misread.
@@ -30,6 +35,8 @@ What changed for people using apic, release by release. The format follows [Keep
 - Expanding a variable is bounded: file variables that refer to each other more than 10,000 times, a value over 1 MiB, or a `{{$random.*}}` longer than 1 MiB are refused with E102 instead of using unbounded memory and time.
 - A redirect to another host drops more than `Authorization` and `X-Api-Key`: any header whose value came from a secret or from `# @auth`, any header named like a credential, and the `Referer` (the first URL may carry an API key in its query). A 307 or 308 to another host is not followed when the request carried a secret and has a body.
 - `--redact` masks the URL's `user:password@` and a secret value substituted into its path, as well as query values. `--report` files are written `0600`.
+
+- `apic mock` and `apic import` refuse an OpenAPI document whose YAML aliases expand to millions of values, and an OAuth2 token response is read up to 1 MiB.
 
 ## [0.2.0] - 2026-10-27
 

@@ -823,6 +823,7 @@ func (r *Runner) authEnv() (*auth.Env, error) {
 	}
 	e := &auth.Env{
 		AllowExec:   r.Project.Config.Auth.AllowExec,
+		ExecTrusted: project.ExecTrusted(r.Project.Root),
 		Stderr:      r.Stderr,
 		Interactive: r.Interactive,
 		Client:      &http.Client{Timeout: r.Opts.Timeout, Transport: tr},

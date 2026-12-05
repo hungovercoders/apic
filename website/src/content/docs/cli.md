@@ -1108,6 +1108,24 @@ reports every file `unchanged`.
 
 `--json` prints `{"written": [...], "unchanged": [...]}`.
 
+## apic trust
+
+```sh
+apic trust            # approve this project to run its # @auth exec commands
+apic trust --show     # report whether it is approved, changing nothing
+apic trust --revoke   # take the approval back
+```
+
+`# @auth exec` (see [authentication](auth.md)) runs a command, so it needs
+two yeses: the project's `auth.allowExec: true` in `apic.yaml`, and yours.
+`apic trust` records yours in `trusted.json` under your configuration
+directory (`APIC_CONFIG_DIR` if set, else the system's, such as
+`~/.config/apic`), keyed by the project's real path, so cloning a
+repository never approves it. `APIC_ALLOW_EXEC=1` approves every project
+for one process, for CI.
+
+`--json` prints `{"project": "/path", "trusted": true, "changed": true, "file": "/home/you/.config/apic/trusted.json"}`.
+
 ## apic version, apic completion
 
 `version` prints the version, commit, Go version and platform. With
@@ -1583,6 +1601,19 @@ apic test [path|file.feature]... [flags]
 | `--stop-on-failure` | stop after the first failed scenario |
 | `-t, --tags <string>` | tag expression, e.g. "@smoke &amp;&amp; ~@slow" |
 | `--use-session` | read and write .apic/session.json instead of an isolated session per scenario |
+
+### apic trust
+
+Approve this project to run the commands its # @auth exec lines name.
+
+```
+apic trust [flags]
+```
+
+| Flag | Meaning |
+|---|---|
+| `--revoke` | take the approval back |
+| `--show` | report whether the project is approved, changing nothing |
 
 ### apic ui
 

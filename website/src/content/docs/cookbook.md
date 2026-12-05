@@ -297,6 +297,11 @@ auth:
   allowExec: true
 ```
 
+```sh
+apic trust                # once per project, on your machine
+export APIC_ALLOW_EXEC=1  # or this, in a CI job
+```
+
 ```http
 # @auth exec gcloud auth print-identity-token
 GET {{baseUrl}}/internal/health

@@ -44,9 +44,11 @@ In scope, and the areas most worth looking at:
 Out of scope:
 
 - Running an untrusted `.http` file. A `.http` file is executable input: it can
-  make apic send any request anywhere. `# @auth exec` runs a command and is
-  gated behind `auth.allowExec` in `apic.yaml` for that reason. Treat a `.http`
-  file the way you would treat a shell script.
+  make apic send any request anywhere. Treat a `.http` file the way you
+  would treat a shell script. `# @auth exec` runs a command, so it needs both
+  `auth.allowExec` in the project's `apic.yaml` and the approval of whoever
+  runs it (`apic trust`, kept outside the project, or `APIC_ALLOW_EXEC`); a
+  way to run a command without that approval is in scope.
 - `--insecure`, which disables TLS verification because you asked it to.
 - Vulnerabilities in a dependency with no path to reaching apic. CI runs
   `govulncheck`, which reports only what the binary actually calls; a finding it

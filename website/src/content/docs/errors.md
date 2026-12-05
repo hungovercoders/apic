@@ -121,7 +121,7 @@ Exit 2. A directive is well formed but its value cannot be used: `# @timeout soo
 
 ### E105 authentication failed
 
-Exit 2. The request's auth could not be applied: an `# @auth` spec that does not parse, `# @auth exec` without `auth.allowExec`, an OAuth2 token endpoint that refused the grant, a browser sign-in with no terminal, or a JetBrains `Security.Auth` configuration that does not exist or cannot be used.
+Exit 2. The request's auth could not be applied: an `# @auth` spec that does not parse, `# @auth exec` without `auth.allowExec` or without your approval (`apic trust`), an OAuth2 token endpoint that refused the grant, a browser sign-in with no terminal, or a JetBrains `Security.Auth` configuration that does not exist or cannot be used.
 
 **What to do:** Check the # @auth spec (or auth.default), its credentials, and the token endpoint.
 

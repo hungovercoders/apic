@@ -90,7 +90,7 @@ var Catalogue = []Entry{
 		"A directive is well formed but its value cannot be used: `# @timeout soon`, `# @retry 0`, `# @sleep -1s`, an `# @assert` that does not parse, an HTTP version other than HTTP/1.1 or HTTP/2 on the request line, or `HTTP/2` over plain `http://`."},
 	{CodeAuth, ExitUsage, "authentication failed",
 		"Check the # @auth spec (or auth.default), its credentials, and the token endpoint.",
-		"The request's auth could not be applied: an `# @auth` spec that does not parse, `# @auth exec` without `auth.allowExec`, an OAuth2 token endpoint that refused the grant, a browser sign-in with no terminal, or a JetBrains `Security.Auth` configuration that does not exist or cannot be used."},
+		"The request's auth could not be applied: an `# @auth` spec that does not parse, `# @auth exec` without `auth.allowExec` or without your approval (`apic trust`), an OAuth2 token endpoint that refused the grant, a browser sign-in with no terminal, or a JetBrains `Security.Auth` configuration that does not exist or cannot be used."},
 	{CodeBodyFile, ExitUsage, "body file problem",
 		"Check that the file exists, relative to the .http file, and lies inside the project.",
 		"A file the request reads or writes could not be used: a `< file` body, a multipart part's file, a schema for `matchesSchema`, or a `>> file` that would replace something apic, git or an agent is configured by. Paths are relative to the `.http` file and must resolve (symlinks included) inside the project root, so a request file cannot read something outside it."},

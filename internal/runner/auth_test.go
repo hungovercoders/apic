@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/hungovercoders/apic/internal/httpfile"
 	"github.com/hungovercoders/apic/internal/project"
 )
 
@@ -101,6 +102,16 @@ GET {{baseUrl}}/f
 	req, _ := r2.Project.Lookup("oauth2")
 	if res, err := r2.Run(ctx, req); err != nil || !res.OK || tokenCalls.Load() != 1 {
 		t.Fatalf("session cache: %v calls=%d", err, tokenCalls.Load())
+	}
+	// allowExec in apic.yaml is the project asking; without the user's own
+	// approval the command does not run.
+	t.Setenv(project.ConfigDirEnv, t.TempDir())
+	t.Setenv(project.AllowExecEnv, "")
+	if _, err := r2.Run(ctx, mustLookup(t, r2, "exec")); err == nil || !strings.Contains(err.Error(), "apic trust") {
+		t.Fatalf("exec without approval: %v", err)
+	}
+	if _, changed, err := project.SetExecTrust(dir, true); err != nil || !changed {
+		t.Fatalf("trust: %v changed=%v", err, changed)
 	}
 	res = run("exec")
 	_ = json.Unmarshal(res.Raw().Body, &body)
@@ -335,4 +346,13 @@ GET {{baseUrl}}/me
 	if err == nil || ExitCode(err) != ExitUsage || !strings.Contains(err.Error(), "run the request once interactively") {
 		t.Fatalf("err = %v (exit %d)", err, ExitCode(err))
 	}
+}
+
+func mustLookup(t *testing.T, r *Runner, name string) *httpfile.Request {
+	t.Helper()
+	req, err := r.Project.Lookup(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return req
 }

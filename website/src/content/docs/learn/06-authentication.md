@@ -299,7 +299,10 @@ exit 2
 ```
 
 Refused, on purpose: a request file that runs commands deserves a
-deliberate yes, because agents edit request files. The project opts in:
+deliberate yes, because agents edit request files. It takes two: the
+project asks, with `auth.allowExec` in `apic.yaml`, and you agree, with
+`apic trust`. Your half is kept outside the project, so a repository you
+clone cannot approve itself:
 
 <!-- learn -->
 ```sh
@@ -309,6 +312,7 @@ auth:
   default: bearer {{token}}
   allowExec: true
 EOF
+apic trust -C apic-auth > /dev/null
 apic run me-exec -C apic-auth | head -2
 ```
 

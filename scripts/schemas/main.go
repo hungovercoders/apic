@@ -45,7 +45,7 @@ var descriptions = map[string]string{
 	"maxBodyBytes":           "Largest response body apic reads into memory, in bytes. Default 67108864 (64 MiB); a larger response fails the request.",
 	"auth":                   "Project-wide authentication defaults; see the Authentication guide.",
 	"auth.default":           "An auth spec applied to every request without its own `# @auth`, for example `aws region=eu-west-2` or `bearer {{token}}`. May use {{variables}}.",
-	"auth.allowExec":         "Permit `# @auth exec ...`, which runs a command from a request file. Off by default because agents edit request files.",
+	"auth.allowExec":         "Permit `# @auth exec ...`, which runs a command from a request file. Off by default because agents edit request files. The command also needs the approval of whoever runs it: apic trust, or APIC_ALLOW_EXEC=1.",
 	"test":                   "Defaults for `apic test`.",
 	"test.paths":             "Feature files or directories `apic test` runs when none are given, relative to the project root. Default: features.",
 	"tls":                    "TLS settings: a private CA to trust and a client certificate to present (mTLS). Paths are relative to the project root. `--cacert`, `--cert` and `--key` override them for one command; a JetBrains `SSLConfiguration` block in the env files is read too.",

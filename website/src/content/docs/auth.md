@@ -313,7 +313,23 @@ auth:
   allowExec: true
 ```
 
-Without it, `apic validate` warns and `apic run` refuses. Use `exec` for
+That is the project asking. Whoever runs it has to agree as well, once per
+project:
+
+```sh
+apic trust            # approve this project; --revoke takes it back, --show reports
+```
+
+The approval is kept under your own configuration directory, keyed by the
+project's path, where nothing a project ships can reach it: `apic.yaml`
+comes with a repository, so by itself it would let a repository you cloned
+run commands as you. Read its `# @auth exec` lines before you approve it.
+In CI, where nobody can run `apic trust`, set `APIC_ALLOW_EXEC=1` in the
+job's environment instead.
+
+Without `allowExec`, `apic validate` warns and `apic run` refuses; without
+the approval, `apic run` refuses with E105 and names the command it was
+asked to run. Use `exec` for
 Google Cloud, Azure CLI sessions, password managers, Vault, or any provider
 apic does not know about.
 

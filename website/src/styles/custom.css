@@ -20,6 +20,20 @@
 	color: transparent;
 }
 
+/* The landing page leads with what apic does, so the hero is a banner
+   rather than a first screen: less air around it and a smaller logo, which
+   brings the request file below it into view on a laptop. */
+@media (min-width: 50rem) {
+	.hero {
+		padding-block: 3rem 1rem;
+	}
+
+	.hero > img {
+		max-width: 14rem;
+		max-height: 14rem;
+	}
+}
+
 /* The terminal recordings are SVGs with their own width; keep them whole. */
 .sl-markdown-content img[src$='.svg'] {
 	max-width: 100%;

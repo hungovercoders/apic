@@ -534,7 +534,7 @@ they are. Formatting twice changes nothing. See
 
 ```
 api/
-  apic.yaml                      optional: env, dir, timeout, retry, cookies, history, proxy, noProxy, maxBodyBytes, tls, auth.default, auth.allowExec, test.paths
+  apic.yaml                      optional: env, dir, timeout, retry, cookies, redact, history, proxy, noProxy, maxBodyBytes, tls, auth.default, auth.allowExec, test.paths
   features/*.feature             Gherkin specs run by `apic test`
   http-client.env.json           public per-environment variables
   http-client.private.env.json   secrets (gitignored)
@@ -561,5 +561,7 @@ write before you run it, as you would a shell script. It can:
   allows it and you have approved the project with
   [`apic trust`](cli.md#apic-trust).
 
-The same holds for an agent driving the project through `apic mcp`: it
-can send the project's requests, with the project's credentials.
+An agent driving the project through `apic mcp` gets less: it can send
+the project's requests, with the project's credentials, but only to the
+hosts the project's own files name, unless the server was started with
+`--allow-host` or `--allow-any-host`.

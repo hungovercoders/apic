@@ -27,7 +27,7 @@ Requests live in `api/*.http` and are run with `apic` (install: see README).
 - `apic run <id> --dry-run --json`: the request as it would be sent, resolved, without sending it; look before a call that changes something
 - `apic run <id> --assert '<expr>' --capture name=selector`: try a check or a selector for one run before writing it into the file
 - `apic fmt <file>.http#<id>`: format the one request you added and nothing else
-- `apic run <id> --json --body-limit 8k`: a bounded body, marked `body_truncated`; `apic select <id> body.$.<path>` reads any part of the whole response afterwards without sending again
+- `apic run <id> --json --body-limit 8k`: a bounded body, marked `body_truncated`; `apic select <id> body.$.<path>` reads any part of the whole response afterwards without sending again (needs `history: N` in `apic.yaml`)
 
 Exit codes: 0 ok, 1 assertion failed, 2 usage/parse/missing variable, 3 network.
 On exit 2 or 3 with --json, stderr holds one object `{"error": {"code", "message", "hint", ...}}`:
@@ -61,7 +61,10 @@ see [auth.md](auth.md). URL, body and captures are real values so an agent
 can chain them, and `set-cookie` is masked in the response headers. When the
 output is going into a stored log rather than to an agent, add `--redact`,
 which masks the response body and headers as well as the request — so a
-redacted run is for logs, not for chaining.
+redacted run is for logs, not for chaining. A project can ask for that
+itself with `redact: ci` or `redact: always` in `apic.yaml`, and a job with
+`APIC_REDACT=1`; a script that reads the output of such a run passes
+`--redact=false`, which beats both.
 
 A session usually looks like this:
 

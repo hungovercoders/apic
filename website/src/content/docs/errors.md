@@ -342,6 +342,7 @@ a file with an error-severity diagnostic refuses to run with
 | `bad-http-version` | a request line whose HTTP version is not HTTP/1.1 or HTTP/2 |
 | `bad-multipart` | a multipart/form-data body without a boundary, or whose parts are not laid out between `--boundary` delimiters |
 | `bad-name` | `# @name` without a value |
+| `bad-redact` | a `redact` in apic.yaml that is not `always`, `ci` or `never` |
 | `bad-ref` | a `# @ref` or `# @forceRef` whose target is not one request in the project |
 | `bad-retry` | a `# @retry` (or retry in apic.yaml) that is not `<attempts> [interval]` |
 | `bad-save-path` | a `>> file` after the body with no path, a path outside the project, or a second one on the same request |

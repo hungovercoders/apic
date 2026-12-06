@@ -187,7 +187,7 @@ The client then sees nine tools:
 | `list_environments` | environments and the variables in effect, secrets masked |
 | `clear_session {all?}` | forget captured values and cookies |
 | `validate_project {}` | check every `.http` file, with file, line, column and code, without sending anything |
-| `curl_request {name, lang?, raw?}` | the equivalent curl command, or HTTPie, PowerShell, Python, JavaScript or Go with `lang`, masked unless `raw` |
+| `curl_request {name, lang?, raw?}` | the equivalent curl command, or HTTPie, PowerShell, Python, JavaScript or Go with `lang`, masked unless `raw` (which the server refuses unless it was started with `--allow-raw`) |
 
 and every `.http` file as a resource it can read, so it can look at a
 request's definition before calling it, or write a new one in the same

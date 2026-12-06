@@ -284,7 +284,8 @@ If you skipped Spotify, the GitHub file is the same check:
 
 Add a fourth example project for an API you use, with one flow and one
 feature. Start it with `apic init`, which writes the config, the env
-files, the `.gitignore` lines, a first request and the Agent Skill; point it at the demo
+files, the `.gitignore` lines, a first request, the Agent Skill and the
+MCP registration (`.mcp.json`); point it at the demo
 API first if the real one needs credentials you do not have to hand.
 
 <details>
@@ -307,6 +308,7 @@ wrote my-api/.claude/skills/apic/SKILL.md
 wrote my-api/.claude/skills/apic/references/cheatsheet.md
 wrote my-api/.agents/skills/apic/SKILL.md
 wrote my-api/.agents/skills/apic/references/cheatsheet.md
+wrote my-api/.mcp.json
 
 next:
   cd my-api

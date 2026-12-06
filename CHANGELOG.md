@@ -4,6 +4,14 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- Redaction can be asked for once instead of on every command: `redact: ci` in `apic.yaml` masks output as `--redact` does wherever the `CI` variable is set, `redact: always` everywhere, and `APIC_REDACT=1` for every command of a job. `--redact` and `--redact=false` beat both. `apic validate` reports a `redact` that is none of `always`, `ci` or `never` (`bad-redact`), and output stays redacted until it is fixed.
+
+### Security
+
+- `apic init` no longer switches the response history on: the `history: 10` line in the `apic.yaml` it writes is commented out, because a stored response body can hold a token or personal data. Uncomment it for `apic history` and `apic select`; both say so when they find it off. Existing projects and `apic demo` are unchanged.
+
 ## [0.3.0] - 2026-12-05
 
 Three changes need action when upgrading, all under Security below: a project that uses `# @auth exec` needs `apic trust` run once (or `APIC_ALLOW_EXEC=1` in CI); `apic mcp` sends only to hosts the project's files name unless started with `--allow-host` or `--allow-any-host`; and `raw` over MCP needs `--allow-raw`.

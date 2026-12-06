@@ -31,8 +31,8 @@ directory (APIC_CONFIG_DIR, or the system's), keyed by the project's path,
 where nothing a project ships can reach it: cloning a repository never
 approves it.
 
-Read the project's "# @auth exec" lines before approving it (apic
-validate lists them while it is not approved). --revoke takes the approval
+Read the project's "# @auth exec" lines, and auth.default in apic.yaml,
+before approving it: they are the commands the approval lets run. --revoke takes the approval
 back, and --show reports it without changing anything.
 
 Where nobody can run this, a CI job say, set APIC_ALLOW_EXEC=1 in the

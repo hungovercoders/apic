@@ -59,6 +59,7 @@ phrase) · 3 a server could not be reached.`,
 				return err
 			}
 			runner.Version = Version
+			a.g.redact = a.redacts(p)
 			if useSession && a.g.noSess {
 				return runner.Usage(runner.CodeFlag, "--use-session and --no-session cannot be combined")
 			}

@@ -141,6 +141,7 @@ GET {{baseUrl}}/orders?limit=1
 
 After the burst: `apic history burst --json` shows which runs were 429, and
 `apic select burst header.retry-after` the back-off the last one asked for.
+Both need `history: N` in `apic.yaml`, which is off by default.
 
 ## API5 Broken function level authorisation
 

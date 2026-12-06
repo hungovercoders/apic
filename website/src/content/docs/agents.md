@@ -61,7 +61,10 @@ see [auth.md](auth.md). URL, body and captures are real values so an agent
 can chain them, and `set-cookie` is masked in the response headers. When the
 output is going into a stored log rather than to an agent, add `--redact`,
 which masks the response body and headers as well as the request — so a
-redacted run is for logs, not for chaining.
+redacted run is for logs, not for chaining. A project can ask for that
+itself with `redact: ci` or `redact: always` in `apic.yaml`, and a job with
+`APIC_REDACT=1`; a script that reads the output of such a run passes
+`--redact=false`, which beats both.
 
 A session usually looks like this:
 

@@ -134,7 +134,13 @@ A longer version of this file ships with `apic demo`:
 - `APIC_VAR_<name>` overrides any variable from the shell, so no secret
   needs to reach the runner's disk.
 - `--redact` masks header values, bodies, query values and captured values
-  in the stored log. Sensitive headers are masked even without it.
+  in the stored log. Sensitive headers are masked even without it. To
+  stop relying on every command remembering the flag, set `redact: ci` in
+  `apic.yaml` (redact wherever the `CI` variable is set, and not on a
+  laptop) or `APIC_REDACT=1` on the job.
+- On a self-hosted runner the workspace outlives the job, and with it the
+  token in `.apic/session.json`: add `--no-session`, or clean the
+  workspace. A hosted runner throws it away.
 - `--json` gives one object per request for whatever reads the log next.
 - The exit code fails the step: 1 for a failed assertion, 3 for a network
   error.

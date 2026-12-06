@@ -196,7 +196,7 @@ everything available in the current project.
 
 ```
 api/
-  apic.yaml                      env, dir, timeout, retry, cookies, history, proxy, noProxy, maxBodyBytes, tls, auth.default, auth.allowExec, test.paths
+  apic.yaml                      env, dir, timeout, retry, cookies, redact, history, proxy, noProxy, maxBodyBytes, tls, auth.default, auth.allowExec, test.paths
   features/*.feature             Gherkin specs run by `apic test`
   http-client.env.json           public per-environment variables
   http-client.private.env.json   secrets (gitignored)

@@ -27,6 +27,24 @@ import (
 // ConfigFile is the optional per-project configuration file name.
 const ConfigFile = "apic.yaml"
 
+// RedactEnv switches --redact on (1) or off (0) for every command of a
+// process, over what apic.yaml says: a CI job sets it once.
+const RedactEnv = "APIC_REDACT"
+
+// Redacts reports whether apic.yaml asks for redacted output, given the
+// value of the CI environment variable. A value Validate rejects redacts:
+// a typo must not print what the project meant to mask.
+func (c Config) Redacts(ci string) bool {
+	switch strings.ToLower(strings.TrimSpace(c.Redact)) {
+	case "", "never":
+		return false
+	case "ci":
+		return ci != "" && ci != "0" && !strings.EqualFold(ci, "false")
+	default:
+		return true
+	}
+}
+
 // Config is the content of apic.yaml.
 type Config struct {
 	Env     string `yaml:"env"`     // default environment
@@ -34,6 +52,10 @@ type Config struct {
 	Timeout string `yaml:"timeout"` // default request timeout, e.g. "30s"
 	Retry   string `yaml:"retry"`   // default retry policy, "<attempts> [interval]", e.g. "10 2s"
 	Cookies bool   `yaml:"cookies"` // keep a cookie jar per environment in .apic/cookies.json
+	// Redact masks values in output without --redact being typed: "always",
+	// or "ci" for a run where the CI environment variable is set. "never"
+	// and empty leave it to the flag and APIC_REDACT.
+	Redact string `yaml:"redact"`
 	// History keeps the last N responses of each named request, per
 	// environment, under .apic/history; zero (the default) keeps none.
 	History int `yaml:"history"`
@@ -523,6 +545,11 @@ func (v *validator) config() {
 		} else if spec.Type == "exec" && !cfg.Auth.AllowExec {
 			v.add(ConfigFile, "warning", "exec-disabled", 0, 0, 0, "auth.default: @auth exec will be refused until apic.yaml sets auth.allowExec: true")
 		}
+	}
+	switch strings.ToLower(strings.TrimSpace(cfg.Redact)) {
+	case "", "never", "ci", "always":
+	default:
+		v.add(ConfigFile, "error", "bad-redact", 0, 0, 0, fmt.Sprintf("redact %q: one of always, ci or never (output is redacted until this is fixed)", cfg.Redact))
 	}
 	if cfg.Retry != "" {
 		if _, _, err := httpfile.ParseRetry(cfg.Retry); err != nil {

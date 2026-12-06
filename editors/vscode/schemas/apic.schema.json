@@ -74,6 +74,10 @@
         "socks5://127.0.0.1:1080"
       ]
     },
+    "redact": {
+      "type": "string",
+      "description": "Mask values in output as `--redact` does, without the flag: `always`, or `ci` for runs where the CI environment variable is set, so a pipeline's stored log holds no bodies or tokens while a local run still shows them. `never` (the default) leaves it to the flag. `--redact` and `--redact=false` beat it for one command, and APIC_REDACT=1 or 0 for a whole job."
+    },
     "retry": {
       "type": "string",
       "description": "Default retry policy for requests without `# @retry`: `\u003cattempts\u003e [interval]`, for example `10 2s`. A request is re-sent until its assertions pass or the attempts are spent; the interval is a Go duration and defaults to 1s. `--retry` overrides it and `--no-retry` switches retries off.",

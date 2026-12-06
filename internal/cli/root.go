@@ -54,6 +54,9 @@ type App struct {
 	Stderr io.Writer
 	Stdin  io.Reader
 	g      globals
+	// redactSet records that --redact was typed, which settles the matter
+	// over APIC_REDACT and apic.yaml.
+	redactSet bool
 }
 
 // New builds the command tree.
@@ -85,6 +88,7 @@ Exit codes: 0 ok · 1 assertion or capture failed · 2 usage/parse/missing varia
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		PersistentPreRun: func(cmd *cobra.Command, _ []string) {
+			a.redactSet = cmd.Flags().Changed("redact")
 			if a.g.noColor || os.Getenv("NO_COLOR") != "" || a.g.json || !isTerminal(a.Stdout) {
 				lipgloss.SetColorProfile(termenv.Ascii)
 			}
@@ -105,7 +109,7 @@ Exit codes: 0 ok · 1 assertion or capture failed · 2 usage/parse/missing varia
 	pf.StringVar(&a.g.proxy, "proxy", "", "send requests through this proxy (http, https or socks5 URL); beats proxy: in apic.yaml and HTTP(S)_PROXY")
 	pf.BoolVar(&a.g.noProxy, "no-proxy", false, "send requests directly, ignoring --proxy, apic.yaml and the environment")
 	pf.BoolVar(&a.g.cookies, "cookies", false, "keep a cookie jar per environment in .apic/cookies.json (or set cookies: true in apic.yaml)")
-	pf.BoolVar(&a.g.redact, "redact", false, "mask all request headers, bodies, URL credentials, query values and captures in output (for CI logs)")
+	pf.BoolVar(&a.g.redact, "redact", false, "mask all request headers, bodies, URL credentials, query values and captures in output (for CI logs); also APIC_REDACT=1, or redact: in apic.yaml")
 	root.SetOut(a.Stdout)
 	root.SetErr(a.Stderr)
 
@@ -262,6 +266,19 @@ func (a *App) newRunner() (*runner.Runner, error) {
 	return a.runnerFor(p, nil)
 }
 
+// redacts settles whether output is redacted: --redact when it was typed
+// (--redact=false included), else APIC_REDACT, else redact: in apic.yaml.
+// An APIC_REDACT that is not 0 or false redacts, so a typo fails safe.
+func (a *App) redacts(p *project.Project) bool {
+	if a.redactSet {
+		return a.g.redact
+	}
+	if v := strings.TrimSpace(os.Getenv(project.RedactEnv)); v != "" {
+		return v != "0" && !strings.EqualFold(v, "false")
+	}
+	return p != nil && p.Config.Redacts(os.Getenv("CI"))
+}
+
 // runnerFor builds a runner on an already loaded project from the global
 // flags; mod, when set, adjusts the options first.
 func (a *App) runnerFor(p *project.Project, mod func(*runner.Options)) (*runner.Runner, error) {
@@ -270,6 +287,7 @@ func (a *App) runnerFor(p *project.Project, mod func(*runner.Options)) (*runner.
 		return nil, err
 	}
 	runner.Version = Version
+	a.g.redact = a.redacts(p)
 	opts := runner.Options{Env: a.g.env, Vars: vars, NoSession: a.g.noSess, Timeout: a.g.timeout, Insecure: a.g.insecure, Redact: a.g.redact, Cookies: a.g.cookies, CACert: a.g.cacert, Cert: a.g.cert, Key: a.g.key, Proxy: a.g.proxy, NoProxy: a.g.noProxy}
 	if mod != nil {
 		mod(&opts)

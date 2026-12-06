@@ -32,7 +32,8 @@ apic select <id> body.$.items[3].id  # any part of the last response, without se
 Add `--body-limit` when a response may be large: the result stays small
 and `apic select` reads the rest from the recorded response, so one
 request serves as many looks as you need (it needs `history: N` in
-`apic.yaml`, which `apic init` sets; the error says so when it is off).
+`apic.yaml`, which a new project leaves off; the error says so when it is
+off).
 
 `describe` says which request captures a missing variable (`captured_by`),
 so run that one rather than inventing a value. Captures persist in

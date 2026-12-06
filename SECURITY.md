@@ -76,9 +76,8 @@ this list and the behaviour is a bug worth reporting:
   it knows about.
 - Response history (`history: N` in `apic.yaml`) is off unless the project
   sets it, because a response body can hold personal data or a token. The
-  projects `apic init` and `apic demo` write set `history: 10`, with a
-  comment saying so, since `apic select` reads it; delete the line to keep
-  nothing. When it is on, each entry is stored the way `apic run --json`
+  project `apic init` writes carries the line commented out; only
+  `apic demo`, whose API is fake, sets `history: 10`. When it is on, each entry is stored the way `apic run --json`
   prints it, with sensitive headers masked and everything masked for a
   `--redact` run, `0600` under `.apic/history`. `apic history clear
   --every-env` removes it.

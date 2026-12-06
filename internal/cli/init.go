@@ -105,14 +105,16 @@ files are left alone unless --force is given, an apic entry already in
 // the published schema for completion and validation.
 const schemaModeline = "# yaml-language-server: $schema=https://apic.sh/schemas/apic.schema.json"
 
-// historyStanza switches the response history on in a scaffolded
-// apic.yaml: apic history, apic history diff and apic select read it,
-// and an agent uses select to look at a response again (or at the rest
-// of a body that --body-limit cut) without sending the request again.
-const historyStanza = `# Keep the last 10 responses of each request under .apic/history
-# (gitignored, mode 0600) for apic history, history diff and select.
-# A response body can hold personal data or a token: set 0 to keep none.
-history: 10
+// historyStanza offers the response history in a scaffolded apic.yaml
+// without switching it on: a response body can hold personal data or a
+// token, so keeping one on disk is the project's choice, not init's. apic
+// history, apic history diff and apic select say how to turn it on when
+// they find it off.
+const historyStanza = `# Uncomment to keep the last 10 responses of each request under
+# .apic/history (gitignored, mode 0600), which apic history, history diff
+# and select read. Off by default: a response body can hold personal data
+# or a token.
+# history: 10
 `
 
 // writeInitProject writes the starter files, skipping ones that exist unless

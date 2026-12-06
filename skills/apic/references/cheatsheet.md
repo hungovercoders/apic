@@ -44,7 +44,7 @@ Content-Type: application/json
 | `apic describe <id>` | Variables, sources, captures, asserts, readiness |
 | `apic env` | Environments and the variables in effect |
 | `apic session [clear]` | Captured values; `clear --all` for every environment |
-| `apic history <id>` | Past responses (needs `history: N` in `apic.yaml`; `apic init` sets 10); `--show 2`, `diff`, `clear <id>` or `clear --all` |
+| `apic history <id>` | Past responses (needs `history: N` in `apic.yaml`; off in a new project); `--show 2`, `diff`, `clear <id>` or `clear --all` |
 | `apic select <id> <selector>` | A value from the last recorded response, without sending again; `--entry 2` for the one before |
 | `apic curl <id>` | The equivalent curl command |
 | `apic snippet <id> --lang python` | The request as httpie, powershell, python, js or go code |

@@ -441,7 +441,7 @@ apic history clear <request> | --all [--every-env]
 ```
 
 Response history is off until `apic.yaml` sets `history: N` (`apic init`
-and `apic demo` write `history: 10`). Then every
+writes the line commented out; `apic demo` sets `history: 10`). Then every
 `apic run`, the UI and MCP's `run_request` and `run_file` keep the last
 `N` responses of each named request, per environment, in
 `.apic/history/<env>/<request>/`. Unnamed requests, `--no-session` runs,
@@ -1034,8 +1034,8 @@ apic init [dir] [--base-url URL] [--env NAME] [--force] [--no-skill] [--no-mcp]
 ```
 
 Writes a working starting point into `dir` (default: the current
-directory): `apic.yaml` (with `history: 10`, so `apic history` and `apic
-select` work from the first run), `http-client.env.json`, a `http-client.private.env.json`
+directory): `apic.yaml` (with `history: 10` commented out: uncomment it for `apic
+history` and `apic select`), `http-client.env.json`, a `http-client.private.env.json`
 with mode 0600, `api.http` with two annotated requests, a
 `features/smoke.feature`, `.gitignore` lines for the private env file,
 `.env` and `.apic/`, the [Agent Skill](agents.md#3-a-skill-claude-code-codex-cursor-any-agent-that-loads-skills)

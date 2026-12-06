@@ -192,3 +192,30 @@ func TestImportExplainsCollisionAndSubdirectory(t *testing.T) {
 		t.Fatalf("subdirectory: %s", out)
 	}
 }
+
+// A response body can hold a token or personal data, so a new project keeps
+// none until its owner asks: init offers the line, commented out.
+func TestInitLeavesTheResponseHistoryOff(t *testing.T) {
+	dir := t.TempDir()
+	app := New()
+	var stdout, stderr bytes.Buffer
+	app.Stdout = &stdout
+	app.Stderr = &stderr
+	if code := app.Execute(context.Background(), []string{"init", dir}); code != 0 {
+		t.Fatalf("code=%d stderr=%s", code, stderr.String())
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "apic.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "\n# history: 10\n") {
+		t.Fatalf("apic.yaml should offer the history line commented out:\n%s", data)
+	}
+	p, err := project.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Config.History != 0 {
+		t.Fatalf("history = %d in a new project, want 0", p.Config.History)
+	}
+}

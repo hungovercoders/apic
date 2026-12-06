@@ -140,7 +140,10 @@ apic mcp --dir ./api --env dev`), its tools `list_requests`,
 `describe_request`, `run_request`, `run_file`, `validate_project`,
 `run_features`, `list_environments`, `clear_session` and `curl_request`
 return the same JSON as the commands above, and each `.http` file is a
-resource. Prefer them to the shell when they exist. `apic ui` is the one
+resource. Prefer them to the shell when they exist. The server sends only
+to hosts the project's files name: a `vars` override that points a request
+elsewhere (a mock on localhost, say) is refused unless the server was
+started with `--allow-host <host:port>`, so use the shell for that. `apic ui` is the one
 interactive command; never run it from an agent.
 
 ## Designing or securing the API itself

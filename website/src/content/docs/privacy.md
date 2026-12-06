@@ -38,8 +38,9 @@ The pages link out, but they do not load anything from anywhere else.
   the install script on `raw.githubusercontent.com` that the install
   instructions pipe to `sh`. GitHub has its
   [own privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
-- **Editor marketplaces.** The [editors](editors.md) page links to the
-  Visual Studio Marketplace and Open VSX for the extension.
+- **Editor marketplaces.** The extension is not published to the Visual
+  Studio Marketplace or Open VSX yet; when it is, the [editors](editors.md)
+  page will link to them.
 
 ## The apic CLI
 

@@ -52,6 +52,7 @@ var Codes = map[string]string{
 	"bad-ref":             "a `# @ref` or `# @forceRef` whose target is not one request in the project",
 	"var-expansion":       "a file variable that refers to itself, or expands through more variable references or levels than a run follows",
 	"ref-cycle":           "a `# @ref` chain that leads back to the request it started from",
+	"bad-redact":          "a `redact` in apic.yaml that is not `always`, `ci` or `never`",
 	"bad-retry":           "a `# @retry` (or retry in apic.yaml) that is not `<attempts> [interval]`",
 	"bad-sleep":           "a `# @sleep` whose value is not a duration such as 500ms or 2s",
 	"bad-http-version":    "a request line whose HTTP version is not HTTP/1.1 or HTTP/2",

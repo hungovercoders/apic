@@ -76,9 +76,8 @@ this list and the behaviour is a bug worth reporting:
   it knows about.
 - Response history (`history: N` in `apic.yaml`) is off unless the project
   sets it, because a response body can hold personal data or a token. The
-  projects `apic init` and `apic demo` write set `history: 10`, with a
-  comment saying so, since `apic select` reads it; delete the line to keep
-  nothing. When it is on, each entry is stored the way `apic run --json`
+  project `apic init` writes carries the line commented out; only
+  `apic demo`, whose API is fake, sets `history: 10`. When it is on, each entry is stored the way `apic run --json`
   prints it, with sensitive headers masked and everything masked for a
   `--redact` run, `0600` under `.apic/history`. `apic history clear
   --every-env` removes it.
@@ -89,6 +88,14 @@ this list and the behaviour is a bug worth reporting:
   the URL's `user:password@` and secrets substituted into its path,
   captured values and assertion values, keeping only status, timing and
   pass/fail — so a redacted run is safe to store but not useful for chaining.
+  It is off unless asked for, because a script reading the output needs the
+  values; `redact: ci` in `apic.yaml` asks for it wherever `CI` is set, and
+  `APIC_REDACT=1` for a whole job.
+- A captured token stays in `.apic/session.json`, in plain text, until it is
+  replaced or `apic session clear` removes it. Anything running as the same
+  user can read it. `--no-session` keeps it in memory only, which is the
+  setting for production credentials and for a runner that keeps its
+  workspace.
 - When a redirect leaves the host originally addressed, the credential
   headers are dropped: the well-known ones, any whose value came from a
   secret or from `# @auth`, any named like a credential, and the `Referer`.

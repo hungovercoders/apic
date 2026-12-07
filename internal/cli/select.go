@@ -32,8 +32,8 @@ value. Nothing is sent: it is for looking at a response again, or at the
 rest of a body that apic run --body-limit cut, without repeating a call
 that may have changed something.
 
-It reads the response history, so apic.yaml needs history: N (apic init
-and apic demo set history: 10). Sensitive response headers are stored
+It reads the response history, so apic.yaml needs history: N (apic demo
+sets history: 10; apic init leaves it commented out). Sensitive response headers are stored
 masked, so header.set-cookie and cookie.<name> read as ***.`,
 		Example: `  apic select list-todos 'body.$.items[0].id'
   apic select list-todos 'body.$.items.#'

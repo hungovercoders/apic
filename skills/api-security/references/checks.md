@@ -286,7 +286,8 @@ Content-Type: application/json
 some. After the run, `apic history rate-burst --json` lists each
 response; at least one should be 429 carrying `Retry-After`, and
 `apic select rate-burst header.ratelimit` shows the policy the last one
-advertised.
+advertised. Both read the response history, which is off until
+`apic.yaml` sets `history: N` (at least the number of rows).
 
 ## Transport and headers
 

@@ -45,7 +45,8 @@ Two things, and use both:
 - Add `--redact`, which masks header values, bodies, query values and
   captured values in the output. Sensitive headers (`Authorization`,
   `Cookie`, API-key headers, and anything whose value came from a secret
-  source) are masked even without it.
+  source) are masked even without it. `redact: ci` in `apic.yaml` does
+  it for every command a pipeline runs, and `APIC_REDACT=1` for a whole job.
 
 Recipe: [a smoke test in CI that never leaks secrets](cookbook.md#a-smoke-test-in-ci-that-never-leaks-secrets).
 

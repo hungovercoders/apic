@@ -1,6 +1,6 @@
 # Example projects
 
-Static `.http` projects, each runnable with `apic run -C examples/<name>` or
+Static `.http` projects, each runnable with `apic run <file or request> -C examples/<name>` or
 `apic ui -C examples/<name>`. All three are validated (structure only, no
 network) by CI's `validate-examples` job.
 

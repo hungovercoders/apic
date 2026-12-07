@@ -5,12 +5,31 @@
 // animated recording with a poster beside it (`<name>-poster.svg`) is
 // served through a <picture> whose source applies under
 // prefers-reduced-motion: the page evaluates that media query, which an
-// SVG image document cannot be trusted to do in every browser.
+// SVG image document cannot be trusted to do in every browser. Every
+// recording is lazy-loaded, with the dimensions its SVG declares.
 import fs from 'node:fs';
 import path from 'node:path';
 import { visit } from 'unist-util-visit';
 
 const publicRoot = path.resolve('public');
+
+// A recording is hundreds of kilobytes and rarely on the first screen, so
+// it loads when the reader nears it. Loaded eagerly, it raced the page's
+// first text for the connection, and Lighthouse's estimate of the largest
+// paint swung between 1.4s and 4.1s on whether it won. The width and
+// height come from the SVG's own root element, so the space is held and
+// nothing moves when it arrives.
+function dimensions(src) {
+	let head;
+	try {
+		head = fs.readFileSync(path.join(publicRoot, src), 'utf8').slice(0, 400);
+	} catch {
+		return {};
+	}
+	const width = head.match(/<svg[^>]*\swidth="(\d+)"/)?.[1];
+	const height = head.match(/<svg[^>]*\sheight="(\d+)"/)?.[1];
+	return width && height ? { width: Number(width), height: Number(height) } : {};
+}
 
 export default function rehypeRecordings() {
 	return (tree) => {
@@ -22,6 +41,7 @@ export default function rehypeRecordings() {
 			const src = String(img.properties?.src ?? '');
 			if (!src.startsWith('/assets/') || !src.endsWith('.svg')) return;
 			p.properties = { ...p.properties, className: ['recording'], tabIndex: 0 };
+			Object.assign(img.properties, { loading: 'lazy', decoding: 'async', ...dimensions(src) });
 			const poster = src.replace(/\.svg$/, '-poster.svg');
 			if (!fs.existsSync(path.join(publicRoot, poster))) return;
 			p.children = [

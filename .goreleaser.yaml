@@ -150,13 +150,12 @@ homebrew_casks:
       fish: completions/apic.fish
     # The binaries are not notarised by Apple, so macOS quarantines what
     # Homebrew downloaded and refuses to run it. Clearing the attribute is
-    # what Homebrew's own docs suggest for a cask of a plain binary; the
-    # guard keeps the hook a no-op on Linux, which has no xattr.
+    # what Homebrew's own docs suggest for a cask of a plain binary
     hooks:
       post:
-        install: |
-          if system_command("/usr/bin/xattr", args: ["-h"]).exit_status == 0
-            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/apic"]
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/apic"]
           end
 
 # Signing and SBOMs each need a tool release.yml installs -- cosign and syft --

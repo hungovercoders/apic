@@ -177,7 +177,7 @@ jobs:
       # cosign signs checksums.txt; syft builds the per-archive SBOMs. Neither
       # ships with the runner or with goreleaser-action, so both are installed
       # here rather than silently skipped.
-      - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
       # The image (see Dockerfile) is built for amd64 and arm64 with buildx,
       # which also attaches an SBOM attestation. Its Alpine stage runs on the
@@ -294,7 +294,7 @@ jobs:
             404) echo "skip=false" >> "$GITHUB_OUTPUT" ;;
             *) echo "::error::the registry answered $code for $url"; exit 1 ;;
           esac
-      - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         if: steps.listed.outputs.skip != 'true'
       - name: Download and verify mcp-publisher
         if: steps.listed.outputs.skip != 'true'

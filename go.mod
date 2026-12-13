@@ -1,6 +1,6 @@
 module github.com/hungovercoders/apic
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/charmbracelet/lipgloss v1.1.1

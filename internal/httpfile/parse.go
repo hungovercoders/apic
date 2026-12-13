@@ -35,7 +35,7 @@ func (d Diagnostic) String() string {
 // Codes are the diagnostic codes apic reports, with a one-line description
 // each. They are part of the `validate --json` contract: a code never
 // changes meaning, and new ones are only added.
-var Codes = map[string]string{
+var Codes = map[string]string{ //nolint:gosec // descriptions of diagnostic codes, one of them about secrets; not credentials
 	"orphan-directives":   "directives that are not followed by a request line",
 	"bad-name":            "`# @name` without a value",
 	"bad-capture":         "`# @capture` that is not `name = selector`",
@@ -64,6 +64,14 @@ var Codes = map[string]string{
 	"bad-graphql":         "a GraphQL request (GRAPHQL method or X-REQUEST-TYPE: GraphQL) without a query, or whose variables block is not a JSON object",
 	"bad-save-path":       "a `>> file` after the body with no path, a path outside the project, or a second one on the same request",
 	"missing-schema-file": "a `# @assert … matchesSchema <file>` whose schema file does not exist or lies outside the project",
+	"bad-lint":            "a `lint` section in apic.yaml that names an unknown rule, a level that is not warning, error or off, or a naming convention that is not a case or a regular expression",
+	"unnamed-request":     "lint: a request without a `# @name`",
+	"no-assert":           "lint: a request without an `# @assert`",
+	"literal-secret":      "lint: a credential written into a request file, in a header, an `# @auth` or a file variable",
+	"literal-host":        "lint: a request whose host is written out rather than taken from a variable",
+	"unused-capture":      "lint: a `# @capture` whose name nothing in the project reads",
+	"request-name":        "lint: a request name that does not follow lint.names.request",
+	"variable-name":       "lint: a file variable or capture name that does not follow lint.names.variable",
 }
 
 // Span returns the 1-based byte columns [col, end) of sub within line, or

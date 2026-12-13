@@ -54,7 +54,7 @@ Content-Type: application/json
 | `apic skill install` | Write the `apic` skill into `.claude/skills` and `.agents/skills` of the project; `--all` adds `api-design` and `api-security`, `--skill <name>` picks exactly those, `--user` writes under your home directory so every project has them |
 | `apic import <spec>` | `.http` files from an OpenAPI 3 document or a Postman collection (`--postman-env` for its environments) |
 | `apic import --curl '<cmd>' --into f.http` | One request block from a curl command |
-| `apic validate` | Parse everything and report problems (CI); `--format github\|sarif` |
+| `apic validate` | Parse everything and report problems (CI); `--format github\|sarif`; `--strict` fails on warnings; `lint:` in `apic.yaml` adds rules of your choosing |
 | `apic fmt [--check\|--diff]` | Canonical formatting for `.http` files; `-` filters stdin; `file.http#name` for one request |
 | `apic mcp [install]` | Serve the project to agents over MCP, or register the server in `.mcp.json` |
 | `apic lsp` | Language server for any LSP editor ([set-up](https://apic.sh/editors/#any-editor-with-an-lsp-client)) |
@@ -196,7 +196,7 @@ everything available in the current project.
 
 ```
 api/
-  apic.yaml                      env, dir, timeout, retry, cookies, redact, history, proxy, noProxy, maxBodyBytes, tls, auth.default, auth.allowExec, test.paths
+  apic.yaml                      env, dir, timeout, retry, cookies, redact, history, proxy, noProxy, maxBodyBytes, tls, auth.default, auth.allowExec, test.paths, lint.rules, lint.names
   features/*.feature             Gherkin specs run by `apic test`
   http-client.env.json           public per-environment variables
   http-client.private.env.json   secrets (gitignored)

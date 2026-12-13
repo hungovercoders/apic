@@ -48,6 +48,113 @@
       ],
       "minimum": 0
     },
+    "lint": {
+      "type": "object",
+      "properties": {
+        "names": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The convention for `# @name` values, reported as request-name.",
+              "examples": [
+                "kebab-case",
+                "^[a-z]+(-[a-z]+)*$"
+              ]
+            },
+            "variable": {
+              "type": "string",
+              "description": "The convention for file variables (`@name = value`) and `# @capture` names, reported as variable-name.",
+              "examples": [
+                "camelCase",
+                "snake_case"
+              ]
+            }
+          },
+          "description": "Naming conventions, each `kebab-case`, `snake_case`, `camelCase`, `PascalCase`, `SCREAMING_SNAKE_CASE` or a regular expression a name must match in full.",
+          "additionalProperties": false
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "literal-host": {
+              "type": "string",
+              "description": "A request whose host is written out rather than taken from a variable. `warning`, `error` or `off`.",
+              "enum": [
+                "warning",
+                "error",
+                "off"
+              ]
+            },
+            "literal-secret": {
+              "type": "string",
+              "description": "A credential written into a request file, in a header, an `# @auth` or a file variable. `warning`, `error` or `off`.",
+              "enum": [
+                "warning",
+                "error",
+                "off"
+              ]
+            },
+            "no-assert": {
+              "type": "string",
+              "description": "A request without an `# @assert`. `warning`, `error` or `off`.",
+              "enum": [
+                "warning",
+                "error",
+                "off"
+              ]
+            },
+            "request-name": {
+              "type": "string",
+              "description": "A request name that does not follow lint.names.request. `warning`, `error` or `off`.",
+              "enum": [
+                "warning",
+                "error",
+                "off"
+              ]
+            },
+            "unnamed-request": {
+              "type": "string",
+              "description": "A request without a `# @name`. `warning`, `error` or `off`.",
+              "enum": [
+                "warning",
+                "error",
+                "off"
+              ]
+            },
+            "unused-capture": {
+              "type": "string",
+              "description": "A `# @capture` whose name nothing in the project reads. `warning`, `error` or `off`.",
+              "enum": [
+                "warning",
+                "error",
+                "off"
+              ]
+            },
+            "variable-name": {
+              "type": "string",
+              "description": "A file variable or capture name that does not follow lint.names.variable. `warning`, `error` or `off`.",
+              "enum": [
+                "warning",
+                "error",
+                "off"
+              ]
+            }
+          },
+          "description": "Which rules are on, by code: unnamed-request, no-assert, literal-secret, literal-host, unused-capture, request-name and variable-name.",
+          "examples": [
+            {
+              "literal-secret": "error",
+              "no-assert": "error",
+              "unnamed-request": "warning"
+            }
+          ],
+          "additionalProperties": false
+        }
+      },
+      "description": "Rules of taste for `apic validate`, the editor and `validate_project`: off until switched on here. Each reports under its own code, as a warning or an error.",
+      "additionalProperties": false
+    },
     "maxBodyBytes": {
       "type": "integer",
       "description": "Largest response body apic reads into memory, in bytes. Default 67108864 (64 MiB); a larger response fails the request.",

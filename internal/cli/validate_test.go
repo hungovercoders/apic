@@ -244,3 +244,42 @@ func TestFmtCommand(t *testing.T) {
 		t.Errorf("missing path: code=%d", code)
 	}
 }
+
+// lintedProject writes a project whose only problem is a lint warning.
+func lintedProject(t *testing.T, flags ...string) (int, string) {
+	t.Helper()
+	dir := t.TempDir()
+	mustWrite(t, filepath.Join(dir, "apic.yaml"), "lint:\n  rules:\n    no-assert: warning\n")
+	mustWrite(t, filepath.Join(dir, "api.http"), "### a\n# @name a\nGET https://example.com\n")
+	app := New()
+	var stdout, stderr bytes.Buffer
+	app.Stdout = &stdout
+	app.Stderr = &stderr
+	code := app.Execute(context.Background(), append([]string{"validate", "-C", dir}, flags...))
+	return code, stdout.String()
+}
+
+// A lint rule apic.yaml switched on is reported with validate's other
+// diagnostics, and as a warning it does not fail the command.
+func TestValidateReportsLintRules(t *testing.T) {
+	code, out := lintedProject(t)
+	if code != 0 || !strings.Contains(out, "api.http:3:5: warning: a has no `# @assert`: a run passes whatever comes back (no-assert)") {
+		t.Errorf("exit %d:\n%s", code, out)
+	}
+	code, out = lintedProject(t, "--format", "sarif")
+	if code != 0 || !strings.Contains(out, `"ruleId": "no-assert"`) || !strings.Contains(out, "lint: a request without an") {
+		t.Errorf("sarif, exit %d:\n%s", code, out)
+	}
+}
+
+// --strict makes a warning fail, and --json says so in ok.
+func TestValidateStrict(t *testing.T) {
+	code, out := lintedProject(t, "--json")
+	if code != 0 || !strings.Contains(out, `"ok": true`) {
+		t.Errorf("without --strict, exit %d:\n%s", code, out)
+	}
+	code, out = lintedProject(t, "--strict", "--json")
+	if code != 2 || !strings.Contains(out, `"ok": false`) || !strings.Contains(out, `"code": "no-assert"`) {
+		t.Errorf("with --strict, exit %d:\n%s", code, out)
+	}
+}

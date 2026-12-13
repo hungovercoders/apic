@@ -637,14 +637,15 @@ stdout, so the output stays one parseable object.
 ## apic validate
 
 ```
-apic validate [--format text|json|github|sarif]
+apic validate [--format text|json|github|sarif] [--strict]
 ```
 
 Parses every `.http` file and reports errors (bad directive syntax, header
 lines that are not headers, unknown selectors, missing body files,
 unparsable assertions) and warnings (unknown `# @` directives, duplicate
-request names). Exit code 2 when there are errors. Meant for CI and
-pre-commit.
+request names). Exit code 2 when there are errors, and with `--strict`
+when there are warnings too. Meant for CI and pre-commit. A project can
+add [lint rules](#lint-rules) of its own choosing to what is reported.
 
 Every diagnostic points at the offending text, not just its line, and
 carries a stable code:
@@ -663,6 +664,7 @@ The source line and caret appear when stdout is a terminal.
 | `-f, --format json` | Same as `--json`. |
 | `-f, --format github` | GitHub Actions workflow commands (`::error file=…,line=…,col=…::…`), so a `validate` step annotates the pull request at the right place. |
 | `-f, --format sarif` | SARIF 2.1.0, with one rule per code, for `github/codeql-action/upload-sarif` or any SARIF viewer. |
+| `--strict` | Exit 2 when there are warnings, not only errors; `ok` in `--json` is then `false` as well. |
 
 `--json`:
 
@@ -713,6 +715,48 @@ Codes:
 | `bad-graphql` | A GraphQL request (`GRAPHQL` method or `X-REQUEST-TYPE: GraphQL`) without a query, or whose variables block is not a JSON object. |
 | `bad-save-path` | A `>> file` line with no path, a path outside the project, or a second one on the same request. |
 | `missing-schema-file` | A `# @assert … matchesSchema <file>` whose schema file does not exist or lies outside the project. |
+| `bad-lint` | A `lint` section in `apic.yaml` that names an unknown rule, gives a level that is not `warning`, `error` or `off`, or a naming convention that is neither a case nor a regular expression. |
+| `unnamed-request`, `no-assert`, `literal-secret`, `literal-host`, `unused-capture`, `request-name`, `variable-name` | The [lint rules](#lint-rules), each reported only when `apic.yaml` switches it on, at the level it gives. |
+
+### Lint rules
+
+The checks above are about whether a project is right. The lint rules
+are about whether it is how you want it, so they are off until `lint:`
+in `apic.yaml` switches them on, each as a `warning` or an `error`:
+
+```yaml
+lint:
+  rules:
+    unnamed-request: warning
+    no-assert: error
+    literal-secret: error
+    literal-host: warning
+    unused-capture: warning
+  names:
+    request: kebab-case     # or snake_case, camelCase, PascalCase, SCREAMING_SNAKE_CASE
+    variable: camelCase     # or a regular expression: "^[a-z][a-zA-Z0-9]*$"
+```
+
+| Rule | Reports |
+|---|---|
+| `unnamed-request` | A request with no `# @name`, which can only be run as `file.http#3`. |
+| `no-assert` | A request with no `# @assert`: a run of it passes whatever comes back. |
+| `literal-secret` | A credential written into a request file: a literal value in an `Authorization`, `Proxy-Authorization` or `Cookie` header or one named like a key or token, in the token or password of an `# @auth`, or in a file variable named like a secret (`@apiToken = abc123`). A `{{variable}}` is what belongs there, kept in `http-client.private.env.json` or the environment. |
+| `literal-host` | A request line that spells out its host (`GET https://api.example.com/users`) rather than taking it from a variable, so no environment can point it elsewhere. A host in a file variable (`@baseUrl = https://…`) is fine. |
+| `unused-capture` | A `# @capture` whose name nothing reads: no `{{name}}` in a request file, in a body file read with `<@`, or in a feature under `test.paths`. A value captured only to be read from the session by hand is reported, which is why the rule is yours to switch on. |
+| `request-name` | A `# @name` that does not follow `lint.names.request`. |
+| `variable-name` | A file variable (`@name = value`) or a capture name that does not follow `lint.names.variable`. |
+
+The two naming rules are warnings as soon as `lint.names` gives them a
+convention; name one under `rules` to make it an `error`, or `off`. A
+convention is one of the five cases or a regular expression the whole
+name must match.
+
+Each rule reports under its own name as the code, at the text it is
+about, so the editor underlines it through [`apic lsp`](#apic-lsp), and
+`--format github` and `--format sarif` annotate the pull request as they
+do for an error. In CI, `apic validate --strict` fails on a rule left at
+`warning`.
 
 In a GitHub Actions workflow:
 
@@ -1181,6 +1225,9 @@ auth:
   allowExec: false                # permit # @auth exec
 test:
   paths: [features, smoke.feature] # what `apic test` runs by default
+lint:                              # rules of taste for apic validate; see lint rules, above
+  rules: {no-assert: error, literal-secret: error}
+  names: {request: kebab-case}
 ```
 
 The first line is optional. It points the YAML language server (VS Code
@@ -1649,6 +1696,7 @@ apic validate [flags]
 | Flag | Meaning |
 |---|---|
 | `-f, --format <string>` | output format: text, json, github or sarif (default `text`) |
+| `--strict` | exit 2 when there are warnings, not only errors |
 
 ### apic version
 

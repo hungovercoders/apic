@@ -70,6 +70,7 @@ type Config struct {
 	Auth         AuthConfig `yaml:"auth"`
 	Test         TestConfig `yaml:"test"`
 	TLS          TLSConfig  `yaml:"tls"`
+	Lint         LintConfig `yaml:"lint"`
 }
 
 // TLSConfig is the `tls:` section of apic.yaml. Paths are relative to the
@@ -445,6 +446,7 @@ func (p *Project) Validate() []httpfile.Diagnostic {
 		v.captures(r)
 		v.bodies(r)
 	}
+	v.lint()
 	sort.SliceStable(v.diags, func(i, j int) bool {
 		a, b := v.diags[i], v.diags[j]
 		if a.Path != b.Path {

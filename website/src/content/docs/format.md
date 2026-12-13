@@ -534,7 +534,7 @@ they are. Formatting twice changes nothing. See
 
 ```
 api/
-  apic.yaml                      optional: env, dir, timeout, retry, cookies, redact, history, proxy, noProxy, maxBodyBytes, tls, auth.default, auth.allowExec, test.paths
+  apic.yaml                      optional: env, dir, timeout, retry, cookies, redact, history, proxy, noProxy, maxBodyBytes, tls, auth.default, auth.allowExec, test.paths, lint.rules, lint.names
   features/*.feature             Gherkin specs run by `apic test`
   http-client.env.json           public per-environment variables
   http-client.private.env.json   secrets (gitignored)

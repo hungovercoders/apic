@@ -23,7 +23,7 @@ Requests live in `api/*.http` and are run with `apic` (install: see README).
 - `apic run <id> --env staging`: pick an environment from http-client.env.json
 - `apic curl <id>`: the equivalent curl command; `apic snippet <id> --lang python` the same in HTTPie, PowerShell, Python, JavaScript or Go
 - `apic test --json`: run the Gherkin features in features/; `apic test --steps --json` lists the steps you may use
-- `apic validate --json`: parse every file and report problems before running anything
+- `apic validate --json`: parse every file and report problems before running anything; a project's own [lint rules](cli.md#lint-rules) come back in the same `diagnostics`, and `--strict` makes warnings exit 2 and `ok` false
 - `apic run <id> --dry-run --json`: the request as it would be sent, resolved, without sending it; look before a call that changes something
 - `apic run <id> --assert '<expr>' --capture name=selector`: try a check or a selector for one run before writing it into the file
 - `apic fmt <file>.http#<id>`: format the one request you added and nothing else

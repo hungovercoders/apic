@@ -340,6 +340,7 @@ a file with an error-severity diagnostic refuses to run with
 | `bad-graphql` | a GraphQL request (GRAPHQL method or X-REQUEST-TYPE: GraphQL) without a query, or whose variables block is not a JSON object |
 | `bad-header` | a line in the header section that is not `Name: value` |
 | `bad-http-version` | a request line whose HTTP version is not HTTP/1.1 or HTTP/2 |
+| `bad-lint` | a `lint` section in apic.yaml that names an unknown rule, a level that is not warning, error or off, or a naming convention that is not a case or a regular expression |
 | `bad-multipart` | a multipart/form-data body without a boundary, or whose parts are not laid out between `--boundary` delimiters |
 | `bad-name` | `# @name` without a value |
 | `bad-redact` | a `redact` in apic.yaml that is not `always`, `ci` or `never` |
@@ -351,11 +352,18 @@ a file with an error-severity diagnostic refuses to run with
 | `duplicate-name` | a request name used more than once in the project |
 | `editor-script` | an editor-only script or redirect block (skipped, not sent) |
 | `exec-disabled` | `# @auth exec` without auth.allowExec in apic.yaml |
+| `literal-host` | lint: a request whose host is written out rather than taken from a variable |
+| `literal-secret` | lint: a credential written into a request file, in a header, an `# @auth` or a file variable |
 | `missing-body-file` | a `< file` body, or a `< file` part of a multipart body, whose file does not exist |
 | `missing-schema-file` | a `# @assert … matchesSchema <file>` whose schema file does not exist or lies outside the project |
+| `no-assert` | lint: a request without an `# @assert` |
 | `orphan-directives` | directives that are not followed by a request line |
 | `ref-cycle` | a `# @ref` chain that leads back to the request it started from |
+| `request-name` | lint: a request name that does not follow lint.names.request |
 | `unknown-auth-key` | a field of a `Security.Auth` configuration that apic does not act on |
 | `unknown-directive` | a `# @directive` apic does not know (ignored) |
 | `unknown-selector` | a selector that is not status, statusText, duration, header.*, cookie.*, body or body.$*, or a body path apic cannot read |
+| `unnamed-request` | lint: a request without a `# @name` |
+| `unused-capture` | lint: a `# @capture` whose name nothing in the project reads |
 | `var-expansion` | a file variable that refers to itself, or expands through more variable references or levels than a run follows |
+| `variable-name` | lint: a file variable or capture name that does not follow lint.names.variable |

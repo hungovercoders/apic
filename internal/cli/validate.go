@@ -17,13 +17,22 @@ import (
 )
 
 func (a *App) validateCmd() *cobra.Command {
-	var format string
+	var (
+		format string
+		strict bool
+	)
 	cmd := &cobra.Command{
 		Use:   "validate",
 		Short: "Parse every .http file and report problems (for CI)",
 		Long: `validate parses every .http file, checks selectors, assertions, auth specs,
 step phrases, body files and request names, and reports what it finds.
-Errors exit 2, so it works as a pull-request gate.
+Errors exit 2, so it works as a pull-request gate; --strict makes warnings
+exit 2 as well.
+
+The lint section of apic.yaml switches on rules of taste, which are off
+until it does: unnamed-request, no-assert, literal-secret, literal-host,
+unused-capture, and naming conventions for requests and variables. Each
+is a warning or an error, as the section says.
 
 --format picks how diagnostics are printed:
   text    path:line:col: severity: message (code), with the source line
@@ -33,6 +42,7 @@ Errors exit 2, so it works as a pull-request gate.
           the pull request at the right line
   sarif   SARIF 2.1.0, for code scanning uploads`,
 		Example: `  apic validate
+  apic validate --strict            # warnings fail too
   apic validate --format github     # in a GitHub Actions step
   apic validate --format sarif > apic.sarif
   apic validate --json | jq '.diagnostics[] | select(.severity == "error")'`,
@@ -54,6 +64,7 @@ Errors exit 2, so it works as a pull-request gate.
 					errs++
 				}
 			}
+			failed := errs > 0 || (strict && len(diags) > 0)
 			switch format {
 			case "json":
 				if err := a.writeJSON(struct {
@@ -61,7 +72,7 @@ Errors exit 2, so it works as a pull-request gate.
 					Files       int                   `json:"files"`
 					Requests    int                   `json:"requests"`
 					Diagnostics []httpfile.Diagnostic `json:"diagnostics"`
-				}{errs == 0, len(p.Files), len(p.Requests()), diags}); err != nil {
+				}{!failed, len(p.Files), len(p.Requests()), diags}); err != nil {
 					return err
 				}
 			case "github":
@@ -97,13 +108,14 @@ Errors exit 2, so it works as a pull-request gate.
 			default:
 				return runner.Usage(runner.CodeFlag, fmt.Sprintf("--format must be text, json, github or sarif, got %q", format))
 			}
-			if errs > 0 {
+			if failed {
 				return &exitError{code: runner.ExitUsage}
 			}
 			return nil
 		},
 	}
 	cmd.Flags().StringVarP(&format, "format", "f", "text", "output format: text, json, github or sarif")
+	cmd.Flags().BoolVar(&strict, "strict", false, "exit 2 when there are warnings, not only errors")
 	return cmd
 }
 

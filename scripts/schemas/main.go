@@ -23,6 +23,7 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 
+	"github.com/hungovercoders/apic/internal/httpfile"
 	"github.com/hungovercoders/apic/internal/project"
 )
 
@@ -60,22 +61,31 @@ var descriptions = map[string]string{
 	"tls.hosts.*.certFile":   "PEM client certificate for this host.",
 	"tls.hosts.*.keyFile":    "PEM private key for this host's certFile.",
 	"tls.hosts.*.verifyHost": "Verify this host's certificate. Default true.",
+	"lint":                   "Rules of taste for `apic validate`, the editor and `validate_project`: off until switched on here. Each reports under its own code, as a warning or an error.",
+	"lint.rules":             "Which rules are on, by code: unnamed-request, no-assert, literal-secret, literal-host, unused-capture, request-name and variable-name.",
+	"lint.rules.*":           "`warning`, `error` or `off`. A rule that is not named is off, except request-name and variable-name, which are warnings once lint.names gives them a convention.",
+	"lint.names":             "Naming conventions, each `kebab-case`, `snake_case`, `camelCase`, `PascalCase`, `SCREAMING_SNAKE_CASE` or a regular expression a name must match in full.",
+	"lint.names.request":     "The convention for `# @name` values, reported as request-name.",
+	"lint.names.variable":    "The convention for file variables (`@name = value`) and `# @capture` names, reported as variable-name.",
 }
 
 // examples adds example values to a few keys, for editor completion.
 var examples = map[string][]any{
-	"env":          {"dev", "staging"},
-	"dir":          {"api", "requests"},
-	"timeout":      {"10s", "1m"},
-	"retry":        {"10 2s", "5 500ms"},
-	"history":      {20},
-	"auth.default": {"bearer {{token}}", "aws service=execute-api region=eu-west-2"},
-	"proxy":        {"http://proxy.internal:3128", "socks5://127.0.0.1:1080"},
-	"noProxy":      {[]string{"localhost", ".internal"}},
-	"tls.caFile":   {"certs/internal-ca.pem"},
-	"tls.certFile": {"certs/client.pem"},
-	"tls.keyFile":  {"certs/client-key.pem"},
-	"test.paths":   {[]string{"features", "smoke.feature"}},
+	"env":                 {"dev", "staging"},
+	"dir":                 {"api", "requests"},
+	"timeout":             {"10s", "1m"},
+	"retry":               {"10 2s", "5 500ms"},
+	"history":             {20},
+	"auth.default":        {"bearer {{token}}", "aws service=execute-api region=eu-west-2"},
+	"proxy":               {"http://proxy.internal:3128", "socks5://127.0.0.1:1080"},
+	"noProxy":             {[]string{"localhost", ".internal"}},
+	"tls.caFile":          {"certs/internal-ca.pem"},
+	"tls.certFile":        {"certs/client.pem"},
+	"tls.keyFile":         {"certs/client-key.pem"},
+	"test.paths":          {[]string{"features", "smoke.feature"}},
+	"lint.rules":          {map[string]string{"no-assert": "error", "literal-secret": "error", "unnamed-request": "warning"}},
+	"lint.names.request":  {"kebab-case", "^[a-z]+(-[a-z]+)*$"},
+	"lint.names.variable": {"camelCase", "snake_case"},
 }
 
 // Dirs are where the schemas live: the docs site publishes them at the
@@ -224,9 +234,25 @@ func fieldSchema(t reflect.Type, path string) (*jsonschema.Schema, error) {
 			return nil, err
 		}
 		item.Description = desc
+		if path == "lint.rules" {
+			// The rules are a closed set, so an editor completes them and
+			// flags one that does not exist, as validate does.
+			rules := &jsonschema.Schema{Type: "object", Properties: map[string]*jsonschema.Schema{}, AdditionalProperties: &jsonschema.Schema{Not: &jsonschema.Schema{}}}
+			for _, rule := range project.LintRules {
+				rules.Properties[rule] = &jsonschema.Schema{Type: "string", Enum: []any{"warning", "error", "off"}, Description: lintRule(rule)}
+			}
+			return rules, nil
+		}
 		return &jsonschema.Schema{Type: "object", AdditionalProperties: item}, nil
 	}
 	return nil, fmt.Errorf("apic.yaml key %q: unsupported Go type %s", path, t)
+}
+
+// lintRule describes one lint rule: what validate says of its code, with
+// the level it takes.
+func lintRule(rule string) string {
+	about := strings.TrimPrefix(httpfile.Codes[rule], "lint: ")
+	return strings.ToUpper(about[:1]) + about[1:] + ". `warning`, `error` or `off`."
 }
 
 // envSchema describes http-client.env.json and http-client.private.env.json:

@@ -1,6 +1,6 @@
 ---
 title: "Cookbook"
-description: "Worked recipes for the jobs that come up most: real APIs, tokens, CRUD flows, polling, uploads and downloads, redirects, secrets in CI, agents and imports."
+description: "Worked recipes for the jobs that come up most: real APIs, tokens, CRUD flows, polling, uploads and downloads, redirects, secrets in CI, events, agents and imports."
 ---
 Worked recipes for the jobs that come up most. Each one is self-contained;
 copy the parts you need. Recipes that use the fake API from `apic demo` can
@@ -547,6 +547,59 @@ apic test --format junit --output report.xml # for CI
 
 `apic test --steps` prints the built-in vocabulary plus the phrases this
 project declares. Full guide: [testing with Gherkin](testing.md).
+
+## Check the events an API publishes
+
+A request can return `201` and still not publish the event the rest of the
+system waits for. apic sees responses, not message buses, so the events
+come from [evic](https://hungovercoders.github.io/evic/), a separate tool
+from the same people: it listens on EventBridge, SNS, Kafka, NATS, RabbitMQ
+or a webhook and answers questions about what it heard over HTTP. To apic
+it is one more API.
+
+```sh
+evic serve --bus payments   # terminal 1: listen, and answer on 127.0.0.1:4010
+evic init --apic            # terminal 2, in the apic project: writes events.http
+```
+
+`events.http` is an ordinary file of requests, yours to edit, each with a
+step phrase. One of them:
+
+```http
+### An event was published: polls until it arrives
+# @name event-published
+# @step a {type} event is published for {field} {value}
+# @retry 20 250ms
+# @assert status == 200
+# @assert body.$.count >= 1
+POST {{evicUrl}}/v1/events/search
+Content-Type: application/json
+
+{
+  "type": "{{type}}",
+  "where": ["data.{{field}}:{{value}}"],
+  "since": "{{evicCursor}}"
+}
+```
+
+A feature then says what the call caused, and what it did not:
+
+```gherkin
+Feature: Settlement
+  Background:
+    Given I am watching for events
+
+  Scenario: Settling a payment publishes PaymentSettled
+    Given a payment of 25.50 GBP is taken
+    When the payment is settled
+    Then a PaymentSettled event is published for paymentId "{{paymentId}}"
+    And no PaymentFailed event is published for paymentId "{{paymentId}}"
+```
+
+`apic test` runs it like any other feature. Nothing in apic knows about
+evic: the phrases are `# @step` lines in a file you own, and
+[evic's documentation](https://hungovercoders.github.io/evic/getting-started/#assert-on-events-from-apic)
+has the rest.
 
 ## Hand the API to an agent
 

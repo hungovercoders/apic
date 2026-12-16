@@ -442,6 +442,6 @@
     "typescript-eslint": "^8.70.0"
   },
   "dependencies": {
-    "vscode-languageclient": "^10.1.2"
+    "vscode-languageclient": "^12.0.0"
   }
 }

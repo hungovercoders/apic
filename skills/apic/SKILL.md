@@ -133,6 +133,11 @@ the project, including the ones requests add with `# @step a user named
 wording. `--tags @smoke` selects scenarios; `--format junit --output
 report.xml` is for CI.
 
+If a scenario must prove that a call published an event, that is
+[evic](https://hungovercoders.github.io/evic/), a separate tool: a project
+that uses it has an `events.http` whose phrases `apic test --steps` lists,
+and `evic skill install` adds its own skill.
+
 ## Over MCP instead of the shell
 
 When an MCP server for the project is registered (`claude mcp add api --

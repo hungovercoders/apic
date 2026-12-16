@@ -39,9 +39,11 @@ Packages, the Docker image and the GitHub Action:
 
 ## Documentation
 
-Everything is on **[apic.sh](https://apic.sh/)**: [getting started](https://apic.sh/getting-started/),
-[the course](https://apic.sh/learn/), the [CLI reference](https://apic.sh/cli/),
-the [`.http` format](https://apic.sh/format/) and [authentication](https://apic.sh/auth/).
+On **[apic.sh](https://apic.sh/)**: [the course](https://apic.sh/learn/),
+the [CLI reference](https://apic.sh/cli/), the [`.http` format](https://apic.sh/format/)
+and [authentication](https://apic.sh/auth/).
+
+[evic](https://github.com/hungovercoders/evic) checks the events a call publishes.
 
 ## Contributing
 

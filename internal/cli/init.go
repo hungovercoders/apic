@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -125,13 +126,12 @@ func writeInitProject(dir, baseURL, envName string, force bool) (written, skippe
 	}
 	write := func(name, content string, mode fs.FileMode) error {
 		target := filepath.Join(dir, name)
-		if !force {
-			if _, err := os.Stat(target); err == nil {
-				skipped = append(skipped, target)
-				return nil
-			}
+		err := writeNew(target, []byte(content), mode, force)
+		if errors.Is(err, fs.ErrExist) {
+			skipped = append(skipped, target)
+			return nil
 		}
-		if err := os.WriteFile(target, []byte(content), mode); err != nil {
+		if err != nil {
 			return err
 		}
 		written = append(written, target)
@@ -156,6 +156,27 @@ func writeInitProject(dir, baseURL, envName string, force bool) (written, skippe
 		return nil, nil, err
 	}
 	return written, skipped, nil
+}
+
+// writeNew writes a starter file that must not be there already, or
+// replaces the one that is when force is set. It never writes through a
+// symlink: a link left at the name, to a file elsewhere, is reported as
+// existing, and with force is removed rather than followed.
+func writeNew(path string, data []byte, mode fs.FileMode, force bool) error {
+	if force {
+		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode) //nolint:gosec // a starter file in the directory the user named; the private env file is 0600
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(data); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 func ensureGitignore(dir string, written *[]string) error {

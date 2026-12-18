@@ -219,3 +219,34 @@ func TestInitLeavesTheResponseHistoryOff(t *testing.T) {
 		t.Fatalf("history = %d in a new project, want 0", p.Config.History)
 	}
 }
+
+// TestInitDoesNotWriteThroughASymlink: a link left at a starter file's name
+// must not lead init to a file outside the project. Without --force the
+// link is an existing file and is left alone; with it the link is replaced,
+// and what it pointed at is untouched either way.
+func TestInitDoesNotWriteThroughASymlink(t *testing.T) {
+	outside := filepath.Join(t.TempDir(), "outside.txt")
+	if err := os.WriteFile(outside, []byte("mine\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	link := filepath.Join(dir, "api.http")
+	if err := os.Symlink(outside, link); err != nil {
+		t.Skipf("this system does not allow symlinks: %v", err)
+	}
+	for _, args := range [][]string{{"init", dir, "--no-skill", "--no-mcp"}, {"init", dir, "--no-skill", "--no-mcp", "--force"}} {
+		app := New()
+		var stdout, stderr bytes.Buffer
+		app.Stdout = &stdout
+		app.Stderr = &stderr
+		if code := app.Execute(context.Background(), args); code != 0 {
+			t.Fatalf("%v: code=%d stderr=%s", args, code, stderr.String())
+		}
+		if got, err := os.ReadFile(outside); err != nil || string(got) != "mine\n" {
+			t.Fatalf("%v wrote through the link: %q, %v", args, got, err)
+		}
+	}
+	if info, err := os.Lstat(link); err != nil || !info.Mode().IsRegular() {
+		t.Errorf("--force should replace the link with the starter file: %v, %v", info, err)
+	}
+}

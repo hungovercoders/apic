@@ -8,7 +8,7 @@ trust it:
 | File | What it is |
 |---|---|
 | `checksums.txt` | SHA-256 of every archive and every `.deb`, `.rpm` and `.apk` package in the release |
-| `checksums.txt.sig` + `checksums.txt.pem` | a [cosign](https://docs.sigstore.dev/) signature over `checksums.txt`, and the certificate it was made with |
+| `checksums.txt.sigstore.json` | a [cosign](https://docs.sigstore.dev/) bundle for `checksums.txt`: the signature, the certificate it was made with and the transparency log's proof |
 | `<archive>.sbom.json` | an SPDX 2.3 SBOM listing every Go module compiled into that archive |
 
 `install.sh` already checks the archive against `checksums.txt` and refuses to
@@ -29,17 +29,20 @@ VERSION=v0.3.0
 BASE="https://github.com/hungovercoders/apic/releases/download/$VERSION"
 
 curl -fsSLO "$BASE/checksums.txt"
-curl -fsSLO "$BASE/checksums.txt.sig"
-curl -fsSLO "$BASE/checksums.txt.pem"
+curl -fsSLO "$BASE/checksums.txt.sigstore.json"
 
 cosign verify-blob checksums.txt \
-  --signature checksums.txt.sig \
-  --certificate checksums.txt.pem \
+  --bundle checksums.txt.sigstore.json \
   --certificate-identity-regexp '^https://github\.com/hungovercoders/apic/\.github/workflows/release\.yml@refs/tags/' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 ```
 
 Expect `Verified OK`.
+
+Releases up to v0.3.0 carry the signature and the certificate as two files
+instead of a bundle: download `checksums.txt.sig` and `checksums.txt.pem`, and
+replace the `--bundle` line with `--signature checksums.txt.sig --certificate
+checksums.txt.pem`.
 
 The two `--certificate-*` flags are the point of the exercise, so do not drop
 them: they say *this was signed by the release workflow in this repository,

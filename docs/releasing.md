@@ -87,7 +87,10 @@
   never used: it listed every commit since the repository began.
 - Releases are signed with cosign, keyless: the certificate is bound to the
   release workflow's OIDC identity, so `release.yml` needs `id-token: write`
-  on the job. There is no private key.
+  on the job. There is no private key. The signature is one file, a
+  Sigstore bundle (what `cosign verify-blob --bundle` reads) beside
+  `checksums.txt`: cosign 3 (cosign-installer 4) refuses the separate `.sig`
+  and `.pem` that v0.3.0 and earlier shipped, so the two move together.
 - Only `checksums.txt` is signed. It names every archive with its SHA-256,
   so one signature covers the release; verifying is a two-step chain,
   documented on the site's `verifying.md`.

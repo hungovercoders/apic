@@ -13,6 +13,8 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ### Security
 
+- `apic init` no longer writes through a symlink. A link left at one of the starter files' names, pointing at a file elsewhere, is skipped as an existing file, and `--force` replaces the link itself instead of overwriting what it points at.
+- A release's signature is now one file, the Sigstore bundle `checksums.txt.sigstore.json`, in place of `checksums.txt.sig` and `checksums.txt.pem`: verify it with `cosign verify-blob --bundle`. Releases up to v0.3.0 keep their two files. [Verifying a release](https://apic.sh/verifying/) has both commands.
 - apic is built with Go 1.26.12, which fixes four advisories in the standard library that apic's requests reach: three in `net/http` (GO-2026-7049, GO-2026-7051, GO-2026-7052) and one in `mime/multipart` (GO-2026-7039).
 - `apic init` no longer switches the response history on: the `history: 10` line in the `apic.yaml` it writes is commented out, because a stored response body can hold a token or personal data. Uncomment it for `apic history` and `apic select`; both say so when they find it off. Existing projects and `apic demo` are unchanged.
 

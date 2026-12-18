@@ -10,5 +10,8 @@
     "@lhci/cli": "^0.17.0",
     "@playwright/test": "^1.66.1",
     "markdownlint-cli": "^0.50.1"
+  },
+  "overrides": {
+    "katex": "^0.19.1"
   }
 }

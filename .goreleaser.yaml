@@ -172,12 +172,15 @@ homebrew_casks:
 # signature covers the whole release: verify the signature, then verify an
 # archive against the file it vouches for. docs/verifying.md walks through it.
 signs:
+  # One file, a Sigstore bundle: the signature, the certificate it was made
+  # with and the transparency log's proof. cosign 3 writes nothing else, and
+  # refuses the separate signature and certificate that v0.3.0 and earlier
+  # shipped.
   - cmd: cosign
-    certificate: "${artifact}.pem"
+    signature: "${artifact}.sigstore.json"
     args:
       - sign-blob
-      - "--output-certificate=${certificate}"
-      - "--output-signature=${signature}"
+      - "--bundle=${signature}"
       - "${artifact}"
       - "--yes"
     artifacts: checksum

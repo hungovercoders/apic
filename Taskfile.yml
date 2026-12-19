@@ -149,9 +149,16 @@ tasks:
       - go run ./scripts/episodes -version {{.VERSION}} {{if .VOICE}}-voice {{.VOICE | shellQuote}}{{end}}
 
   episodes:check:
-    desc: Validate every episode's shot list and its tapes' syntax (needs vhs), and the recorded lines under VOICE when set, recording nothing
+    desc: Validate every episode's shot list and its tapes' syntax (needs vhs), and the recorded lines under VOICE when set, recording nothing; fails on an episode changed since it was recorded
     cmds:
       - go run ./scripts/episodes -check {{if .VOICE}}-voice {{.VOICE | shellQuote}}{{end}}
+
+  episodes:stamp:
+    desc: Record episode EPISODE as built from what it is now in docs/learn/episodes/recorded.json, building nothing (for a change that alters no frame and no line)
+    requires:
+      vars: [EPISODE]
+    cmds:
+      - go run ./scripts/episodes -only {{.EPISODE | shellQuote}} -stamp
 
   episodes:voice:
     desc: Mux a narration recorded in one take (VOICE, a file read to the narration script's timestamps) onto episode EPISODE's built cuts in dist/episodes (needs ffmpeg)

@@ -151,6 +151,9 @@ declares no environment `url` on purpose: the slopstopper checks that run on
   narration script and the thumbnail. Needs vhs, ttyd, ffmpeg and a
   chromium. `task episodes:check` validates the shot lists and tapes with
   vhs alone, as CI does; `go test` checks the shot lists without it.
+  Both fail on a stale episode: one whose shot list or lesson changed
+  since its last build wrote its fingerprint to
+  `learn/episodes/recorded.json`.
 - The voice goes on in one of two ways. Recorded line by line (or by a
   text-to-speech tool that writes one file a line), the clips go in a
   directory under the episode's number, named by the SRT cue number with

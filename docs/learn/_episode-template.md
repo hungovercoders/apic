@@ -94,6 +94,16 @@ version difference, and the page says which version it was written for.
   VOICE=<file>` muxes the take onto both cuts, padded to the picture.
   Keep recordings out of the repository; a directory called voice at the
   root is ignored by git.
+- A build records what it was made from in
+  `docs/learn/episodes/recorded.json`: a fingerprint of the shot list,
+  the lesson's title and the lesson blocks its clips set up with. Commit
+  that file with the change that made the episode stale, once the new
+  video is uploaded. `task episodes:check` and a test fail while an
+  episode's line does not match, so a shot list or a lesson cannot change
+  and leave its video behind. `task episodes:stamp EPISODE=NN` updates a
+  line without building, for a change that alters no frame and no line.
+  The fingerprint covers the sources, not the binary: a change to what a
+  command prints is not seen.
 - The builder records against the demo API only: a lesson's calls to a
   real service are cards carrying the page's sample output, and a
   lesson that works on the repository's example projects copies them

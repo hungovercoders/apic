@@ -36,6 +36,10 @@ type Episode struct {
 	Name  string `yaml:"-"` // "01"
 	Slug  string `yaml:"-"` // "01-first-request"
 	Title string `yaml:"-"` // the page title without its "Lesson N: " prefix
+
+	// Fingerprint is a hash of what the episode is built from: the shot
+	// list, the title, and the code of every setup step (stale.go).
+	Fingerprint string `yaml:"-"`
 }
 
 // Thumbnail is what the YouTube thumbnail shows beside the logo and the
@@ -150,13 +154,17 @@ func Load(root, path string) (*Episode, error) {
 	if err != nil {
 		return nil, err
 	}
+	parts := []string{string(data), ep.Title}
 	for _, s := range ep.Shots {
 		for _, st := range s.Setup {
-			if _, err := st.step(ep.Name).Code(blocks); err != nil {
+			code, err := st.step(ep.Name).Code(blocks)
+			if err != nil {
 				return nil, fmt.Errorf("%s: clip %s: %w", path, s.Clip, err)
 			}
+			parts = append(parts, code)
 		}
 	}
+	ep.Fingerprint = fingerprint(parts...)
 	return &ep, nil
 }
 

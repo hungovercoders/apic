@@ -41,6 +41,7 @@ func main() {
 	version := flag.String("version", "dev", "version to stamp into the apic binary the episodes show")
 	voice := flag.String("voice", "", "directory of recorded lines, one clip per cue under each episode's name (NN/001.wav and up); an episode with one is timed to it and written voiced as well")
 	muxFile := flag.String("mux", "", "a narration recorded in one take to the script's timestamps: write the voiced cuts of the one episode named by -only, already built under -out, and build nothing")
+	stamp := flag.Bool("stamp", false, "record the picked episodes as built from what they are now, building nothing: for a change that alters no frame and no line, or a video built elsewhere")
 	flag.Parse()
 	all, err := LoadAll(".")
 	if err != nil {
@@ -62,13 +63,26 @@ func main() {
 		}
 		return
 	}
+	if *stamp {
+		if err := Stamp(".", eps); err != nil {
+			fail(err)
+		}
+		return
+	}
 	if *check {
+		stale, err := Stale(".", eps, os.Stdout)
+		if err != nil {
+			fail(err)
+		}
 		n := 0
 		if *voice != "" {
 			n = CheckVoice(eps, *voice, os.Stdout)
 		}
 		if n += Check(eps, os.Stdout); n > 0 {
 			fail(fmt.Errorf("%d of %d episodes are invalid", n, len(eps)))
+		}
+		if stale > 0 {
+			fail(fmt.Errorf("%d of %d episodes are stale", stale, len(eps)))
 		}
 		return
 	}
@@ -205,6 +219,9 @@ func Build(root string, all, eps []*Episode, out, version, voice string, keep bo
 		}
 		if err := buildOne(root, bin, chromium, ep, prev, voices[ep.Name], filepath.Join(out, ep.Name), keep); err != nil {
 			return fmt.Errorf("%s: %w", ep.Name, err)
+		}
+		if err := Stamp(root, []*Episode{ep}); err != nil {
+			return err
 		}
 	}
 	return nil

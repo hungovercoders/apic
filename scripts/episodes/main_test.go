@@ -30,6 +30,62 @@ func TestEpisodesLoad(t *testing.T) {
 	}
 }
 
+// Every episode's recording is of what the episode is now: a shot list or
+// a lesson changed without its video rebuilt fails here, and in CI.
+func TestEpisodesAreRecorded(t *testing.T) {
+	eps, err := LoadAll(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	n, err := Stale(root, eps, &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n > 0 {
+		t.Errorf("%d stale:\n%s", n, out.String())
+	}
+}
+
+// Parts do not run together, and the hash is pinned: changing how it is
+// made would call every episode stale at once.
+func TestFingerprint(t *testing.T) {
+	if fingerprint("ab", "c") == fingerprint("a", "bc") {
+		t.Error("two splits of the same text share a fingerprint")
+	}
+	if got := fingerprint("a"); got != "4162fddd39a3e422" {
+		t.Errorf("the fingerprint of %q is %s: a change to it makes every episode stale", "a", got)
+	}
+}
+
+// Stamp records the episodes it is given and keeps the others' lines;
+// Stale names the ones that no longer match.
+func TestStampAndStale(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, EpisodesDir), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	a, b := &Episode{Name: "01", Fingerprint: "aaaa"}, &Episode{Name: "02", Fingerprint: "bbbb"}
+	var out strings.Builder
+	if n, err := Stale(dir, []*Episode{a, b}, &out); err != nil || n != 2 {
+		t.Fatalf("nothing recorded: %d stale, %v", n, err)
+	}
+	if err := Stamp(dir, []*Episode{a}); err != nil {
+		t.Fatal(err)
+	}
+	if err := Stamp(dir, []*Episode{b}); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := Stale(dir, []*Episode{a, b}, &out); err != nil || n != 0 {
+		t.Fatalf("both recorded: %d stale, %v", n, err)
+	}
+	b.Fingerprint = "cccc"
+	out.Reset()
+	if n, err := Stale(dir, []*Episode{a, b}, &out); err != nil || n != 1 || !strings.Contains(out.String(), "02: stale") {
+		t.Fatalf("one changed: %d stale, %v\n%s", n, err, out.String())
+	}
+}
+
 // Every setup step's lesson blocks exist, and its substitution names text
 // that is in them.
 func TestSetupNamesRealBlocks(t *testing.T) {

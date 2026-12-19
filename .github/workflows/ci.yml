@@ -111,6 +111,9 @@ jobs:
   # the episodes' shot lists alike. vhs alone is enough to validate;
   # recording needs ttyd and ffmpeg too and is a local job (task tapes,
   # task episodes).
+  # The episodes step also fails on a stale episode: one whose shot list
+  # or lesson changed since docs/learn/episodes/recorded.json was written
+  # by its last build.
   tapes:
     runs-on: ubuntu-latest
     steps:

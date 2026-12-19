@@ -38,16 +38,20 @@ export async function docSections(): Promise<Array<{ heading: string; pages: Doc
 /** The URL the site serves a page at. */
 export const pageURL = (id: string, site: URL) => new URL(id === 'index' ? '/' : `/${id}/`, site).href;
 
+/** The URL of the same page as Markdown (src/pages/[...page].md.ts). */
+export const markdownURL = (id: string, site: URL) => new URL(`/${id}.md`, site).href;
+
 /**
  * A page's source as plain Markdown for an agent.
  *
  * Pages link to each other as `format.md#anchor` (see docs/docs-site.md);
  * those become the URLs the site serves, resolved against the page's file,
  * not its route: learn/index.md serves at /learn/ but links to its siblings
- * as `01-first-request.md`. The two MDX pages use Starlight components; each
+ * as `01-first-request.md`. `link` makes the URL from a page's id, which is
+ * how a page served as Markdown links to its neighbours as Markdown. The two MDX pages use Starlight components; each
  * becomes the Markdown it stands for, so no JSX reaches the reader.
  */
-export function pageMarkdown(page: Doc, site: URL): string {
+export function pageMarkdown(page: Doc, site: URL, link: (id: string, site: URL) => string = pageURL): string {
 	const file = page.filePath ?? page.id;
 	let body = page.body ?? '';
 	if (file.endsWith('.mdx')) body = mdxToMarkdown(body, site);
@@ -57,7 +61,7 @@ export function pageMarkdown(page: Doc, site: URL): string {
 		.replace(/\]\(([^)\s:]+?\.md)(#[^)]*)?\)/g, (_, target: string, hash = '') => {
 			const path = new URL(dir + target, 'https://x/').pathname.slice(1);
 			const id = path.replace(/\.md$/, '').replace(/(^|\/)index$/, '');
-			return `](${pageURL(id === '' ? 'index' : id, site)}${hash})`;
+			return `](${link(id === '' ? 'index' : id, site)}${hash})`;
 		})
 		.trim();
 }

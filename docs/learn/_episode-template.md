@@ -94,6 +94,16 @@ version difference, and the page says which version it was written for.
   VOICE=<file>` muxes the take onto both cuts, padded to the picture.
   Keep recordings out of the repository; a directory called voice at the
   root is ignored by git.
+- Or have a voice read it. `task episodes:speak TTS='<command>'` runs a
+  text-to-speech command once a line (the line on its input, the clip
+  written to `$OUT`) and fills the voice directory in the layout above;
+  `task episodes VOICE=voice` then builds the voiced cuts. Only lines that
+  changed are spoken again. With [Piper](https://github.com/rhasspy/piper),
+  an offline voice, the command is
+  `piper --model <voice>.onnx --output_file "$OUT"`.
+  `docs/learn/pronounce.txt` says how to pronounce what a voice would read
+  as spelt, a tool's name above all; it changes the speech and never the
+  caption.
 - A build records what it was made from in
   `docs/learn/episodes/recorded.json`: a fingerprint of the shot list,
   the lesson's title and the lesson blocks its clips set up with. Commit

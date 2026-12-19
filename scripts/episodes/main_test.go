@@ -349,3 +349,50 @@ func TestRenderCard(t *testing.T) {
 		}
 	}
 }
+
+// Speak runs the command once a line, keeps a clip whose line did not
+// change, respeaks one that did, and removes a clip past the last line.
+func TestSpeak(t *testing.T) {
+	dir := t.TempDir()
+	ep := &Episode{Name: "01", Shots: []Shot{{Say: []string{"one evic", "two", "three"}}}}
+	tts := `cat > "$OUT"`
+	var out strings.Builder
+	if err := Speak(dir, []*Episode{ep}, dir, tts, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "spoke 3 of 3") {
+		t.Fatalf("first run: %s", out.String())
+	}
+	ep.Shots[0].Say = []string{"one evic", "second"}
+	out.Reset()
+	if err := Speak(dir, []*Episode{ep}, dir, tts, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "spoke 1 of 2") {
+		t.Fatalf("second run: %s", out.String())
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "01", "002.wav")); string(got) != "second\n" {
+		t.Errorf("002 holds %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "01", "003.wav")); err == nil {
+		t.Error("003 is still there, past the last line")
+	}
+	if err := Speak(dir, []*Episode{ep}, dir, "", &out); err == nil {
+		t.Error("no -tts was accepted")
+	}
+}
+
+// A pronunciation replaces whole words only, and never part of one.
+func TestSpoken(t *testing.T) {
+	says := map[string]string{"evic": "ee vick", "jq": "jay queue"}
+	if got := Spoken("evic, not evicted: pipe it to jq.", says); got != "ee vick, not evicted: pipe it to jay queue." {
+		t.Error(got)
+	}
+}
+
+// The pronunciation file parses.
+func TestPronunciations(t *testing.T) {
+	if _, err := Pronunciations(root); err != nil {
+		t.Error(err)
+	}
+}

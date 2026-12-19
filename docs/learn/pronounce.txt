@@ -1,0 +1,5 @@
+# How a text-to-speech voice says what it would otherwise read as spelt
+# (task episodes:speak). One a line: word = how to say it. The word is
+# matched whole and as written; the caption keeps the original.
+apic = eigh pick
+evic = ee vick

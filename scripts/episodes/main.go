@@ -41,6 +41,8 @@ func main() {
 	version := flag.String("version", "dev", "version to stamp into the apic binary the episodes show")
 	voice := flag.String("voice", "", "directory of recorded lines, one clip per cue under each episode's name (NN/001.wav and up); an episode with one is timed to it and written voiced as well")
 	muxFile := flag.String("mux", "", "a narration recorded in one take to the script's timestamps: write the voiced cuts of the one episode named by -only, already built under -out, and build nothing")
+	speak := flag.String("speak", "", "directory to write a spoken voice into, one clip per line under each episode's name, made by the -tts command: build nothing; then build with -voice on the same directory")
+	tts := flag.String("tts", "", "with -speak, the shell command that reads one line on its input and writes its clip to the path in OUT")
 	stamp := flag.Bool("stamp", false, "record the picked episodes as built from what they are now, building nothing: for a change that alters no frame and no line, or a video built elsewhere")
 	flag.Parse()
 	all, err := LoadAll(".")
@@ -52,13 +54,13 @@ func main() {
 		fail(err)
 	}
 	if *muxFile != "" {
-		if len(eps) != 1 {
-			fail(fmt.Errorf("-mux takes one episode; name it with -only"))
+		if err := muxOne(eps, *out, *muxFile); err != nil {
+			fail(err)
 		}
-		if _, err := exec.LookPath("ffmpeg"); err != nil {
-			fail(fmt.Errorf("ffmpeg is not on PATH; muxing needs it"))
-		}
-		if err := Mux(eps[0], *out, *muxFile); err != nil {
+		return
+	}
+	if *speak != "" {
+		if err := Speak(".", eps, *speak, *tts, os.Stdout); err != nil {
 			fail(err)
 		}
 		return
@@ -70,25 +72,47 @@ func main() {
 		return
 	}
 	if *check {
-		stale, err := Stale(".", eps, os.Stdout)
-		if err != nil {
+		if err := checkAll(eps, *voice); err != nil {
 			fail(err)
-		}
-		n := 0
-		if *voice != "" {
-			n = CheckVoice(eps, *voice, os.Stdout)
-		}
-		if n += Check(eps, os.Stdout); n > 0 {
-			fail(fmt.Errorf("%d of %d episodes are invalid", n, len(eps)))
-		}
-		if stale > 0 {
-			fail(fmt.Errorf("%d of %d episodes are stale", stale, len(eps)))
 		}
 		return
 	}
 	if err := Build(".", all, eps, *out, *version, *voice, *keep); err != nil {
 		fail(err)
 	}
+}
+
+// muxOne puts a one-take narration on the one episode picked.
+func muxOne(eps []*Episode, out, take string) error {
+	if len(eps) != 1 {
+		return fmt.Errorf("-mux takes one episode; name it with -only")
+	}
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		return fmt.Errorf("ffmpeg is not on PATH; muxing needs it")
+	}
+	return Mux(eps[0], out, take)
+}
+
+// checkAll is -check: the shot lists and tapes, the recorded lines when
+// there is a voice directory, and whether each episode's recording is of
+// what the episode is now. An invalid episode is reported before a stale
+// one, since it has to be fixed before it can be rebuilt.
+func checkAll(eps []*Episode, voice string) error {
+	stale, err := Stale(".", eps, os.Stdout)
+	if err != nil {
+		return err
+	}
+	n := 0
+	if voice != "" {
+		n = CheckVoice(eps, voice, os.Stdout)
+	}
+	if n += Check(eps, os.Stdout); n > 0 {
+		return fmt.Errorf("%d of %d episodes are invalid", n, len(eps))
+	}
+	if stale > 0 {
+		return fmt.Errorf("%d of %d episodes are stale", stale, len(eps))
+	}
+	return nil
 }
 
 // CheckVoice reads each episode's recorded lines, if it has any, and

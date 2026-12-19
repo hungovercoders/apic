@@ -153,6 +153,13 @@ tasks:
     cmds:
       - go run ./scripts/episodes -check {{if .VOICE}}-voice {{.VOICE | shellQuote}}{{end}}
 
+  episodes:speak:
+    desc: Speak every episode's narration into VOICE (default voice), one clip per line, with the text-to-speech command TTS, which reads a line on its input and writes the clip to $OUT; then task episodes VOICE=voice builds the voiced cuts
+    requires:
+      vars: [TTS]
+    cmds:
+      - go run ./scripts/episodes {{if .EPISODE}}-only {{.EPISODE | shellQuote}}{{end}} -speak {{.VOICE | default "voice" | shellQuote}} -tts {{.TTS | shellQuote}}
+
   episodes:stamp:
     desc: Record episode EPISODE as built from what it is now in docs/learn/episodes/recorded.json, building nothing (for a change that alters no frame and no line)
     requires:

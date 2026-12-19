@@ -108,7 +108,7 @@ func speakOne(ep *Episode, dir, tts string, says map[string]string, w io.Writer)
 		if _, err := os.Stat(clip); err == nil && was[cue] == now[cue] {
 			continue
 		}
-		cmd := exec.Command("sh", "-c", tts) //nolint:gosec // the text-to-speech command the caller gave
+		cmd := exec.Command("sh", "-c", tts) //nolint:gosec // the text-to-speech command the person running this gave, on their own machine; nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command
 		cmd.Stdin = strings.NewReader(text + "\n")
 		cmd.Env = append(os.Environ(), "OUT="+clip)
 		if out, err := cmd.CombinedOutput(); err != nil {

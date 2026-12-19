@@ -59,7 +59,7 @@ shots:
   - chapter: The document as the server
     clip: mock
     setup:
-      - blocks: [8]
+      - blocks: [7, 9]
     tape: |
       Type "apic run list-todos -C todos-api --var baseUrl=http://localhost:8090" Enter Sleep 4s
       Type "cat todos-api/contract.http" Enter Sleep 3s
@@ -70,6 +70,8 @@ shots:
 
   - chapter: The tidy-up
     clip: unauth
+    setup:
+      - blocks: [11]
     tape: |
       Type `apic run list-todos -C todos-api || echo "exit $?"` Enter Sleep 5s
     say:

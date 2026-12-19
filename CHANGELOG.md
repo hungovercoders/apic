@@ -13,6 +13,7 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ### Security
 
+- `apic mcp --http` refuses a request a web page on another site sends, by its `Origin` and `Sec-Fetch-Site`, with `403`. On the loopback interface the server needs no token, so a page open in a browser on the same machine could otherwise try to have it run the project's requests. A client that is not a browser, and a page served from the machine itself, are not affected.
 - `apic init` no longer writes through a symlink. A link left at one of the starter files' names, pointing at a file elsewhere, is skipped as an existing file, and `--force` replaces the link itself instead of overwriting what it points at.
 - A release's signature is now one file, the Sigstore bundle `checksums.txt.sigstore.json`, in place of `checksums.txt.sig` and `checksums.txt.pem`: verify it with `cosign verify-blob --bundle`. Releases up to v0.3.0 keep their two files. [Verifying a release](https://apic.sh/verifying/) has both commands.
 - apic is built with Go 1.26.12, which fixes four advisories in the standard library that apic's requests reach: three in `net/http` (GO-2026-7049, GO-2026-7051, GO-2026-7052) and one in `mime/multipart` (GO-2026-7039).

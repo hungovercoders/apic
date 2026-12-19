@@ -242,7 +242,11 @@ loopback interface it needs nothing else; bound anywhere else it refuses
 to start without a bearer token (`--token`, or `APIC_MCP_TOKEN`), which
 every client must send as `Authorization: Bearer <token>`. The server runs
 the project's requests with the project's credentials, so that rule is
-not optional. Point the client at `http://<host>:<port>/`:
+not optional. For the same reason it answers `403` to a request a
+web page on another site sends (by its `Origin` and `Sec-Fetch-Site`
+headers) and to one that asks for the loopback server under another
+host name, so a page open in a browser on the same machine cannot use
+it. Point the client at `http://<host>:<port>/`:
 
 ```json
 {"mcpServers": {"api": {"type": "http", "url": "http://127.0.0.1:8765/", "headers": {"Authorization": "Bearer <token>"}}}}

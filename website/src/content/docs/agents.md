@@ -283,7 +283,8 @@ documentation without parsing HTML:
 - Every page is also served as Markdown at its own address with `.md` on
   the end: this page is [agents.md](https://apic.sh/agents.md), and the
   landing page is `index.md`. The links in `llms.txt` are these, and every
-  HTML page names its own in a `<link rel="alternate" type="text/markdown">`.
+  HTML page names its own in a `<link rel="alternate" type="text/markdown">`
+  and in a `Link` response header, so a `HEAD` request is enough to find it.
 
 Inside a project, `apic skill` prints the same briefing the Agent Skill
 installs, and `apic <command> --help` is always current for the binary on

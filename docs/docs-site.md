@@ -46,7 +46,9 @@ the prose checks. The site's content is not reference for working on apic;
   `public/_headers` is the template for the response headers Cloudflare
   sends (a Content-Security-Policy, frame and sniffing protection);
   `plugins/security-headers.mjs` writes the built copy with a hash of every
-  inline script, so the policy allows Starlight's own scripts and nothing else. `robots.txt`,
+  inline script, so the policy allows Starlight's own scripts and nothing else. It also
+  adds a rule a page with a `Link` header naming the page's Markdown;
+  Cloudflare reads 100 rules at most, and the build fails past that. `robots.txt`,
   `llms.txt`, `llms-full.txt` (every page as one Markdown document) and each page's own Markdown (`/cli.md` beside `/cli/`) are
   generated under `src/pages/` from the site URL and the docs collection,
   so none can drift from the pages; every page's `description:` is its

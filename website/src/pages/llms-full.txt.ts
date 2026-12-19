@@ -3,12 +3,12 @@
 // rather than one page at a time. It is generated from the docs collection
 // at build time, like llms.txt and in the same order (src/llms.ts), so a new
 // page is included without anyone remembering to add it. Each page starts
-// with its title, its canonical URL and its description; the body is the
+// with its title, its canonical URL, the URL of its Markdown and its description; the body is the
 // page's source as plain Markdown, MDX components converted and the
 // relative links pages write to each other rewritten to the URLs the site
 // serves.
 import type { APIRoute } from 'astro';
-import { SUMMARY, docSections, pageMarkdown, pageURL } from '../llms';
+import { SUMMARY, docSections, markdownURL, pageMarkdown, pageURL } from '../llms';
 
 export const GET: APIRoute = async ({ site }) => {
 	const base = site ?? new URL('https://apic.sh');
@@ -22,7 +22,7 @@ export const GET: APIRoute = async ({ site }) => {
 	];
 	for (const { pages } of await docSections()) {
 		for (const page of pages) {
-			lines.push('---', '', `# ${page.data.title}`, '', `URL: ${pageURL(page.id, base)}`);
+			lines.push('---', '', `# ${page.data.title}`, '', `URL: ${pageURL(page.id, base)}`, `Markdown: ${markdownURL(page.id, base)}`);
 			if (page.data.description) lines.push('', page.data.description);
 			lines.push('', pageMarkdown(page, base), '');
 		}

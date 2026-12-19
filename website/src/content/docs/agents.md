@@ -280,6 +280,10 @@ documentation without parsing HTML:
 - [llms-full.txt](https://apic.sh/llms-full.txt) is every page in one
   Markdown document, for an agent that would rather load the whole manual
   once.
+- Every page is also served as Markdown at its own address with `.md` on
+  the end: this page is [agents.md](https://apic.sh/agents.md), and the
+  landing page is `index.md`. The links in `llms.txt` are these, and every
+  HTML page names its own in a `<link rel="alternate" type="text/markdown">`.
 
 Inside a project, `apic skill` prints the same briefing the Agent Skill
 installs, and `apic <command> --help` is always current for the binary on

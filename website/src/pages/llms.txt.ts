@@ -5,7 +5,7 @@
 // summary, link sections) and its sitemap check compares the links against
 // the pages it can reach.
 import type { APIRoute } from 'astro';
-import { SUMMARY, docSections, pageURL } from '../llms';
+import { SUMMARY, docSections, markdownURL } from '../llms';
 
 export const GET: APIRoute = async ({ site }) => {
 	const base = site ?? new URL('https://apic.sh');
@@ -14,7 +14,7 @@ export const GET: APIRoute = async ({ site }) => {
 		'',
 		`> ${SUMMARY}`,
 		'',
-		'Every page of apic.sh, the documentation for the apic CLI, grouped and ordered as the sidebar has them. Pages link to each other; the CLI reference and the `.http` format guide are the two most agents need, and the agents page is the contract for driving apic from one.',
+		'Every page of apic.sh, the documentation for the apic CLI, grouped and ordered as the sidebar has them. Each link is the page as Markdown (the same address without `.md`, and with a closing slash, is the page itself), and pages link to each other; the CLI reference and the `.http` format guide are the two most agents need, and the agents page is the contract for driving apic from one.',
 		'',
 		`The whole site as one Markdown document: ${new URL('/llms-full.txt', base).href}`,
 		'',
@@ -23,7 +23,7 @@ export const GET: APIRoute = async ({ site }) => {
 		lines.push(`## ${heading}`, '');
 		for (const page of pages) {
 			const description = page.data.description ? `: ${page.data.description}` : '';
-			lines.push(`- [${page.data.title}](${pageURL(page.id, base)})${description}`);
+			lines.push(`- [${page.data.title}](${markdownURL(page.id, base)})${description}`);
 		}
 		lines.push('');
 	}

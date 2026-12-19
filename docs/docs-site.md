@@ -47,7 +47,7 @@ the prose checks. The site's content is not reference for working on apic;
   sends (a Content-Security-Policy, frame and sniffing protection);
   `plugins/security-headers.mjs` writes the built copy with a hash of every
   inline script, so the policy allows Starlight's own scripts and nothing else. `robots.txt`,
-  `llms.txt` and `llms-full.txt` (every page as one Markdown document) are
+  `llms.txt`, `llms-full.txt` (every page as one Markdown document) and each page's own Markdown (`/cli.md` beside `/cli/`) are
   generated under `src/pages/` from the site URL and the docs collection,
   so none can drift from the pages; every page's `description:` is its
   summary in `llms.txt` and its meta description, so a new page needs one. slopstopper's

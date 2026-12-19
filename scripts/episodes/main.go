@@ -41,6 +41,8 @@ func main() {
 	version := flag.String("version", "dev", "version to stamp into the apic binary the episodes show")
 	voice := flag.String("voice", "", "directory of recorded lines, one clip per cue under each episode's name (NN/001.wav and up); an episode with one is timed to it and written voiced as well")
 	muxFile := flag.String("mux", "", "a narration recorded in one take to the script's timestamps: write the voiced cuts of the one episode named by -only, already built under -out, and build nothing")
+	speak := flag.String("speak", "", "directory to write a spoken voice into, one clip per line under each episode's name, made by the -tts command: build nothing; then build with -voice on the same directory")
+	tts := flag.String("tts", "", "with -speak, the shell command that reads one line on its input and writes its clip to the path in OUT")
 	stamp := flag.Bool("stamp", false, "record the picked episodes as built from what they are now, building nothing: for a change that alters no frame and no line, or a video built elsewhere")
 	flag.Parse()
 	all, err := LoadAll(".")
@@ -59,6 +61,12 @@ func main() {
 			fail(fmt.Errorf("ffmpeg is not on PATH; muxing needs it"))
 		}
 		if err := Mux(eps[0], *out, *muxFile); err != nil {
+			fail(err)
+		}
+		return
+	}
+	if *speak != "" {
+		if err := Speak(".", eps, *speak, *tts, os.Stdout); err != nil {
 			fail(err)
 		}
 		return

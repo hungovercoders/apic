@@ -72,6 +72,43 @@ func TestHTTPTransportBehindToken(t *testing.T) {
 	}
 }
 
+// A page on another site is refused before the server reads a word of
+// what it sent; a client that is not a browser, and a page served from
+// this machine, are not.
+func TestHTTPTransportRefusesOtherSites(t *testing.T) {
+	dir := t.TempDir()
+	must(t, os.WriteFile(filepath.Join(dir, "api.http"), []byte("### ping\nGET http://api.example.test/ping\n"), 0o644))
+	h, err := Handler(Config{Dir: dir, Version: "test"}, "")
+	must(t, err)
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+	initialize := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"0"}}}`
+	for name, c := range map[string]struct {
+		header []string
+		want   int
+	}{
+		"not a browser":      {nil, http.StatusOK},
+		"a page on this box": {[]string{"Origin", "http://localhost:6274", "Sec-Fetch-Site", "same-site"}, http.StatusOK},
+		"another site":       {[]string{"Origin", "https://example.com"}, http.StatusForbidden},
+		"cross-site":         {[]string{"Sec-Fetch-Site", "cross-site"}, http.StatusForbidden},
+		"a sandboxed page":   {[]string{"Origin", "null"}, http.StatusForbidden},
+	} {
+		req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, srv.URL, strings.NewReader(initialize))
+		must(t, err)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "application/json, text/event-stream")
+		for i := 0; i+1 < len(c.header); i += 2 {
+			req.Header.Set(c.header[i], c.header[i+1])
+		}
+		resp, err := http.DefaultClient.Do(req)
+		must(t, err)
+		_ = resp.Body.Close()
+		if resp.StatusCode != c.want {
+			t.Errorf("%s: %d, want %d", name, resp.StatusCode, c.want)
+		}
+	}
+}
+
 func TestCheckBind(t *testing.T) {
 	ok := []string{"127.0.0.1:8765", "localhost:8765", "[::1]:8765", "127.0.0.2:0"}
 	for _, addr := range ok {

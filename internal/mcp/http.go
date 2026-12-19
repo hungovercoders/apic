@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -50,7 +51,45 @@ func Handler(cfg Config, token string) (http.Handler, error) {
 	if token != "" {
 		h = requireToken(token, h)
 	}
-	return h, nil
+	return refuseOtherSites(h), nil
+}
+
+// refuseOtherSites answers 403 to what only a web page on another site
+// would send. Without a token the server trusts whatever reaches the
+// loopback interface, and the browser on this machine can: a page
+// anywhere could ask it to run the project's requests, with the
+// project's credentials. The browser says where such a request comes
+// from, in Sec-Fetch-Site and Origin; a client that is not a browser
+// sends neither and is not affected, and a page served from this
+// machine (an MCP inspector, say) is let through. The SDK's handler
+// already refuses a request whose Host is not this machine, which is how
+// a page with a rebound name would arrive.
+func refuseOtherSites(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Sec-Fetch-Site") == "cross-site" || !localOrigin(r.Header.Get("Origin")) {
+			http.Error(w, "forbidden: a web page on another site may not call apic mcp", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// localOrigin reports whether an Origin header is absent or names this
+// machine or a private name: an IP address, localhost, or a name under
+// .localhost or .internal, which no public DNS serves.
+func localOrigin(origin string) bool {
+	if origin == "" {
+		return true
+	}
+	u, err := url.Parse(origin)
+	if err != nil || u.Host == "" {
+		return false // "null", from a sandboxed page, or nothing readable
+	}
+	name := strings.ToLower(u.Hostname())
+	if net.ParseIP(name) != nil {
+		return true
+	}
+	return name == "localhost" || strings.HasSuffix(name, ".localhost") || strings.HasSuffix(name, ".internal")
 }
 
 // requireToken answers 401 to every request without the bearer token.

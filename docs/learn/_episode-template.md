@@ -13,8 +13,10 @@ characters so it survives the mobile crop.
 ## Thumbnail
 
 The apic logo, the episode number, three to five words of the lesson
-title, and one screenshot from the episode. The docs theme's purple on the
-dark window background, so a row of thumbnails looks like one series.
+title, and one screenshot from the episode. The site's amber on its dark
+background and its typeface (which the cards take from the site's
+packages, so run `task docs:install` first; without them they fall back
+to DejaVu Sans Mono), so a row of thumbnails looks like one series.
 
 ## Description
 

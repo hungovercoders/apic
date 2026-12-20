@@ -8,6 +8,29 @@ root; edit that file and run task docs:changelog. -->
 
 What changed for people using apic, release by release. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions [Semantic Versioning](https://semver.org/): while apic is 0.x, a minor bump adds a command, a directive, a flag or an MCP tool, and a patch bump fixes something without changing what the binary accepts. Every release's notes on GitHub are its section here, so a change a user would notice gets a line under Unreleased in the pull request that makes it.
 
+## [0.4.0] - 2026-12-20
+
+One change needs action when upgrading, under Security below: a script that verifies a release with `cosign` needs the new command, because the signature is now one Sigstore bundle. Nothing else changes what an existing project does: the lint rules are off until `apic.yaml` switches them on, and the new colour is only colour.
+
+### Added
+
+- The cookbook has a recipe for checking the events an API publishes, with [evic](https://hungovercoders.github.io/evic/): `evic init --apic` writes an `events.http` of step phrases, and a feature says which events a call caused and which it did not. apic itself is unchanged and knows nothing of evic.
+- `apic validate` has lint rules, off until `apic.yaml` switches them on under `lint:`. `lint.rules` sets each to `warning`, `error` or `off`: `unnamed-request`, `no-assert` (a request that passes whatever comes back), `literal-secret` (a credential written into a header, an `# @auth` or a file variable), `literal-host` (a request line that spells out its host) and `unused-capture`. `lint.names` holds request names, and variable and capture names, to `kebab-case`, `snake_case`, `camelCase`, `PascalCase`, `SCREAMING_SNAKE_CASE` or a regular expression. Each reports under its own code at the text it is about, so `--json`, `--format github`, `--format sarif`, the editor and `validate_project` all carry it. A mistake in the section is the new `bad-lint`.
+- `apic validate --strict` exits 2 when there are warnings, not only errors, and `ok` in `--json` is then `false`.
+- Redaction can be asked for once instead of on every command: `redact: ci` in `apic.yaml` masks output as `--redact` does wherever the `CI` variable is set, `redact: always` everywhere, and `APIC_REDACT=1` for every command of a job. `--redact` and `--redact=false` beat both. `apic validate` reports a `redact` that is none of `always`, `ci` or `never` (`bad-redact`), and output stays redacted until it is fixed.
+
+### Changed
+
+- apic's colour is amber, where it was a purple-to-pink gradient. In the terminal that is the accent: the cursor and the file names in `apic ui`, the file names of `apic list`, the active environment of `apic env`, the carets `apic validate` puts under a mistake and the version. Warnings move from orange to yellow, so the two stay apart. Nothing changes in `--json` or with colour off. The site, the logo and the screenshots follow.
+
+### Security
+
+- `apic mcp --http` refuses a request a web page on another site sends, by its `Origin` and `Sec-Fetch-Site`, with `403`. On the loopback interface the server needs no token, so a page open in a browser on the same machine could otherwise try to have it run the project's requests. A client that is not a browser, and a page served from the machine itself, are not affected.
+- `apic init` no longer writes through a symlink. A link left at one of the starter files' names, pointing at a file elsewhere, is skipped as an existing file, and `--force` replaces the link itself instead of overwriting what it points at.
+- A release's signature is now one file, the Sigstore bundle `checksums.txt.sigstore.json`, in place of `checksums.txt.sig` and `checksums.txt.pem`: verify it with `cosign verify-blob --bundle`. Releases up to v0.3.0 keep their two files. [Verifying a release](https://apic.sh/verifying/) has both commands.
+- apic is built with Go 1.26.12, which fixes four advisories in the standard library that apic's requests reach: three in `net/http` (GO-2026-7049, GO-2026-7051, GO-2026-7052) and one in `mime/multipart` (GO-2026-7039).
+- `apic init` no longer switches the response history on: the `history: 10` line in the `apic.yaml` it writes is commented out, because a stored response body can hold a token or personal data. Uncomment it for `apic history` and `apic select`; both say so when they find it off. Existing projects and `apic demo` are unchanged.
+
 ## [0.3.0] - 2026-12-05
 
 Three changes need action when upgrading, all under Security below: a project that uses `# @auth exec` needs `apic trust` run once (or `APIC_ALLOW_EXEC=1` in CI); `apic mcp` sends only to hosts the project's files name unless started with `--allow-host` or `--allow-any-host`; and `raw` over MCP needs `--allow-raw`.
@@ -97,6 +120,7 @@ The first release: `.http` files run from the terminal, CI or an AI agent, with 
 - `apic ui`, a terminal UI with its own terminal layer, and `apic demo`, an offline API and project to try everything on.
 - `apic skill` and `apic init` carry the Agent Skill that briefs an AI agent on all of the above.
 
+[0.4.0]: https://github.com/hungovercoders/apic/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/hungovercoders/apic/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/hungovercoders/apic/compare/v0.1.4...v0.2.0
 [0.1.4]: https://github.com/hungovercoders/apic/compare/v0.1.3...v0.1.4

@@ -418,3 +418,20 @@ func TestFontFace(t *testing.T) {
 		}
 	}
 }
+
+// Every typed command waits at the prompt before it runs, however the
+// tape quotes it, and a key press that is not a typed command does not.
+func TestPaced(t *testing.T) {
+	for in, want := range map[string]string{
+		`Type "evic version" Enter Sleep 3s`: `Type "evic version" ` + commandBeat + ` Enter Sleep 3s`,
+		"Type `a \"b\" 'c'` Enter":           "Type `a \"b\" 'c'` " + commandBeat + " Enter",
+		`Type@10ms 'x' Enter`:                `Type@10ms 'x' ` + commandBeat + ` Enter`,
+		"Type \"q\"\nEnter":                  "Type \"q\"\nEnter",
+		`Ctrl+C`:                             `Ctrl+C`,
+		`Down Enter`:                         `Down Enter`,
+	} {
+		if got := paced(in); got != want {
+			t.Errorf("paced(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

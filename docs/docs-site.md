@@ -48,7 +48,10 @@ the prose checks. The site's content is not reference for working on apic;
   `plugins/security-headers.mjs` writes the built copy with a hash of every
   inline script, so the policy allows Starlight's own scripts and nothing else. It also
   adds a rule a page with a `Link` header naming the page's Markdown;
-  Cloudflare reads 100 rules at most, and the build fails past that. `robots.txt`,
+  Cloudflare reads 100 rules at most, and the build fails past that.
+  `public/_redirects` sends the old address of a page that moved to its
+  new one: a lesson's address is public, so renumbering one needs a line
+  there for the page and one for its Markdown. `robots.txt`,
   `llms.txt`, `llms-full.txt` (every page as one Markdown document) and each page's own Markdown (`/cli.md` beside `/cli/`) are
   generated under `src/pages/` from the site URL and the docs collection,
   so none can drift from the pages; every page's `description:` is its

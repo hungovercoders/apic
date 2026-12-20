@@ -1,11 +1,11 @@
-# Lesson 10: apic for AI agents. The terminal parts of the episode (steps 1
+# Lesson 11: apic for AI agents. The terminal parts of the episode (steps 1
 # to 3 and 5 to 7); the agent session is prerecorded in Claude Code.
 # Record it with `task tapes` (scripts/tapes), which serves the demo API on
 # port 8089, writes apic-demo and the files this lesson's runnable blocks
 # create into a scratch directory, and runs vhs on every tape there;
 # `task tapes:check` validates the syntax. Just this one:
 #   go run ./scripts/tapes -only 10
-Output docs/learn/tapes/10.gif
+Output docs/learn/tapes/11.gif
 Set Shell "bash"
 Set FontSize 16
 Set Width 1200

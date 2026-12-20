@@ -137,9 +137,9 @@ Lessons 1 to 8 work against `apic demo`, a fake API that ships inside apic,
 so nothing needs an account or a network. You install apic, send a request,
 add environments, capture a token, write assertions and validate a project,
 tour the UI, authenticate five ways, write behaviour tests in Gherkin and
-run all of it in CI without leaking a secret. Lessons 9 to 13 go outward:
-importing an OpenAPI spec, driving apic from an agent, real APIs, editors,
-and how apic works inside.
+run all of it in CI without leaking a secret. Lessons 9 to 14 go outward:
+importing an OpenAPI spec, mocking an API from one, driving apic from an
+agent, real APIs, editors, and how apic works inside.
 
 ## Checkpoint
 

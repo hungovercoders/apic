@@ -1,8 +1,8 @@
 ---
 title: "From zero to apic"
-description: "From zero to apic, a course in fourteen short lessons that takes you from nothing installed to running, testing and automating an API from .http files."
+description: "From zero to apic, a course in fifteen short lessons that takes you from nothing installed to running, testing and automating an API from .http files."
 ---
-A course in fourteen short lessons; a YouTube episode for each is on its way.
+A course in fifteen short lessons; a YouTube episode for each is on its way.
 You start with nothing installed and finish able to describe an API in
 `.http` files, run it from the terminal, CI and an AI agent, and test it
 with Gherkin. Every lesson runs against `apic demo`, the fake API that
@@ -43,11 +43,12 @@ differently; the commands and the results are the same.
 | 6 | [Authentication](06-authentication.md) | bearer, basic, API keys, OAuth2, AWS SigV4, `exec` | coming soon |
 | 7 | [Behaviour tests with Gherkin](07-gherkin.md) | `# @step`, features, reports | coming soon |
 | 8 | [CI without leaking secrets](08-ci.md) | GitHub Actions, `--redact`, JUnit | coming soon |
-| 9 | [From OpenAPI to a project, and back to curl](09-import-export.md) | `import`, `mock`, `curl`, Postman import | coming soon |
-| 10 | [Agents and MCP](10-agents.md) | The shell contract, `claude mcp add` | coming soon |
-| 11 | [Real APIs and the Taskfile front door](11-real-apis.md) | The httpbin, GitHub and Spotify examples | coming soon |
-| 12 | [Editors](12-editors.md) | The VS Code extension, JetBrains, Neovim | coming soon |
-| 13 | [How apic works inside, and contributing](13-inside-apic.md) | Architecture, a first pull request | coming soon |
+| 9 | [From OpenAPI to a project, and back to curl](09-import-export.md) | `import`, Postman import, `curl`, `snippet` | coming soon |
+| 10 | [Mock an API from its OpenAPI document](10-mock.md) | `apic mock`, the `Prefer` header, what a mock proves | coming soon |
+| 11 | [Agents and MCP](11-agents.md) | The shell contract, `claude mcp add` | coming soon |
+| 12 | [Real APIs and the Taskfile front door](12-real-apis.md) | The httpbin, GitHub and Spotify examples | coming soon |
+| 13 | [Editors](13-editors.md) | The VS Code extension, JetBrains, Neovim | coming soon |
+| 14 | [How apic works inside, and contributing](14-inside-apic.md) | Architecture, a first pull request | coming soon |
 
 Every lesson is written; the episode column links to the video once it
 is recorded.

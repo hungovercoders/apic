@@ -445,7 +445,7 @@ func (b *build) recordClip(i int, s Shot, seg string, want float64) error {
 
 // goCaches keeps the recording machine's Go module and build caches in
 // force under the recording's own HOME, so a clip that builds or tests
-// apic in a clone (lesson 13) neither downloads modules, which the
+// apic in a clone (lesson 14) neither downloads modules, which the
 // recording's environment has no proxy for, nor compiles from cold.
 func goCaches() []string {
 	out, err := exec.Command("go", "env", "GOMODCACHE", "GOCACHE").Output()

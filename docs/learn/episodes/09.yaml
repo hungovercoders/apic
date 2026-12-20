@@ -56,22 +56,8 @@ shots:
     say:
       - "The permanent fix is the one-line apic.yaml from lesson two. Now the health check runs."
 
-  - chapter: The document as the server
-    clip: mock
-    setup:
-      - blocks: [7, 9]
-    tape: |
-      Type "apic run list-todos -C todos-api --var baseUrl=http://localhost:8090" Enter Sleep 4s
-      Type "cat todos-api/contract.http" Enter Sleep 3s
-      Type "apic run missing-todo -C todos-api --var baseUrl=http://localhost:8090" Enter Sleep 4s
-    say:
-      - "This lesson has been lucky so far: the demo API is running. On a real project the document often arrives before the backend. apic mock serves the document itself, every operation answering with the response it declares, and a var on the command line points one run at it. That is the Todo schema read back."
-      - "The document also promised a 404, and the mock serves any documented response on request: a Prefer header line asks for it. This proves the requests and the document agree. It proves nothing about the API, because there is none yet. Stop the mock, and back to the demo."
-
   - chapter: The tidy-up
     clip: unauth
-    setup:
-      - blocks: [11]
     tape: |
       Type `apic run list-todos -C todos-api || echo "exit $?"` Enter Sleep 5s
     say:
@@ -80,7 +66,7 @@ shots:
   - chapter: The tidy-up
     clip: tidy
     setup:
-      - blocks: [13, 14]
+      - blocks: [8, 9]
     tape: |
       Type "cat todos-api/auth.http" Enter Sleep 3s
       Type "head -8 todos-api/todos.http" Enter Sleep 4s
@@ -92,7 +78,7 @@ shots:
   - chapter: A Postman collection
     clip: postman
     setup:
-      - blocks: [16]
+      - blocks: [11]
         replace: ["apic import todos.postman_collection.json -o postman-api --postman-env local.postman_environment.json\n", ""]
     tape: |
       Type "apic import todos.postman_collection.json -o postman-api --postman-env local.postman_environment.json" Enter Sleep 5s
@@ -167,10 +153,10 @@ shots:
   - chapter: Checkpoint and exercise
     card:
       series: Next · lesson 10
-      title: "Agents and MCP"
+      title: "Mock an API from\nits OpenAPI document"
       text: |-
         Every command in this episode: `apic.sh/learn/09-import-export/`
         The whole course: `apic.sh/learn/`
     say:
-      - "Next, lesson ten: agents and MCP. The contract an AI agent reads, the MCP server, and what the agent can never see."
+      - "Next, lesson ten: mocking an API from its OpenAPI document. The document served as the API, so requests run before the backend exists."
       - Every command from this episode is on the lesson page. See you there.

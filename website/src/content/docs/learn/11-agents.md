@@ -1,6 +1,6 @@
 ---
-title: "Lesson 10: Agents and MCP"
-description: "Lesson 10: let an AI agent discover, describe and run your requests through the shell contract, --json and the MCP server, without handing it a secret."
+title: "Lesson 11: Agents and MCP"
+description: "Lesson 11: let an AI agent discover, describe and run your requests through the shell contract, --json and the MCP server, without handing it a secret."
 ---
 **Goal.** Let an AI agent discover, describe and run your requests, from
 the shell through the JSON contract and over MCP as tools, without ever
@@ -413,7 +413,7 @@ was never built for it. Here is one that was."
 
 **Shot list.** A terminal for steps 1 to 3 and 5 to 8; the agent
 session prerecorded in Claude Code, at 2x, with the tool calls
-expanded. `docs/learn/tapes/10.tape` records the terminal parts.
+expanded. `docs/learn/tapes/11.tape` records the terminal parts.
 
 **Chapters.** `0:00 The stuck agent` · `0:40 The briefing` · `1:40
 Not ready, and what to do` · `3:30 # @ref` · `4:20 A real session`

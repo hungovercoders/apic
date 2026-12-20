@@ -4,6 +4,10 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ## [Unreleased]
 
+### Changed
+
+- The course has a lesson on `apic mock`, lesson 10: serving an OpenAPI document as the API, asking it for any documented response with a `Prefer` header, and what a green run against it proves. It was a step of lesson 9. Lessons 10 to 13 are now 11 to 14, and their old addresses redirect.
+
 ## [0.4.0] - 2026-12-20
 
 One change needs action when upgrading, under Security below: a script that verifies a release with `cosign` needs the new command, because the signature is now one Sigstore bundle. Nothing else changes what an existing project does: the lint rules are off until `apic.yaml` switches them on, and the new colour is only colour.

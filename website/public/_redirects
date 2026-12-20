@@ -1,0 +1,14 @@
+# Lessons that moved when lesson 10 (mocking) was added: each old address
+# goes to the lesson it was, as a page and as Markdown.
+/learn/10-agents /learn/11-agents/ 301
+/learn/10-agents/ /learn/11-agents/ 301
+/learn/10-agents.md /learn/11-agents.md 301
+/learn/11-real-apis /learn/12-real-apis/ 301
+/learn/11-real-apis/ /learn/12-real-apis/ 301
+/learn/11-real-apis.md /learn/12-real-apis.md 301
+/learn/12-editors /learn/13-editors/ 301
+/learn/12-editors/ /learn/13-editors/ 301
+/learn/12-editors.md /learn/13-editors.md 301
+/learn/13-inside-apic /learn/14-inside-apic/ 301
+/learn/13-inside-apic/ /learn/14-inside-apic/ 301
+/learn/13-inside-apic.md /learn/14-inside-apic.md 301

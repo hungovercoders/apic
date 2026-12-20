@@ -26,6 +26,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/hungovercoders/apic/internal/demoapi"
@@ -192,8 +193,22 @@ func writeTape(path string, s Shot) error {
 		w, h = wideW, wideH
 	}
 	mp4 := strings.TrimSuffix(filepath.Base(path), ".tape") + ".mp4"
-	body := fmt.Sprintf(tapeHead, mp4, w, h) + strings.TrimSpace(s.Tape) + "\n"
+	body := fmt.Sprintf(tapeHead, mp4, w, h) + paced(strings.TrimSpace(s.Tape)) + "\n"
 	return os.WriteFile(path, []byte(body), 0o600)
+}
+
+// typedThenRun is a command typed and run in one breath: Type "…" Enter.
+var typedThenRun = regexp.MustCompile("(Type(?:@\\S+)? (?:\"[^\"]*\"|`[^`]*`|'[^']*'))[ \t]+Enter")
+
+// commandBeat is how long a typed command sits at the prompt before it
+// runs.
+const commandBeat = "Sleep 1800ms"
+
+// paced gives every command a beat between its last key and Enter, so a
+// viewer reads what is about to run before its output arrives: which
+// command gave which result is the thing a clip is for.
+func paced(tape string) string {
+	return typedThenRun.ReplaceAllString(tape, "$1 "+commandBeat+" Enter")
 }
 
 const vhsHint = "vhs is not on PATH; checking needs vhs, building vhs, ttyd and ffmpeg (https://github.com/charmbracelet/vhs#installation) and a chromium"

@@ -4,6 +4,10 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-20
+
+One change needs action when upgrading, under Security below: a script that verifies a release with `cosign` needs the new command, because the signature is now one Sigstore bundle. Nothing else changes what an existing project does: the lint rules are off until `apic.yaml` switches them on, and the new colour is only colour.
+
 ### Added
 
 - The cookbook has a recipe for checking the events an API publishes, with [evic](https://hungovercoders.github.io/evic/): `evic init --apic` writes an `events.http` of step phrases, and a feature says which events a call caused and which it did not. apic itself is unchanged and knows nothing of evic.
@@ -112,7 +116,8 @@ The first release: `.http` files run from the terminal, CI or an AI agent, with 
 - `apic ui`, a terminal UI with its own terminal layer, and `apic demo`, an offline API and project to try everything on.
 - `apic skill` and `apic init` carry the Agent Skill that briefs an AI agent on all of the above.
 
-[Unreleased]: https://github.com/hungovercoders/apic/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/hungovercoders/apic/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/hungovercoders/apic/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/hungovercoders/apic/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/hungovercoders/apic/compare/v0.1.4...v0.2.0
 [0.1.4]: https://github.com/hungovercoders/apic/compare/v0.1.3...v0.1.4

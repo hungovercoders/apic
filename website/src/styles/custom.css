@@ -1,36 +1,145 @@
-/* apic's purple-to-pink identity on Starlight's palette. */
+/* apic's identity on Starlight's palette: one flat amber on a warm black
+   (cream in light mode), IBM Plex Mono for headings and code, served from
+   this site (the Content-Security-Policy allows fonts from nowhere else). */
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/600.css';
+
 :root {
-	--sl-color-accent-low: #2b1f5c;
-	--sl-color-accent: #7c5cff;
-	--sl-color-accent-high: #c9bbff;
-	--apic-gradient: linear-gradient(100deg, #7c5cff, #ff5ca8);
+	--apic-amber: #f5a524;
+	--apic-ink: #17130a;
+	--sl-color-accent-low: #3b2a05;
+	--sl-color-accent: #f5a524;
+	--sl-color-accent-high: #ffd58a;
+	--sl-color-black: #111110;
+	--sl-color-gray-6: #1b1a17;
+	--sl-color-gray-5: #2c2a25;
+	--sl-font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
 }
 
+/* Amber on cream is unreadable, so links and the current page take a
+   brown of the same hue; the amber itself stays on the logo, the cursor,
+   the terminal's shadow and the first button. */
 :root[data-theme='light'] {
-	--sl-color-accent-low: #e6dfff;
-	--sl-color-accent: #5c3dff;
-	--sl-color-accent-high: #2b1f5c;
+	--sl-color-accent-low: #ffe9b8;
+	--sl-color-accent: #8a5300;
+	--sl-color-accent-high: #3b2a05;
+	--sl-color-black: #fffdf8;
+	--sl-color-gray-7: #f7f3ea;
+	--sl-color-gray-6: #f1ecdf;
+	--sl-color-gray-5: #e2dccd;
 }
 
-/* The landing page tagline. */
+h1,
+h2,
+h3,
+.site-title {
+	font-family: var(--sl-font-mono);
+	letter-spacing: -0.02em;
+}
+
+/* The landing page tagline ends in a terminal's block cursor. */
 .hero h1 {
-	background: var(--apic-gradient);
-	-webkit-background-clip: text;
-	background-clip: text;
-	color: transparent;
+	font-size: clamp(2.2rem, 4.2vw, 3.4rem);
+}
+
+.hero h1::after {
+	content: '';
+	display: inline-block;
+	width: 0.55em;
+	height: 0.95em;
+	margin-inline-start: 0.15em;
+	vertical-align: -0.08em;
+	background: var(--apic-amber);
+}
+
+/* Section headings read as the request separators of a .http file. The
+   second declaration gives the marks an empty text alternative, so a
+   screen reader says the heading alone; browsers without that syntax keep
+   the first. Anchors are untouched: the marks are not in the document. */
+.sl-markdown-content h2::before {
+	content: '### ';
+	content: '### ' / '';
+	color: var(--sl-color-accent);
+	letter-spacing: 0.12em;
+}
+
+/* Square buttons, and the first one amber in both schemes. */
+.hero .actions {
+	gap: 0.75rem;
+}
+
+.hero .actions .sl-link-button {
+	border-radius: 4px;
+	padding: 0.6rem 0.9rem;
+	font-size: var(--sl-text-base);
+	white-space: nowrap;
+}
+
+.hero .actions .sl-link-button.primary {
+	background: var(--apic-amber);
+	border-color: var(--apic-amber);
+	color: var(--apic-ink);
+}
+
+/* The hero's picture is apic itself: a run, written as HTML in index.mdx
+   (hero.image.html), dark in both schemes as a terminal is. */
+.term {
+	width: 100%;
+	min-width: 0;
+	overflow: hidden;
+	font-family: var(--sl-font-mono);
+	font-size: 0.7rem;
+	line-height: 1.55;
+	text-align: start;
+	background: #0c0c0b;
+	color: #d6d2c8;
+	border: 1px solid #3a372f;
+	border-radius: 6px;
+	box-shadow: 8px 8px 0 var(--apic-amber);
+}
+
+.term-bar {
+	padding: 0.35rem 0.8rem;
+	border-bottom: 1px solid #3a372f;
+	color: #9a9486;
+	font-size: 0.72rem;
+}
+
+.term pre {
+	margin: 0;
+	padding: 0.8rem;
+	overflow: hidden;
+	white-space: pre;
+	background: none;
+	border: 0;
+}
+
+.term .p {
+	color: var(--apic-amber);
+}
+
+.term .ok {
+	color: #7fd18b;
+}
+
+.term .dim {
+	color: #9a9486;
 }
 
 /* The landing page leads with what apic does, so the hero is a banner
-   rather than a first screen: less air around it and a smaller logo, which
-   brings the request file below it into view on a laptop. */
+   rather than a first screen: less air around it, which brings the request
+   file below it into view on a laptop. */
 @media (min-width: 50rem) {
 	.hero {
-		padding-block: 3rem 1rem;
+		grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+		gap: 2.5rem;
+		padding-block: 3rem 1.5rem;
 	}
 
-	.hero > img {
-		max-width: 14rem;
-		max-height: 14rem;
+	.hero > .hero-html {
+		width: 100%;
+		/* Room for the shadow, which the page would otherwise clip. */
+		padding-inline-end: 8px;
 	}
 }
 
@@ -75,11 +184,11 @@
 	margin-bottom: 0.75rem;
 }
 
-/* On a phone the 400px logo fills the first screen and pushes the tagline
-   and the buttons below the fold; the header already shows the logo, so the
-   hero leads with the words there instead. */
+/* On a phone the terminal fills the first screen and pushes the tagline
+   and the buttons below the fold, so the hero leads with the words there
+   instead; the same run is the first thing under it. */
 @media (max-width: 50rem) {
-	.hero > img {
+	.hero > .hero-html {
 		display: none;
 	}
 
@@ -91,14 +200,14 @@
 }
 
 /* Between the phone layout and the one with a contents column, the sidebar
-   leaves the hero too little room for the logo and both buttons, so the
-   buttons stacked. The header shows the logo there too. */
+   leaves the hero too little room for the terminal and both buttons, so
+   the hero is the words alone there too. */
 @media (min-width: 50rem) and (max-width: 71.999rem) {
 	.hero {
 		grid-template-columns: 1fr;
 	}
 
-	.hero > img {
+	.hero > .hero-html {
 		display: none;
 	}
 }

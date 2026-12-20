@@ -5,8 +5,20 @@ hero:
   title: apic is epic
   tagline: Run API requests from plain <code>.http</code> files, in the terminal, in CI, or from an AI agent, on any platform, with one static binary.
   image:
-    file: ../../assets/logo.svg
-    alt: ''
+    html: |
+      <div class="term" aria-hidden="true"><div class="term-bar">~/shop-api</div><pre><span class="p">$</span> apic run whoami
+      <span class="dim">POST /auth/login</span>
+      200 OK · 1 ms
+      <span class="ok">✓</span> status == 200
+      <span class="dim">↳ token = mock-token</span>
+
+      <span class="dim">GET /me</span>
+      200 OK · 0 ms
+      <span class="ok">✓</span> status == 200
+      <span class="ok">✓</span> body.$.email endsWith @example.com
+
+      <span class="p">$</span> echo $?
+      0</pre></div>
   actions:
     - text: Get started
       link: /getting-started/

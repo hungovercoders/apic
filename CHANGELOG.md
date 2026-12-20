@@ -11,6 +11,10 @@ What changed for people using apic, release by release. The format follows [Keep
 - `apic validate --strict` exits 2 when there are warnings, not only errors, and `ok` in `--json` is then `false`.
 - Redaction can be asked for once instead of on every command: `redact: ci` in `apic.yaml` masks output as `--redact` does wherever the `CI` variable is set, `redact: always` everywhere, and `APIC_REDACT=1` for every command of a job. `--redact` and `--redact=false` beat both. `apic validate` reports a `redact` that is none of `always`, `ci` or `never` (`bad-redact`), and output stays redacted until it is fixed.
 
+### Changed
+
+- apic's colour is amber, where it was a purple-to-pink gradient. In the terminal that is the accent: the cursor and the file names in `apic ui`, the file names of `apic list`, the active environment of `apic env`, the carets `apic validate` puts under a mistake and the version. Warnings move from orange to yellow, so the two stay apart. Nothing changes in `--json` or with colour off. The site, the logo and the screenshots follow.
+
 ### Security
 
 - `apic mcp --http` refuses a request a web page on another site sends, by its `Origin` and `Sec-Fetch-Site`, with `403`. On the loopback interface the server needs no token, so a page open in a browser on the same machine could otherwise try to have it run the project's requests. A client that is not a browser, and a page served from the machine itself, are not affected.

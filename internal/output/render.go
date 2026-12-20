@@ -395,7 +395,7 @@ func Readiness(t Theme, d *runner.Description) string {
 			missing = append(missing, "{{"+v.Name+"}}")
 		}
 	}
-	return box.BorderForeground(lipgloss.Color("214")).Render(t.Warn.Render("not ready") + " " + t.Dim.Render("missing "+strings.Join(missing, ", ")))
+	return box.BorderForeground(lipgloss.Color("220")).Render(t.Warn.Render("not ready") + " " + t.Dim.Render("missing "+strings.Join(missing, ", ")))
 }
 
 // Variables renders a variable table: name, value (masked when secret) and

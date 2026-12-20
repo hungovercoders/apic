@@ -30,10 +30,10 @@ const (
 
 // Window colours, matching the docs theme.
 const (
-	windowBG     = "#11131a"
-	barBG        = "#1b1e28"
-	titleFG      = "#8b93a7"
-	defaultFG    = "#d6dae4"
+	windowBG     = "#0c0c0b"
+	barBG        = "#1b1a17"
+	titleFG      = "#8d887b"
+	defaultFG    = "#d6d2c8"
 	faintOpacity = "0.55"
 )
 
@@ -378,8 +378,8 @@ func extended(rest []string) (colour string, used int) {
 // base16 is the low end of the palette: the colours a terminal theme picks
 // for itself. These match the window background above.
 var base16 = [16]string{
-	"#2a2e3a", "#ff5f57", "#28c840", "#febc2e", "#5aa9f8", "#d67bff", "#4de0e0", "#d6dae4",
-	"#555b6b", "#ff8a84", "#5ff08a", "#ffd479", "#8ec6ff", "#e6a6ff", "#8ff0f0", "#ffffff",
+	"#2c2a25", "#ff5f57", "#28c840", "#febc2e", "#5aa9f8", "#d67bff", "#4de0e0", "#d6dae4",
+	"#5c574c", "#ff8a84", "#5ff08a", "#ffd479", "#8ec6ff", "#e6a6ff", "#8ff0f0", "#ffffff",
 }
 
 // palette maps an xterm-256 index to a hex colour: sixteen themed colours,

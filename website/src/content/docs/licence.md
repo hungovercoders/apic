@@ -49,3 +49,11 @@ notices are complete whichever archive you downloaded.
 The VS Code extension is MIT too. It bundles a handful of npm packages (the
 language client and what it pulls in, under MIT, ISC and BlueOak-1.0.0), and
 every `.vsix` carries their notices.
+
+## This site
+
+The headings and the code on this site are set in IBM Plex Mono, © IBM
+Corp., under the
+[SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/).
+The font files are served from this site, and apic itself ships none of
+them.

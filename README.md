@@ -7,7 +7,7 @@
 
 <div align="center">
 
-[![CI](https://github.com/hungovercoders/apic/actions/workflows/ci.yml/badge.svg)](https://github.com/hungovercoders/apic/actions/workflows/ci.yml) [![Docs](https://github.com/hungovercoders/apic/actions/workflows/docs.yml/badge.svg)](https://apic.sh/) [![Latest release](https://img.shields.io/github/v/release/hungovercoders/apic?color=7c5cff&label=release)](https://github.com/hungovercoders/apic/releases/latest) ![Go 1.26+](https://img.shields.io/badge/go-1.26%2B-00ADD8) [![MIT licence](https://img.shields.io/badge/licence-MIT-7c5cff)](LICENSE)
+[![CI](https://github.com/hungovercoders/apic/actions/workflows/ci.yml/badge.svg)](https://github.com/hungovercoders/apic/actions/workflows/ci.yml) [![Docs](https://github.com/hungovercoders/apic/actions/workflows/docs.yml/badge.svg)](https://apic.sh/) [![Latest release](https://img.shields.io/github/v/release/hungovercoders/apic?color=f5a524&label=release)](https://github.com/hungovercoders/apic/releases/latest) ![Go 1.26+](https://img.shields.io/badge/go-1.26%2B-00ADD8) [![MIT licence](https://img.shields.io/badge/licence-MIT-f5a524)](LICENSE)
 
 </div>
 

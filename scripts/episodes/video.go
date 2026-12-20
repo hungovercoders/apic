@@ -27,7 +27,7 @@ const (
 	termScale = 1.5
 	termY     = 16
 	zoomMax   = 1.7
-	bg        = "#1e1e2e"
+	bg        = "#111110"
 )
 
 var (
@@ -53,10 +53,11 @@ Set Shell "bash"
 Set FontSize 16
 Set Width %d
 Set Height %d
-Set Theme "Catppuccin Mocha"
+Set Theme {"name": "apic", "background": "#0c0c0b", "foreground": "#d6d2c8", "cursor": "#f5a524", "selection": "#3b2a05", "black": "#2c2a25", "red": "#ff5f57", "green": "#7fd18b", "yellow": "#f5a524", "blue": "#5aa9f8", "magenta": "#d67bff", "cyan": "#4de0e0", "white": "#d6d2c8", "brightBlack": "#5c574c", "brightRed": "#ff8a84", "brightGreen": "#5ff08a", "brightYellow": "#ffd479", "brightBlue": "#8ec6ff", "brightMagenta": "#e6a6ff", "brightCyan": "#8ff0f0", "brightWhite": "#ffffff"}
 Set TypingSpeed 40ms
 Set Framerate 30
 Set Padding 60
+Env PS1 "\[\e[38;2;245;165;36m\]> \[\e[0m\]"
 `
 
 func ffmpeg(args ...string) error {
@@ -198,7 +199,7 @@ func ASS(cues []Cue) string {
 	var b strings.Builder
 	b.WriteString("[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 0\n\n")
 	b.WriteString("[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n")
-	b.WriteString("Style: Cap,Inter,40,&H00F4D6CD,&H00FFFFFF,&H502E1E1E,&H502E1E1E,0,0,0,0,100,100,0,0,3,14,0,2,140,140,34,1\n\n")
+	b.WriteString("Style: Cap,Inter,40,&H00C8D2D6,&H00FFFFFF,&H50101111,&H50101111,0,0,0,0,100,100,0,0,3,14,0,2,140,140,34,1\n\n")
 	b.WriteString("[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
 	for _, c := range cues {
 		fmt.Fprintf(&b, "Dialogue: 0,%s,%s,Cap,,0,0,0,,%s\n", assTime(c.Start), assTime(c.End), c.Text)

@@ -81,6 +81,12 @@ version difference, and the page says which version it was written for.
   the lines the voice says, which set each shot's length. It writes the
   cut with and without captions, the SRT, the title, chapters and this
   description filled in, the narration script and the thumbnail.
+- A clip is there to show which command gave which result, so the
+  builder paces every tape the same way: a command typed and run on one
+  line (`Type "…" Enter`) waits at the prompt for a beat before Enter,
+  and it is drawn in bold white where its output is not. Write the tape
+  plainly and leave both to the builder; put `Enter` on a line of its
+  own for a key press that should not wait.
 - The voice, two ways. Voice first: record one clip per line, reading
   from the narration script, which numbers each line as the SRT does, and
   save them under a directory named by the episode's number with the

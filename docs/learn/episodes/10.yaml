@@ -1,9 +1,9 @@
 # Lesson 10's episode. The lesson brings its own OpenAPI document and
-# needs no demo API: the mock is the server. The document, the mock in
-# the background, the imported project and contract.http come from the
-# lesson's own blocks as setup, off camera where the clip is about what
-# follows them; the clips show the document, the mock starting and the
-# runs against it.
+# needs no demo API: the mock is the server. The document and
+# contract.http come from the lesson's own blocks as setup, off camera
+# where the clip is about what follows them. The mock the serve clip
+# starts ends with that clip's terminal, so the lesson's own block starts
+# it again off camera, once the port is free, for the clips that follow.
 lesson: 10
 summary: "Serve an OpenAPI document as a mock API, run requests against it before the API exists, and ask it for any response the document declares."
 thumbnail:
@@ -40,6 +40,10 @@ shots:
 
   - chapter: Run against it
     clip: import
+    setup:
+      - sh: "while curl -s -o /dev/null http://localhost:8090/books; do sleep 0.2; done"
+      - blocks: [2]
+      - sh: "until curl -s -o /dev/null http://localhost:8090/books; do sleep 0.2; done"
     tape: |
       Type "apic import books-openapi.yaml -o books-api" Enter Sleep 4s
       Type "printf 'env: dev\n' > books-api/apic.yaml" Enter Sleep 1500ms

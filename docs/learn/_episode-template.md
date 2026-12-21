@@ -109,6 +109,17 @@ version difference, and the page says which version it was written for.
   changed are spoken again. With [Piper](https://github.com/rhasspy/piper),
   an offline voice, the command is
   `piper --model <voice>.onnx --output_file "$OUT"`.
+  Piper's Ryan voice rushes a long sentence, so `scripts/tts/ryan.py`
+  speaks a line a clause at a time:
+  `PIPER_VOICE=<directory>/en-us-ryan-medium.onnx task episodes:speak
+  TTS='python3 scripts/tts/ryan.py'`, with `PIPER` set to the piper
+  program when it is not on `PATH`. Neither is in the repository: piper
+  is `piper_linux_x86_64.tar.gz` (or your platform's archive) on the
+  project's `2023.11.14-2` release, and the voice is
+  `voice-en-us-ryan-medium.tar.gz` on its `v0.0.2` release, the `.onnx`
+  file and the `.onnx.json` beside it. The voice's model card gives its
+  dataset's licence as CC BY-NC-SA 4.0, which is non-commercial: read it
+  before publishing a video that earns money, and credit the voice.
   `docs/learn/pronounce.txt` says how to pronounce what a voice would read
   as spelt, a tool's name above all; it changes the speech and never the
   caption.

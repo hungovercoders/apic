@@ -44,6 +44,28 @@ jobs:
         # composite action; install.sh copies it in next to the workflows.
         uses: ./.github/actions/ss-setup
 
+      - name: Build the site (a <meta> CSP source only)
+        # `format: meta`, or `auto` with a source that is a built HTML root
+        # (no extension and not a file), reads each page's <meta> CSP from
+        # the built HTML, so build first, the way the browser checks and the
+        # CSP exceptions check do. The third-party rule reads that source,
+        # and in CI the check refuses to pass without it.
+        # Each `config get` fails the step on a broken CLI.
+        run: |
+          format="$(slopstopper config get headers.format)"
+          source="$(slopstopper config get headers.source)"
+          meta=false
+          if [ "$format" = "meta" ]; then
+            meta=true
+          elif [ "$format" = "auto" ] || [ -z "$format" ]; then
+            if [ -n "$source" ] && [ ! -f "$source" ] && [[ "${source##*/}" != *.* ]]; then meta=true; fi
+          fi
+          if [ "$meta" = true ] &&
+             [ -f package.json ] && node -e "process.exit(require('./package.json').scripts?.build ? 0 : 1)"; then
+            if [ -f package-lock.json ]; then npm ci; fi
+            npm run build
+          fi
+
       - name: Run privacy statement check
         id: check
         continue-on-error: true

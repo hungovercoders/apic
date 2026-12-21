@@ -6,6 +6,7 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ### Changed
 
+- The `api-design` and `api-security` skills are now `apic-design` and `apic-security`, so they no longer share a name with the generic `api-security` skill an agent may also have installed. `apic skill` and `apic skill install --skill` still accept the old names. A project that installed them before keeps the old directories under `.claude/skills` and `.agents/skills`: delete those and run `apic skill install --all` again.
 - The course has a lesson on `apic mock`, lesson 10: serving an OpenAPI document as the API, asking it for any documented response with a `Prefer` header, and what a green run against it proves. It was a step of lesson 9. Lessons 10 to 13 are now 11 to 14, and their old addresses redirect.
 
 ## [0.4.0] - 2026-12-20

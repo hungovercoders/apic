@@ -1,5 +1,5 @@
 ---
-name: api-design
+name: apic-design
 description: Design or review an HTTP API with apic as the proving ground, resources and URLs, methods and status codes, error bodies, pagination, filtering, versioning, idempotency, caching, rate limits, async work and the OpenAPI document that describes them, each decision checked by a request `apic run` or a mock `apic mock` serves. Use whenever the user is building a new API or endpoint, writing or reviewing an OpenAPI document, naming routes, choosing status codes or an error format, planning a breaking change, or asks whether an API is well designed, even when they do not name apic.
 ---
 
@@ -8,6 +8,9 @@ description: Design or review an HTTP API with apic as the proving ground, resou
 Design the contract before the code, then prove the code against the
 contract with apic. The `apic` skill beside this one covers the commands;
 this one covers the decisions, each with the request that checks it.
+For writing or reviewing the OpenAPI document itself in depth, the
+generic `openapi-authoring` skill goes further; this one proves each
+decision with apic.
 [references/http-semantics.md](references/http-semantics.md) has the full
 method, status code and header tables; [references/openapi.md](references/openapi.md)
 a contract skeleton and the review checklist.

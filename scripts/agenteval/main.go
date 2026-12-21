@@ -14,7 +14,7 @@
 // Each project is served from a temporary directory outside the
 // repository, so the agent sees no AGENTS.md, CLAUDE.md or skills/ of
 // apic's own and the baseline is a true one. For the apic skill the
-// baseline has no skill at all; for api-design and api-security it has
+// baseline has no skill at all; for apic-design and apic-security it has
 // the apic skill, so the lift measured is the knowledge skill's own
 // rather than knowing how to run apic. The transcript, the score
 // and the verify output are copied to bin/agent-eval/<eval>-<variant>-

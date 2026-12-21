@@ -33,10 +33,10 @@ repository compiled into the binary:
                 list, describe, run workflow, the --json shape and exit
                 codes, the error codes to branch on, how to write a request
                 and where secrets belong (the default)
-  api-design    how to design the HTTP API those requests call: resources,
+  apic-design    how to design the HTTP API those requests call: resources,
                 methods and status codes, errors, pagination, versioning,
                 idempotency and OpenAPI, each proved with an apic request
-  api-security  how to keep that API safe and show it: the OWASP API
+  apic-security  how to keep that API safe and show it: the OWASP API
                 Security Top 10 as checks, authentication, authorisation,
                 input handling, headers and secrets, each a request or a
                 scenario apic runs
@@ -45,7 +45,7 @@ An agent that can run commands can read one with "apic skill <name>";
 "apic skill install" writes the apic skill into the project so agents that
 load skills find it on their own, and "apic skill install --all" the pack.`,
 		Example: `  apic skill                  # print SKILL.md of the apic skill
-  apic skill api-design       # another skill of the pack
+  apic skill apic-design       # another skill of the pack
   apic skill --json           # every file of the skill, and the pack's names
   apic skill install --all    # the pack, into .claude/skills and .agents/skills of the project`,
 		Args:      cobra.MaximumNArgs(1),
@@ -53,7 +53,7 @@ load skills find it on their own, and "apic skill install --all" the pack.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name := skills.Name
 			if len(args) == 1 {
-				name = args[0]
+				name = skills.Resolve(args[0])
 			}
 			if !skills.Has(name) {
 				msg := fmt.Sprintf("unknown skill %q; the pack has %s", name, strings.Join(skills.Names(), ", "))
@@ -89,7 +89,7 @@ Code) and <dir>/.agents/skills/apic (Codex, Cursor and the other agents
 that share that directory), dir being the project (-C) unless given; it
 must exist (apic init creates a project, and installs the skill as it
 does). The apic skill is about using apic, so it is the default; --all
-adds api-design and api-security, which are opinions about the API itself
+adds apic-design and apic-security, which are opinions about the API itself
 (status codes, error shapes, pagination, the OWASP checks), and --skill
 picks exactly the skills named. --user writes the same directories under
 your home directory instead, where those agents read skills for every
@@ -99,10 +99,10 @@ overwritten, since the skills are apic's text rather than the project's.
 Commit a project install so every clone briefs its agents.`,
 		Example: `  apic skill install
   apic skill install ./api
-  apic skill install --all                    # the apic, api-design and api-security skills
+  apic skill install --all                    # the apic, apic-design and apic-security skills
   apic skill install --user --all             # once, for every project on this machine
   apic skill install --to .claude/skills      # Claude Code only
-  apic skill install --skill api-security     # exactly this skill`,
+  apic skill install --skill apic-security     # exactly this skill`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			dir := a.g.dir
@@ -135,6 +135,7 @@ Commit a project install so every clone briefs its agents.`,
 				// reported both written and unchanged.
 				var picked []string
 				for _, name := range only {
+					name = skills.Resolve(name)
 					if !skills.Has(name) {
 						return runner.Usage(runner.CodeFlag, fmt.Sprintf("--skill %q: unknown skill; the pack has %s", name, strings.Join(skills.Names(), ", ")))
 					}

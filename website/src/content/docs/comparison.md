@@ -221,3 +221,5 @@ hatch:
 | Request validation in the mock | Checking a request against its schema is a contract-testing tool with its own error language; apic's checks are `# @assert` on responses. | A `# @assert` on the real API, or [Prism](https://stoplight.io/open-source/prism), which validates both sides. |
 | Recording and proxying | A mock that records a real API is a capture tool with credentials in the middle of it, which changes what apic has to be careful about. | Point the env file at the real base URL; the mock is only for before the backend exists. |
 | Dynamic responses, latency and faults | Templated bodies, delays and injected errors are scripting by another door, which is already the first row of this table. | A `Prefer:` header to pick a different documented response; `GET /slow` and `GET /status/{code}` on `apic demo` for timing and failure cases. |
+
+<small>Postman, Bruno, Hurl, httpyac, Kulala.nvim, JetBrains, IntelliJ, Visual Studio Code and the other products named on this page are trademarks of their respective owners. apic is an independent project, not affiliated with or endorsed by any of them.</small>

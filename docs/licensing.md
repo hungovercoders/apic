@@ -25,8 +25,9 @@
   `npm run package` runs `editors/vscode/notices.mjs` first, which writes the
   extension's own notices file (generated, gitignored) and fails on a package
   with no licence file. The same permissive-only rule applies there.
-- Keep new dependencies permissive (MIT, BSD, Apache-2.0; the MPL-2.0
-  modules godog pulls in are the existing exception). Anything reciprocal —
+- Keep new dependencies permissive (MIT, BSD, Apache-2.0, ISC,
+  BlueOak-1.0.0; the extension already bundles ISC and BlueOak packages, and
+  the MPL-2.0 modules godog pulls in are the existing exception). Anything reciprocal —
   GPL or LGPL — would change apic's own terms, so it is off the table for a
   statically linked binary.
 - The rule is about what ships: the binary, the archives, the image and the

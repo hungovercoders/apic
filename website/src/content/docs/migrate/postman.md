@@ -198,3 +198,5 @@ against the live service as they are.
 See also: [`apic import`](../cli.md#apic-import) in the CLI reference, the
 [`.http` format](../format.md), and [lesson 9](../learn/09-import-export.md)
 of the course, which imports an OpenAPI document too.
+
+<small>Postman is a trademark of Postman, Inc. apic is an independent project, not affiliated with or endorsed by Postman.</small>

@@ -184,3 +184,5 @@ apic run todos-page -C from-httpyac --env local --no-session --data from-httpyac
 See also: the [`.http` format](../format.md),
 [response references](../format.md#response-references) and
 [apic compared with httpyac](../comparison.md#against-httpyac).
+
+<small>httpyac is a trademark of its owner. apic is an independent project, not affiliated with or endorsed by the httpyac project.</small>

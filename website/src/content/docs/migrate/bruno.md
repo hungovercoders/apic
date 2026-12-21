@@ -178,3 +178,5 @@ own, and the token survives to the next command.
 See also: the [`.http` format](../format.md), the
 [assertion operators](../cheatsheet.md#assertion-operators) and
 [apic compared with Bruno](../comparison.md#against-bruno).
+
+<small>Bruno is a trademark of its owner. apic is an independent project, not affiliated with or endorsed by the Bruno project.</small>

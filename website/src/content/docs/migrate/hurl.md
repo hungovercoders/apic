@@ -140,3 +140,5 @@ apic run open-todos -C from-hurl --env local | tail -1
 See also: the [assertion operators](../cheatsheet.md#assertion-operators),
 [`# @retry`](../format.md#retries) and
 [apic compared with Hurl](../comparison.md#against-hurl).
+
+<small>Hurl is a trademark of its owner. apic is an independent project, not affiliated with or endorsed by the Hurl project.</small>

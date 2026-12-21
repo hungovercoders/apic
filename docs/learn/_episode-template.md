@@ -117,7 +117,7 @@ version difference, and the page says which version it was written for.
   is `piper_linux_x86_64.tar.gz` (or your platform's archive) on the
   project's `2023.11.14-2` release, and the voice is
   `voice-en-us-ryan-medium.tar.gz` on its `v0.0.2` release, the `.onnx`
-  file and the `.onnx.json` beside it. The voice's model card gives its
+  file and the JSON file of the same name beside it. The voice's model card gives its
   dataset's licence as CC BY-NC-SA 4.0, which is non-commercial: read it
   before publishing a video that earns money, and credit the voice.
   `docs/learn/pronounce.txt` says how to pronounce what a voice would read

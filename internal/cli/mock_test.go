@@ -132,8 +132,8 @@ func freeLocalPort(t *testing.T) int {
 	return ln.Addr().(*net.TCPAddr).Port
 }
 
-// With --validate the mock refuses a request the document does not
-// allow, and says in its startup line that it is validating.
+// The mock refuses a request the document does not allow, and says in
+// its startup line that it is validating; --no-validate answers it.
 func TestMockValidateRefusesABadRequest(t *testing.T) {
 	spec := filepath.Join(t.TempDir(), "beers.yaml")
 	if err := os.WriteFile(spec, []byte(`
@@ -163,10 +163,10 @@ components:
 		app.Stdout, app.Stderr = &stdout, &stderr
 		ctx, cancel := context.WithCancel(context.Background())
 		args := []string{"mock", spec, "--port", strconv.Itoa(port), "--json"}
-		want, said := http.StatusCreated, `"validate": false`
-		if validate {
-			args = append(args, "--validate")
-			want, said = http.StatusUnauthorized, `"validate": true`
+		want, said := http.StatusUnauthorized, `"validate": true`
+		if !validate {
+			args = append(args, "--no-validate")
+			want, said = http.StatusCreated, `"validate": false`
 		}
 		done := make(chan int, 1)
 		go func() { done <- app.Execute(ctx, args) }()
@@ -187,13 +187,13 @@ components:
 		cancel()
 		<-done
 		if res.StatusCode != want {
-			t.Errorf("--validate=%v: %d %s, want %d", validate, res.StatusCode, body, want)
+			t.Errorf("validate=%v: %d %s, want %d", validate, res.StatusCode, body, want)
 		}
 		if validate && (!strings.Contains(string(body), "security: the operation requires a bearer token") || !strings.Contains(string(body), `missing properties: [\"name\"]`)) {
 			t.Errorf("the refusal: %s", body)
 		}
 		if !strings.Contains(stdout.String(), said) {
-			t.Errorf("--validate=%v: the startup line lacks %s: %s", validate, said, stdout.String())
+			t.Errorf("validate=%v: the startup line lacks %s: %s", validate, said, stdout.String())
 		}
 	}
 }

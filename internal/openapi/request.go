@@ -1,4 +1,4 @@
-// Holding a request to the OpenAPI 3 document, for `apic mock --validate`.
+// Holding a request to the OpenAPI 3 document, for `apic mock`.
 
 package openapi
 

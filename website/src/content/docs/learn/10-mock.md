@@ -335,8 +335,10 @@ apic run add-book list-books -C books-api | tail -4
 
 Both pass, and the list still holds one book, the schema's example: the
 `POST` answered with the document's response, not with what was sent,
-and the `GET` after it knows nothing of it. The mock keeps no state and
-validates nothing you send.
+and the `GET` after it knows nothing of it. The mock keeps no state. It
+does read what you send: a request the document does not allow, a body
+missing a required property or a secured operation with no token, is
+refused with a 4xx that says what broke.
 
 So be clear about what a green run here proves. The requests and the
 document agree: the paths, the methods, the status codes and the shapes

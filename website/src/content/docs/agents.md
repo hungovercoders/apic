@@ -276,8 +276,8 @@ When the task comes with an OpenAPI document and no running API,
 localhost, so `apic run <id> -C api --var baseUrl=http://localhost:8090`
 proves the requests match the contract before the backend exists; a
 `Prefer: code=404` header line asks for a documented error response, and
-`apic mock openapi.yaml --validate` refuses a request the document does
-not allow with a 4xx whose JSON `problems` say what broke. It
+a request the document does not allow is refused with a 4xx whose JSON
+`problems` say what broke (`--no-validate` switches that off). It
 proves nothing about the API itself, so point `baseUrl` at the real one
 when there is one, and add `--openapi openapi.yaml`: every response is
 then checked against the document's statuses, content types and schemas,

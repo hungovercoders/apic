@@ -1124,7 +1124,7 @@ is omitted when there are none.
 ## apic mock
 
 ```
-apic mock <openapi.yaml|openapi.json> [--port <port>] [--validate]
+apic mock <openapi.yaml|openapi.json> [--port <port>] [--no-validate]
 ```
 
 Serves an OpenAPI 3 document as a mock API, so the requests
@@ -1157,9 +1157,9 @@ Paths are served as written and, when the first server URL has a path
 such as `/v1`, under that prefix too, so `baseUrl` can be either. The
 server listens on localhost only. It keeps no state: a `POST` answers
 with the document's example, not with what was sent, and a later `GET`
-does not know about it. Unless it is started with
-[`--validate`](#holding-requests-to-the-document) it also validates
-nothing, and answers whatever it is sent. For a stateful fake with a known
+does not know about it. It does
+[hold each request to the document](#holding-requests-to-the-document)
+before answering, unless it is started with `--no-validate`. For a stateful fake with a known
 shape there is [`apic demo`](#apic-demo); the
 [comparison](comparison.md#deliberately-not-planned) page says what the
 mock will not grow into.
@@ -1167,7 +1167,7 @@ mock will not grow into.
 | Flag | Meaning |
 |---|---|
 | `--port <port>` | Localhost port to serve on. Must be `1-65535`. Default `8090`. |
-| `--validate` | Refuse a request the document does not allow, with a 4xx that says what broke. Off by default. See [holding requests to the document](#holding-requests-to-the-document). |
+| `--no-validate` | Answer whatever is sent, rather than refuse a request the document does not allow. See [holding requests to the document](#holding-requests-to-the-document). |
 
 ```sh
 apic mock openapi.yaml                       # terminal 1
@@ -1186,26 +1186,19 @@ apic run list-pets -C api --var baseUrl=http://localhost:8090
     {"method": "GET", "path": "/pets/{petId}", "status": 200, "name": "showPetById"}
   ],
   "listening": true,
-  "validate": false
+  "validate": true
 }
 ```
 
-`validate` says whether the mock was started with `--validate`. `skipped` lists operations that could not be served, with the reason (two
+`validate` is false when the mock was started with `--no-validate`. `skipped` lists operations that could not be served, with the reason (two
 path templates that cannot be told apart, such as `/a/{x}` and `/{y}/b`);
 it is omitted when there are none. A document that is not OpenAPI 3, has a
 `$ref` that does not resolve or declares no operations is `E215`.
 
 ### Holding requests to the document
 
-```sh
-apic mock openapi.yaml --validate
-```
-
-Without the flag the mock answers the documented response to anything
-sent to a known path, which is what it has always done, and nothing
-changes for a command that does not pass it. With `--validate` each
-request is held to the document before it is answered, so a consumer
-learns the contract before the API exists:
+Each request is held to the document before it is answered, so a
+consumer learns the contract before the API exists:
 
 | Checked | A request is refused when |
 |---|---|
@@ -1239,6 +1232,11 @@ that it was sent), OAuth scopes, mutual TLS, `object` parameters
 document does not declare (an extra query parameter or header passes). A
 schema the document gets wrong, such as a pattern that is not a regular
 expression, answers `500` and names it.
+
+Up to 0.5.0 the mock answered the documented response to anything sent
+to a known path. `apic mock openapi.yaml --no-validate` still does, for
+a document that is ahead of its clients or a request that is wrong on
+purpose.
 
 The mock proves the requests against the document. To prove the API
 against it, run the same requests at the real server with
@@ -1714,8 +1712,8 @@ apic mock <openapi.yaml|openapi.json> [flags]
 
 | Flag | Meaning |
 |---|---|
+| `--no-validate` | answer whatever is sent, rather than refuse a request the document does not allow with a 4xx saying what broke |
 | `--port <int>` | port to serve the mock API on (default `8090`) |
-| `--validate` | refuse a request the document does not allow, with a 4xx saying what broke: its parameters, its body and the credentials its operation requires |
 
 ### apic run
 

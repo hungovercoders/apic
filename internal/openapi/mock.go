@@ -26,9 +26,14 @@ type Route struct {
 // Mock answers every operation of an OpenAPI 3 document with the response
 // the document declares: the first 2xx (else default, else the first), a
 // body from its example or derived from its schema, and its headers. It
-// keeps no state and validates nothing: it is the document read back, so a
-// request file can run before the API it describes exists.
+// keeps no state: it is the document read back, so a request file can run
+// before the API it describes exists. It answers whatever it is sent
+// unless Validate is set.
 type Mock struct {
+	// Validate holds each request to the document before it is answered:
+	// its parameters, its body and the credentials its operation
+	// requires. One that departs is refused with a 4xx saying how.
+	Validate bool
 	Routes   []Route
 	Skipped  []string // operations that could not be registered, with the reason
 	mux      *http.ServeMux
@@ -45,13 +50,21 @@ func NewMock(data []byte) (*Mock, error) {
 	}
 	prefix := d.basePath()
 	m := &Mock{mux: http.NewServeMux(), patterns: map[string]*dispatch{}}
+	defs := map[string]any{}
+	conv := &converter{d: d, request: true}
+	for _, s := range d.entries(d.get(d.get(d.root, "components"), "schemas")) {
+		defs[s.key] = conv.schema(s.value, 0)
+	}
 	for _, p := range d.entries(d.get(d.root, "paths")) {
 		if !strings.HasPrefix(strings.TrimSpace(p.key), "/") {
 			continue // an extension key, not a path
 		}
 		for _, e := range d.entries(p.value) {
 			if httpMethods[e.key] {
-				m.add(d.mockRoute(strings.ToUpper(e.key), p.key, d.resolve(e.value)), prefix)
+				rt := d.mockRoute(strings.ToUpper(e.key), p.key, d.resolve(e.value))
+				rt.mock = m
+				rt.rules = d.requestRules(prefix, p.key, p.value, d.resolve(e.value), defs)
+				m.add(rt, prefix)
 			}
 		}
 	}
@@ -236,6 +249,8 @@ type mockRoute struct {
 	responses          []*mockResponse
 	def                *mockResponse
 	exact              *regexp.Regexp // set when the template has literal text around a parameter
+	mock               *Mock
+	rules              *requestRules // what the document asks of a request
 }
 
 // mockResponse is one entry of an operation's responses, rendered once.
@@ -450,6 +465,17 @@ var reStatusCode = regexp.MustCompile(`^[1-5]\d\d$`)
 // example=<name> one of the media type's named examples. A choice the
 // document does not offer is a 406 with a JSON message.
 func (rt *mockRoute) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if rt.mock != nil && rt.mock.Validate && rt.rules != nil {
+		problems, fault := rt.rules.check(r)
+		if fault != "" {
+			writeMockError(w, http.StatusInternalServerError, fault)
+			return
+		}
+		if len(problems) > 0 {
+			rt.refuse(w, problems)
+			return
+		}
+	}
 	pref := parsePrefer(strings.Join(r.Header.Values("Prefer"), ","))
 	res, status := rt.def, rt.def.status
 	if code := pref["code"]; code != "" {

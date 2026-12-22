@@ -59,7 +59,11 @@ that checks its responses against an OpenAPI document (`openapi:` in
 `apic.yaml`, or `--openapi`), `asserts` has one more entry per response,
 `{"expr": "openapi GET /users/{id}", "pass": true}`; a failed one says how
 the response departs from the document in `error` (status, content type)
-or `actual` (the body). See
+or `actual` (the body). While no response of the run has been checked,
+a result whose path matched none of the document's has an entry in
+`warnings` that starts `openapi: not checked: `: a run where every
+result has one checked nothing, usually because the API is served under a
+prefix that `--openapi-base` should name. See
 [the CLI reference](cli.md#checking-responses-against-an-openapi-document).
 `request.auth` names the auth type applied (`aws`, `oauth2` and so on) without
 exposing credentials, and sensitive request headers are shown as `***`;
@@ -271,7 +275,9 @@ When the task comes with an OpenAPI document and no running API,
 `apic mock openapi.yaml` serves the document's declared responses on
 localhost, so `apic run <id> -C api --var baseUrl=http://localhost:8090`
 proves the requests match the contract before the backend exists; a
-`Prefer: code=404` header line asks for a documented error response. It
+`Prefer: code=404` header line asks for a documented error response, and
+`apic mock openapi.yaml --validate` refuses a request the document does
+not allow with a 4xx whose JSON `problems` say what broke. It
 proves nothing about the API itself, so point `baseUrl` at the real one
 when there is one, and add `--openapi openapi.yaml`: every response is
 then checked against the document's statuses, content types and schemas,

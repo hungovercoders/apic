@@ -1451,3 +1451,27 @@ Feature: Shapes
 		}
 	}
 }
+
+// A suite that passes with an OpenAPI document set and no response
+// checked against it says so on stderr, once; one whose responses were
+// checked says nothing.
+func TestAnUncheckedOpenAPIDocumentIsWarnedOf(t *testing.T) {
+	p := newProject(t, server(t))
+	spec := filepath.Join(p.Root, "openapi.yaml")
+	const feature = "Feature: f\n  Scenario: one\n    When I list the catalog\n    Then the response status is 200\n  Scenario: two\n    When I list the catalog\n"
+	for path, warned := range map[string]bool{"/v0/catalog": true, "/catalog": false} {
+		must(t, os.WriteFile(spec, []byte("openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths:\n  "+path+":\n    get:\n      responses:\n        '200': {description: ok}\n"), 0o644))
+		var stderr bytes.Buffer
+		_, report, code, err := RunSummary(context.Background(), Options{
+			Config:   Config{Project: p, Env: "dev", Stderr: &stderr, OpenAPI: spec, OpenAPIBase: "{{baseUrl}}"},
+			Features: []godog.Feature{{Name: "test.feature", Contents: []byte(feature)}},
+		})
+		if err != nil || code != ExitPassed {
+			t.Fatalf("%s: exit %d, %v\n%s", path, code, err, report)
+		}
+		got := stderr.String()
+		if warned != (strings.Count(got, "warning: openapi: not checked: no path of the document matches GET /catalog") == 1) {
+			t.Errorf("%s: stderr %q", path, got)
+		}
+	}
+}

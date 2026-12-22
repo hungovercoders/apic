@@ -93,6 +93,11 @@ type Options struct {
 	// (--no-openapi) checks against none, whatever is configured.
 	OpenAPI   string
 	NoOpenAPI bool
+	// OpenAPIBase is the --openapi-base flag: where the document's paths
+	// sit when the API is served under a prefix the document does not
+	// name, as a URL or a path, with {{variables}} allowed. It beats
+	// apic.yaml's openapiBase.
+	OpenAPIBase string
 	// NoHistory records no responses whatever apic.yaml's history says:
 	// `apic test` and the iterations of `apic run --data` set it, so a
 	// test suite or a data file does not push a request's history out.
@@ -165,11 +170,15 @@ type Runner struct {
 	Now      func() time.Time
 	proxy    *proxySettings    // --proxy or apic.yaml's proxy; nil means the environment
 	contract *openapi.Contract // --openapi or apic.yaml's openapi; nil checks nothing
-	digest   *auth.DigestState // Digest challenges seen this invocation, per server
-	results  map[string]*Result
-	captured map[string]string
-	tlsMu    sync.Mutex
-	tlsCache map[string]*tls.Config
+	// conformed counts the responses checked against the contract in
+	// this run: while it is none, a response the document has no path
+	// for is worth a warning.
+	conformed int
+	digest    *auth.DigestState // Digest challenges seen this invocation, per server
+	results   map[string]*Result
+	captured  map[string]string
+	tlsMu     sync.Mutex
+	tlsCache  map[string]*tls.Config
 	// transports are shared across the requests of one invocation, keyed
 	// by their TLS settings, so a flow reuses its connections.
 	transports map[string]*http.Transport
@@ -568,6 +577,9 @@ type Result struct {
 	// Iteration is the row of `apic run --data` this result belongs to.
 	Iteration *Iteration `json:"iteration,omitempty"`
 	Redact    bool       `json:"-"` // set from Options.Redact
+	// unmatched is the request whose response fell under no path of the
+	// OpenAPI document, as "GET /path"; see Runner.unchecked.
+	unmatched string
 	raw       *selector.Response
 	req       *httpfile.Request
 	// authNote says what the auth did on the wire beyond setting a header:
@@ -1006,6 +1018,7 @@ func plural(n int) string {
 // that fails stops the request: the result is not OK and names it.
 func (r *Runner) Run(ctx context.Context, req *httpfile.Request) (*Result, error) {
 	res, err := r.run(ctx, req, nil, map[*httpfile.Request]bool{})
+	r.unchecked(res)
 	if err == nil && r.Opts.Output != "" && res != nil && res.raw != nil {
 		// --output names a path from the working directory, not the file.
 		if serr := r.saveBody(req, r.Opts.Output, true, true, &res.Request, res); serr != nil {
@@ -1317,7 +1330,7 @@ func (r *Runner) retry(ctx context.Context, req *httpfile.Request, policy retryP
 			if res.OK || n >= policy.n {
 				result.Response, result.raw = res.Response, res.raw
 				result.Captures, result.Asserts, result.Attempts = res.Captures, res.Asserts, res.Attempts
-				result.authNote = res.authNote
+				result.authNote, result.unmatched = res.authNote, res.unmatched
 				result.Errors = append(result.Errors, res.Errors...)
 				result.OK = result.OK && res.OK
 				return nil
@@ -1487,7 +1500,7 @@ func (r *Runner) attempt(ctx context.Context, req *httpfile.Request, resolved *R
 	view, encoding := jsonOrString(data)
 	result.Response = &Response{Status: raw.Status, StatusText: raw.StatusText, Headers: flatHeaders(httpResp.Header), Body: view, BodyEncoding: encoding, DurationMs: dur.Milliseconds(), Size: len(data), Proto: httpResp.Proto, Timings: trace.timings(dur)}
 	result.evaluate(captures, asserts, schemas)
-	result.conform(r.contract, httpResp, data)
+	r.conform(result, req, httpResp, data)
 	return result, nil
 }
 

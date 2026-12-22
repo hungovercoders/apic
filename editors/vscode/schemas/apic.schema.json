@@ -177,6 +177,10 @@
       "type": "string",
       "description": "An OpenAPI 3 document, relative to the project root, that every response is checked against: its status, its content type and its JSON body against the schema. A response that departs from it fails the request. --openapi names another and --no-openapi switches the check off."
     },
+    "openapiBase": {
+      "type": "string",
+      "description": "Where the OpenAPI document's paths sit when the API is served under a prefix the document does not name: a URL, of which the path is used, or a path, with {{variables}} allowed. --openapi-base beats it."
+    },
     "proxy": {
       "type": "string",
       "description": "Send every request through this proxy: an http, https or socks5 URL, with credentials in the userinfo if the proxy needs them. Beats HTTP_PROXY and HTTPS_PROXY; `--proxy` beats it for one command and `--no-proxy` sends directly.",

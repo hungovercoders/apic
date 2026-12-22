@@ -122,6 +122,7 @@ func Run(ctx context.Context, opts Options) (int, error) {
 		},
 	}
 	code := suite.Run()
+	opts.warnUnchecked()
 	if defs != nil {
 		if err := defs.flush(); err != nil {
 			return ExitUsage, err

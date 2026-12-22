@@ -32,6 +32,7 @@ set, when `--no-color` is given, or when `--json` is used.
 | `--proxy <url>` | Send every request through this proxy: an `http`, `https`, `socks5` or `socks5h` URL, or a bare `host:port` for HTTP. Beats `proxy:` in `apic.yaml` and `HTTP_PROXY`/`HTTPS_PROXY`. Credentials go in the URL's userinfo and are shown as `***` wherever the proxy is reported. |
 | `--no-proxy` | Send every request directly, ignoring `--proxy`, `apic.yaml` and the environment. |
 | `--openapi <file>` | Check every response against this OpenAPI 3 document: its status, its content type and its JSON body. Beats `openapi:` in `apic.yaml`. See [Checking responses against an OpenAPI document](#checking-responses-against-an-openapi-document). |
+| `--openapi-base <url\|path>` | Where that document's paths sit when the API is served under a prefix the document does not name: a URL or a path, with `{{variables}}` allowed, such as `'{{baseUrl}}'`. Beats `openapiBase:` in `apic.yaml`. See [an API served under a prefix](#an-api-served-under-a-prefix). |
 | `--no-openapi` | Check responses against no document, ignoring `--openapi` and `apic.yaml`. |
 | `--cert <pem>`, `--key <pem>` | Present a client certificate (mTLS); the key defaults to the `--cert` file. These override `tls:` in `apic.yaml` and the env files' `SSLConfiguration`. See [auth.md](auth.md#tls-and-client-certificates). |
 | `--redact` | Mask values on both sides of the exchange in `run` output: every request header value, the request body, query-string values, the URL's `user:password@` and any secret value substituted into its path, captured values, the response body, every response header value, and the `actual`/`expected` of every assertion. Status, timing, size and pass/fail survive, so a stored CI log still says what failed. Sensitive request headers (`Authorization`, `Cookie`, API-key headers, and any header whose value came from a secret source) and sensitive response headers (`Set-Cookie`, `WWW-Authenticate`) are masked even without it. Without the flag, `APIC_REDACT=1` redacts every command of a job (`0` declines), and `redact:` in `apic.yaml` does it for the project: `always`, or `ci` for runs where the `CI` variable is set. The flag, `--redact=false` included, beats the variable, which beats the file. |
@@ -279,7 +280,8 @@ finds the operation from the request's method and path, so the requests
 | The body | the media type is JSON, has a schema, and the body does not validate against it |
 
 What is not checked: a request whose path is not one of the document's (a
-token endpoint, another API), which gets no `openapi` line at all; a
+token endpoint, another API), which gets no `openapi` line, and a warning
+instead [while nothing else has been checked](#when-nothing-was-checked); a
 `HEAD` or `OPTIONS` the document does not describe; the body of a `204`,
 a `304` or a response that documents no content; bodies that are not
 JSON; response headers; and the request itself. A path is matched as
@@ -301,6 +303,69 @@ that cannot be used is [`E216`](errors.md#e216), exit 2. The setting
 applies wherever requests run: `apic test`, `apic ui`, the MCP tools and
 the editor. Against [`apic mock`](#apic-mock) of the same document the
 check passes by construction; it earns its keep against the real API.
+
+The two ways of naming the document resolve their path differently, and
+both are intended. `--openapi` is a path you typed, so it is relative to
+the directory you typed it in, as `--cacert`, `--cert` and `--key` are:
+`-C` does not move it, and `apic run -C http --openapi
+../src/generated/openapi.json` reads `../src/generated/openapi.json` from
+where the command ran, not from `http/`. `openapi:` in `apic.yaml` belongs
+to the project, so it is relative to the project root and must stay
+inside it.
+
+#### An API served under a prefix
+
+A local stack or a gateway often serves the API under a prefix the
+document knows nothing about, such as
+`https://127.0.0.1:9297/_aws/execute-api/a1b2c3/v0/beers` for a document
+whose path is `/v0/beers` and which has no `servers`. Say where the
+document's paths sit, and the prefix is taken off each request's path
+before the operation is looked for:
+
+```sh
+apic run beers.http --openapi openapi.json --openapi-base '{{baseUrl}}'
+```
+
+```yaml
+# apic.yaml
+openapi: openapi.json
+openapiBase: "{{baseUrl}}"
+```
+
+The base is a URL, of which only the path is used, or a path starting
+with `/`. `{{variables}}` in it are filled in as they are for the request
+being checked, so a prefix known only when the stack starts can come from
+the environment file, `--var` or a captured value, and the document is
+not rewritten. `--openapi-base` beats `openapiBase:`. A request whose
+path is not under the base is matched as it is, so a base does not hide a
+path the document does have. A base that cannot be used (a variable that
+is not set, text that is neither a URL nor a path) fails the request with
+an `openapi` line that says so, rather than checking nothing.
+
+#### When nothing was checked
+
+A request whose path matches none of the document's is not the
+document's business, but a run where that is true of every request has
+checked nothing, and should not read as a contract kept. So until one
+response of the run has been checked, each result whose path matched
+nothing carries a warning:
+
+```text
+! openapi: not checked: no path of the document matches GET /_aws/execute-api/a1b2c3/v0/beers; if the API is served under a prefix, name it with --openapi-base or openapiBase in apic.yaml
+```
+
+In `--json` it is an entry of the result's `warnings` that starts
+`openapi: not checked: `, which a script can look for:
+
+```sh
+apic run beers.http --openapi openapi.json --json | jq -e 'select(.warnings[]? | startswith("openapi: not checked: "))' >/dev/null && echo "nothing was checked"
+```
+
+The warning does not fail the request or change the exit code. Once a
+response has been checked, later requests outside the document (the
+token endpoint) are left alone. `apic test` prints the first such
+warning on stderr, once, after the features have run, when no response
+in the suite was checked.
 
 ## apic test
 
@@ -1059,7 +1124,7 @@ is omitted when there are none.
 ## apic mock
 
 ```
-apic mock <openapi.yaml|openapi.json> [--port <port>]
+apic mock <openapi.yaml|openapi.json> [--port <port>] [--validate]
 ```
 
 Serves an OpenAPI 3 document as a mock API, so the requests
@@ -1090,9 +1155,11 @@ shows why.
 
 Paths are served as written and, when the first server URL has a path
 such as `/v1`, under that prefix too, so `baseUrl` can be either. The
-server listens on localhost only. It keeps no state and validates nothing:
-a `POST` answers with the document's example, not with what was sent, and
-a later `GET` does not know about it. For a stateful fake with a known
+server listens on localhost only. It keeps no state: a `POST` answers
+with the document's example, not with what was sent, and a later `GET`
+does not know about it. Unless it is started with
+[`--validate`](#holding-requests-to-the-document) it also validates
+nothing, and answers whatever it is sent. For a stateful fake with a known
 shape there is [`apic demo`](#apic-demo); the
 [comparison](comparison.md#deliberately-not-planned) page says what the
 mock will not grow into.
@@ -1100,6 +1167,7 @@ mock will not grow into.
 | Flag | Meaning |
 |---|---|
 | `--port <port>` | Localhost port to serve on. Must be `1-65535`. Default `8090`. |
+| `--validate` | Refuse a request the document does not allow, with a 4xx that says what broke. Off by default. See [holding requests to the document](#holding-requests-to-the-document). |
 
 ```sh
 apic mock openapi.yaml                       # terminal 1
@@ -1117,14 +1185,60 @@ apic run list-pets -C api --var baseUrl=http://localhost:8090
     {"method": "GET", "path": "/pets", "status": 200, "name": "listPets"},
     {"method": "GET", "path": "/pets/{petId}", "status": 200, "name": "showPetById"}
   ],
-  "listening": true
+  "listening": true,
+  "validate": false
 }
 ```
 
-`skipped` lists operations that could not be served, with the reason (two
+`validate` says whether the mock was started with `--validate`. `skipped` lists operations that could not be served, with the reason (two
 path templates that cannot be told apart, such as `/a/{x}` and `/{y}/b`);
 it is omitted when there are none. A document that is not OpenAPI 3, has a
 `$ref` that does not resolve or declares no operations is `E215`.
+
+### Holding requests to the document
+
+```sh
+apic mock openapi.yaml --validate
+```
+
+Without the flag the mock answers the documented response to anything
+sent to a known path, which is what it has always done, and nothing
+changes for a command that does not pass it. With `--validate` each
+request is held to the document before it is answered, so a consumer
+learns the contract before the API exists:
+
+| Checked | A request is refused when |
+|---|---|
+| Security | the operation's `security` (or the document's, when the operation has none) is not met: a `bearer`, `basic` or other `http` scheme needs an `Authorization` header with that scheme, `oauth2` and `openIdConnect` a bearer token, an `apiKey` its header, query parameter or cookie. Requirements listed side by side are alternatives; schemes inside one are all needed. |
+| Parameters | a `path`, `query`, `header` or `cookie` parameter is `required` and missing, or its value does not fit its schema. The text is read as the schema's `type` says, so `limit=many` fails an `integer`; an array takes repeated keys or a comma-separated value. |
+| The body | `requestBody` is `required` and there is none, its `Content-Type` is none of the documented ones (a range such as `application/*` counts), or it is JSON with a schema and does not validate against it. |
+
+A refused request gets `401` when credentials are missing, else the `400`
+or the `422` the operation documents (`400` when it documents neither),
+with apic's own JSON body rather than the document's example: `error`
+says everything that broke in one line, and `problems` lists each with
+where it was (`path`, `query`, `header`, `cookie`, `body` or `security`),
+the parameter's `name` and a `message`.
+
+```json
+{
+  "error": "POST /v0/beers does not match the document: security: the operation requires a bearer token in the Authorization header; body: #/components/schemas/NewBeer: required: missing properties: [\"name\" \"style\" \"abv\"]",
+  "problems": [
+    {"in": "security", "message": "the operation requires a bearer token in the Authorization header"},
+    {"in": "body", "message": "#/components/schemas/NewBeer: required: missing properties: [\"name\" \"style\" \"abv\"]"}
+  ]
+}
+```
+
+A request that passes is answered as before, `Prefer` included. Requests
+are held to a little more than responses are: `format: uuid`, `date` and
+`date-time` are enforced, and a property marked `readOnly` is not
+required. What is not checked: whether a credential is a good one (only
+that it was sent), OAuth scopes, mutual TLS, `object` parameters
+(`deepObject` and the like), bodies that are not JSON, and anything the
+document does not declare (an extra query parameter or header passes). A
+schema the document gets wrong, such as a pattern that is not a regular
+expression, answers `500` and names it.
 
 The mock proves the requests against the document. To prove the API
 against it, run the same requests at the real server with
@@ -1270,6 +1384,7 @@ timeout: 30s    # default request timeout
 retry: 10 2s    # default retry policy for requests without # @retry; see format.md
 maxBodyBytes: 67108864  # cap on the response body read into memory (default 64 MiB)
 openapi: openapi.yaml   # check every response against this OpenAPI 3 document; --openapi beats it, --no-openapi skips it
+openapiBase: "{{baseUrl}}"  # where the document's paths sit, for an API served under a prefix; --openapi-base beats it
 cookies: true           # keep a cookie jar per environment in .apic/cookies.json (default off)
 history: 20             # keep the last 20 responses of each request in .apic/history (default off)
 proxy: http://proxy.internal:3128   # every request goes through it; --proxy beats it, --no-proxy skips it
@@ -1350,6 +1465,7 @@ These work with every command.
 | `--no-proxy` | send requests directly, ignoring --proxy, apic.yaml and the environment |
 | `--no-session` | do not read or write captured values in .apic/session.json |
 | `--openapi <string>` | check every response against this OpenAPI 3 document: its status, content type and JSON body; beats the one apic.yaml names |
+| `--openapi-base <string>` | where the OpenAPI document's paths sit when the API is served under a prefix the document does not name: a URL or a path, {{variables}} allowed, such as '{{baseUrl}}'; beats openapiBase in apic.yaml |
 | `--proxy <string>` | send requests through this proxy (http, https or socks5 URL); beats proxy: in apic.yaml and HTTP(S)_PROXY |
 | `--redact` | mask all request headers, bodies, URL credentials, query values and captures in output (for CI logs); also APIC_REDACT=1, or redact: in apic.yaml |
 | `--timeout <duration>` | request timeout (default 30s or apic.yaml) |
@@ -1599,6 +1715,7 @@ apic mock <openapi.yaml|openapi.json> [flags]
 | Flag | Meaning |
 |---|---|
 | `--port <int>` | port to serve the mock API on (default `8090`) |
+| `--validate` | refuse a request the document does not allow, with a 4xx saying what broke: its parameters, its body and the credentials its operation requires |
 
 ### apic run
 

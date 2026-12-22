@@ -328,30 +328,32 @@ func (c *Contract) compile(m *contractMedia) (*jsonschema.Resolved, error) {
 		return m.resolved, m.err
 	}
 	m.compiled = true
-	conv := &converter{d: c.d}
-	root, ok := conv.schema(m.schema, 0).(map[string]any)
+	m.resolved, m.err = resolveSchema(&converter{d: c.d}, m.schema, c.defs)
+	return m.resolved, m.err
+}
+
+// resolveSchema turns a schema of the document into a resolved JSON
+// Schema, with components/schemas beside it as $defs.
+func resolveSchema(conv *converter, node *yaml.Node, defs map[string]any) (*jsonschema.Resolved, error) {
+	root, ok := conv.schema(node, 0).(map[string]any)
 	if conv.err != nil {
-		m.err = conv.err
-		return nil, m.err
+		return nil, conv.err
 	}
 	if !ok {
 		root = map[string]any{} // a boolean schema: `true` allows anything
 	}
-	if len(c.defs) > 0 {
-		root["$defs"] = c.defs
+	if len(defs) > 0 {
+		root["$defs"] = defs
 	}
 	data, err := json.Marshal(root)
 	if err != nil {
-		m.err = err
 		return nil, err
 	}
 	var schema jsonschema.Schema
 	if err := json.Unmarshal(data, &schema); err != nil {
-		m.err = err
 		return nil, err
 	}
-	m.resolved, m.err = schema.Resolve(nil)
-	return m.resolved, m.err
+	return schema.Resolve(nil)
 }
 
 // converter rewrites an OpenAPI schema as JSON Schema 2020-12. OpenAPI 3.1
@@ -361,6 +363,10 @@ func (c *Contract) compile(m *contractMedia) (*jsonschema.Resolved, error) {
 type converter struct {
 	d   *document
 	err error
+	// request converts for a request rather than a response: read-only
+	// properties, not write-only ones, may be left out, and the formats
+	// in requestFormats are held to.
+	request bool
 }
 
 const (
@@ -419,7 +425,12 @@ func (c *converter) schema(n *yaml.Node, depth int) any {
 	if !c.d.v31 {
 		c.draft4(out, n)
 	}
-	c.dropWriteOnly(out, n)
+	if c.request {
+		c.dropMarked(out, n, "readOnly")
+		requireFormat(out)
+	} else {
+		c.dropMarked(out, n, "writeOnly")
+	}
 	return out
 }
 
@@ -509,17 +520,18 @@ func (c *converter) draft4(out map[string]any, n *yaml.Node) {
 	out["anyOf"] = []any{map[string]any{"type": "null"}, inner}
 }
 
-// dropWriteOnly takes a schema's write-only properties out of its
-// `required`: a response leaves them out, as a password is left out of a
-// user.
-func (c *converter) dropWriteOnly(out map[string]any, n *yaml.Node) {
+// dropMarked takes the properties a schema marks with a keyword out of
+// its `required`. A response leaves the write-only ones out, as a
+// password is left out of a user; a request leaves out the read-only
+// ones, as an id the server gives is.
+func (c *converter) dropMarked(out map[string]any, n *yaml.Node, mark string) {
 	required, ok := out["required"].([]any)
 	if !ok {
 		return
 	}
 	writeOnly := map[any]bool{}
 	for _, p := range c.d.entries(c.d.getRaw(n, "properties")) {
-		if boolean(c.d.get(p.value, "writeOnly")) {
+		if boolean(c.d.get(p.value, mark)) {
 			writeOnly[p.key] = true
 		}
 	}

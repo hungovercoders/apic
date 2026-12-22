@@ -8,6 +8,19 @@ root; edit that file and run task docs:changelog. -->
 
 What changed for people using apic, release by release. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions [Semantic Versioning](https://semver.org/): while apic is 0.x, a minor bump adds a command, a directive, a flag or an MCP tool, and a patch bump fixes something without changing what the binary accepts. Every release's notes on GitHub are its section here, so a change a user would notice gets a line under Unreleased in the pull request that makes it.
 
+## [0.5.0] - 2026-12-22
+
+One change may need action when upgrading, under Changed below: a project that installed the `api-design` and `api-security` skills keeps their old directories until they are deleted. Nothing else changes what an existing project does: responses are checked against an OpenAPI document only once `apic.yaml` or `--openapi` names one.
+
+### Added
+
+- Responses can be checked against the OpenAPI document that describes the API. `openapi: openapi.yaml` in `apic.yaml`, or `--openapi openapi.yaml` on any command that sends requests, checks every response's status, content type and JSON body against its operation and reports it beside the request's own assertions as `openapi GET /todos/{id}`; a response that departs from the document fails the request, exit 1. Nothing changes in the `.http` files, and a request whose path is not in the document is left alone. It applies to `apic run`, `apic test`, `apic ui`, the MCP tools and the editor; `--no-openapi` switches it off for one command. OpenAPI 3.0 and 3.1 are read. A document that cannot be used is the new `E216`.
+
+### Changed
+
+- The `api-design` and `api-security` skills are now `apic-design` and `apic-security`, so they no longer share a name with the generic `api-security` skill an agent may also have installed. `apic skill` and `apic skill install --skill` still accept the old names. A project that installed them before keeps the old directories under `.claude/skills` and `.agents/skills`: delete those and run `apic skill install --all` again.
+- The course has a lesson on `apic mock`, lesson 10: serving an OpenAPI document as the API, asking it for any documented response with a `Prefer` header, and what a green run against it proves. It was a step of lesson 9. Lessons 10 to 13 are now 11 to 14, and their old addresses redirect.
+
 ## [0.4.0] - 2026-12-20
 
 One change needs action when upgrading, under Security below: a script that verifies a release with `cosign` needs the new command, because the signature is now one Sigstore bundle. Nothing else changes what an existing project does: the lint rules are off until `apic.yaml` switches them on, and the new colour is only colour.
@@ -120,6 +133,7 @@ The first release: `.http` files run from the terminal, CI or an AI agent, with 
 - `apic ui`, a terminal UI with its own terminal layer, and `apic demo`, an offline API and project to try everything on.
 - `apic skill` and `apic init` carry the Agent Skill that briefs an AI agent on all of the above.
 
+[0.5.0]: https://github.com/hungovercoders/apic/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/hungovercoders/apic/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/hungovercoders/apic/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/hungovercoders/apic/compare/v0.1.4...v0.2.0

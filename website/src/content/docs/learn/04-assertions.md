@@ -48,7 +48,7 @@ GET http://localhost:8089/health
   "service": "apic-demo",
   "status": "ok",
   "uptime_seconds": 12,
-  "version": "v0.4.0"
+  "version": "v0.5.0"
 }
 
 ✓ status == 200

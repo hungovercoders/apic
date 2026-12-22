@@ -30,21 +30,23 @@ import (
 var Version = "dev"
 
 type globals struct {
-	dir      string
-	env      string
-	vars     []string
-	json     bool
-	noColor  bool
-	timeout  time.Duration
-	noSess   bool
-	insecure bool
-	redact   bool
-	cookies  bool
-	proxy    string
-	noProxy  bool
-	cacert   string
-	cert     string
-	key      string
+	dir       string
+	env       string
+	vars      []string
+	json      bool
+	noColor   bool
+	timeout   time.Duration
+	noSess    bool
+	insecure  bool
+	redact    bool
+	cookies   bool
+	proxy     string
+	noProxy   bool
+	cacert    string
+	cert      string
+	key       string
+	openapi   string
+	noOpenAPI bool
 }
 
 // App holds the command tree and IO streams (swappable for tests).
@@ -109,6 +111,8 @@ Exit codes: 0 ok · 1 assertion or capture failed · 2 usage/parse/missing varia
 	pf.StringVar(&a.g.proxy, "proxy", "", "send requests through this proxy (http, https or socks5 URL); beats proxy: in apic.yaml and HTTP(S)_PROXY")
 	pf.BoolVar(&a.g.noProxy, "no-proxy", false, "send requests directly, ignoring --proxy, apic.yaml and the environment")
 	pf.BoolVar(&a.g.cookies, "cookies", false, "keep a cookie jar per environment in .apic/cookies.json (or set cookies: true in apic.yaml)")
+	pf.StringVar(&a.g.openapi, "openapi", "", "check every response against this OpenAPI 3 document: its status, content type and JSON body; beats the one apic.yaml names")
+	pf.BoolVar(&a.g.noOpenAPI, "no-openapi", false, "check responses against no OpenAPI document, even one apic.yaml names")
 	pf.BoolVar(&a.g.redact, "redact", false, "mask all request headers, bodies, URL credentials, query values and captures in output (for CI logs); also APIC_REDACT=1, or redact: in apic.yaml")
 	root.SetOut(a.Stdout)
 	root.SetErr(a.Stderr)
@@ -288,7 +292,7 @@ func (a *App) runnerFor(p *project.Project, mod func(*runner.Options)) (*runner.
 	}
 	runner.Version = Version
 	a.g.redact = a.redacts(p)
-	opts := runner.Options{Env: a.g.env, Vars: vars, NoSession: a.g.noSess, Timeout: a.g.timeout, Insecure: a.g.insecure, Redact: a.g.redact, Cookies: a.g.cookies, CACert: a.g.cacert, Cert: a.g.cert, Key: a.g.key, Proxy: a.g.proxy, NoProxy: a.g.noProxy}
+	opts := runner.Options{Env: a.g.env, Vars: vars, NoSession: a.g.noSess, Timeout: a.g.timeout, Insecure: a.g.insecure, Redact: a.g.redact, Cookies: a.g.cookies, CACert: a.g.cacert, Cert: a.g.cert, Key: a.g.key, Proxy: a.g.proxy, NoProxy: a.g.noProxy, OpenAPI: a.g.openapi, NoOpenAPI: a.g.noOpenAPI}
 	if mod != nil {
 		mod(&opts)
 	}

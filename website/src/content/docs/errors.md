@@ -76,6 +76,7 @@ with the first rather than listing. The key is absent when nothing is close.
 | [E213](#e213) | 2 | needs a terminal |
 | [E214](#e214) | 2 | server could not start |
 | [E215](#e215) | 2 | mock could not be built |
+| [E216](#e216) | 2 | OpenAPI document cannot be used |
 | [E300](#e300) | 3 | request failed |
 | [E301](#e301) | 3 | could not connect |
 | [E302](#e302) | 3 | timed out |
@@ -270,6 +271,14 @@ Exit 2. `apic mcp --http`, `apic demo` or `apic mock` could not listen where it 
 Exit 2. `apic mock` could not use the document it was given: it is not OpenAPI 3, a `$ref` in it does not resolve, or it declares no operations to serve.
 
 **What to do:** Check the file is an OpenAPI 3 document with at least one operation under paths.
+
+<a id="e216"></a>
+
+### E216 OpenAPI document cannot be used
+
+Exit 2. The document responses are checked against (`openapi:` in `apic.yaml`, or `--openapi`) could not be read: the file is missing or outside the project root, it is not OpenAPI 3, a `$ref` in it does not resolve or points at another file, or it declares no operations. Nothing is sent, so a run never passes for want of a contract; `--no-openapi` runs without one.
+
+**What to do:** Check the file is an OpenAPI 3 document inside the project, with at least one operation under paths.
 
 ## E3xx: the network
 

@@ -684,3 +684,26 @@ You get one `.http` file per tag, a named request per operation, example
 bodies built from the schemas, and an env file with the server URL. Treat it
 as a first draft: add `# @capture`, `# @assert` and `# @auth` where they
 matter.
+
+## Hold an API to its OpenAPI document
+
+```yaml
+# apic.yaml
+openapi: openapi.yaml
+```
+
+Every response is now checked against the document: its status, its
+content type and its JSON body against the schema. The requests need no
+new assertions, and a response the document does not describe fails the
+run:
+
+```text
+✓ status == 200
+✗ openapi GET /todos/{id} (status 500 is not documented (documented: 200, 404))
+```
+
+For one run, `apic run todos.http --openapi openapi.yaml` does the same
+without the setting, and `--no-openapi` runs without the check. In CI
+this is the test that the server and the document have not drifted
+apart; [the reference](cli.md#checking-responses-against-an-openapi-document)
+says exactly what is and is not checked.

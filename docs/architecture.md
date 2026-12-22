@@ -57,7 +57,10 @@ flowchart LR
 6. **Capture and assert** (`internal/selector`, `internal/assert`). The
    response is read once, bounded by `maxBodyBytes`; `# @capture`
    selectors pull values out of it and `# @assert` expressions are
-   evaluated. A failed assertion or capture is exit 1.
+   evaluated. With `openapi:` or `--openapi`, the response is then
+   checked against the OpenAPI document (`internal/openapi`'s
+   `Contract`) and reported as one more assertion result. A failed
+   assertion, capture or contract check is exit 1.
 7. **Persist** (`internal/session`, `internal/history`). Captures are
    committed to the run and to `.apic/session.json` for the environment,
    and the cookie jar to `.apic/cookies.json`, so the next invocation
@@ -93,7 +96,7 @@ flowchart LR
 - `internal/phrase`: `# @step` phrase to regex
 - `internal/bdd`: the `apic test` machinery. Godog suite, step vocabulary (`steps.go`), phrase registration, JSON matching, cucumber-report summary
 - `internal/lsp`: `apic lsp`, the language server. JSON-RPC 2.0 with the protocol's framing is written out in `jsonrpc.go` rather than taken from a library; diagnostics come from `project.LoadOverlay` and `Validate` over the open buffers, hover from `Describe`, so an editor sees exactly what the CLI would report
-- `internal/snippet`, `internal/curlimport`, `internal/openapi`, `internal/postman`, `internal/mcp`: the `curl`/`snippet`, `import`, `mock` and `mcp` commands. The OpenAPI reader is a small yaml.Node walker (`model.go`) with local `$ref` resolution and the Postman reader a hand-written model; neither uses a library for its format. `openapi/mock.go` serves the same document as a stateless mock for `apic mock`: the response walker reuses the example builder `import` uses for request bodies, and the routes are `net/http` `ServeMux` patterns, so it adds no dependency
+- `internal/snippet`, `internal/curlimport`, `internal/openapi`, `internal/postman`, `internal/mcp`: the `curl`/`snippet`, `import`, `mock` and `mcp` commands. The OpenAPI reader is a small yaml.Node walker (`model.go`) with local `$ref` resolution and the Postman reader a hand-written model; neither uses a library for its format. `openapi/mock.go` serves the same document as a stateless mock for `apic mock`: the response walker reuses the example builder `import` uses for request bodies, and the routes are `net/http` `ServeMux` patterns, so it adds no dependency. `openapi/contract.go` reads it a third time, to check a response against its operation: the schemas are rewritten as JSON Schema 2020-12 (`components/schemas` becomes `$defs`, 3.0's `nullable` and boolean exclusive bounds are translated) and validated by the library `matchesSchema` already uses; `runner/contract.go` loads it and turns a finding into an assertion result
 - `internal/cli`: cobra commands, including `demo`, `mock` (the two local servers share `serve.go`), `init`, `fmt` and `ui`
 - `internal/ui`: the `apic ui` terminal UI. Model/update/view live in `ui.go`, `list.go`, `panes.go` and `run.go`, key bindings in `keys.go`, and its own small terminal layer in `term.go` (input decoding), `viewport.go` and `program.go` (event loop). Tests drive `Update`/`View` directly, so no terminal is needed
 - `internal/demoapi`: fake in-memory API (auth, API key, a todos CRUD resource with filtering and validation, polled jobs, multipart upload, GraphQL, a CSV report, a slow route, health; the route list is on `New`) and its embedded example project (`project/`), backing the `apic demo` command and its test suite. Every route exists so a lesson or a guide has something offline to run against; keep the project's requests and `features/todos.feature` in step with it

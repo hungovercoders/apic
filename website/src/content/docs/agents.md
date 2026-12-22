@@ -54,7 +54,13 @@ The `--json` shape is stable:
 `response.body` is parsed JSON when the body is JSON, otherwise a string;
 a body that is not text comes as base64 with `"body_encoding": "base64"`
 beside it, and `saved_to` says where a `>> file` line wrote it. `errors`
-appears only when something failed, as a list of messages.
+appears only when something failed, as a list of messages. In a project
+that checks its responses against an OpenAPI document (`openapi:` in
+`apic.yaml`, or `--openapi`), `asserts` has one more entry per response,
+`{"expr": "openapi GET /users/{id}", "pass": true}`; a failed one says how
+the response departs from the document in `error` (status, content type)
+or `actual` (the body). See
+[the CLI reference](cli.md#checking-responses-against-an-openapi-document).
 `request.auth` names the auth type applied (`aws`, `oauth2` and so on) without
 exposing credentials, and sensitive request headers are shown as `***`;
 see [auth.md](auth.md). URL, body and captures are real values so an agent
@@ -267,7 +273,10 @@ localhost, so `apic run <id> -C api --var baseUrl=http://localhost:8090`
 proves the requests match the contract before the backend exists; a
 `Prefer: code=404` header line asks for a documented error response. It
 proves nothing about the API itself, so point `baseUrl` at the real one
-when there is one. See [`apic mock`](cli.md#apic-mock).
+when there is one, and add `--openapi openapi.yaml`: every response is
+then checked against the document's statuses, content types and schemas,
+with no assertion to write. See [`apic mock`](cli.md#apic-mock) and
+[checking responses against an OpenAPI document](cli.md#checking-responses-against-an-openapi-document).
 
 ## Reading these docs as an agent
 

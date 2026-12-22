@@ -4,6 +4,10 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- Responses can be checked against the OpenAPI document that describes the API. `openapi: openapi.yaml` in `apic.yaml`, or `--openapi openapi.yaml` on any command that sends requests, checks every response's status, content type and JSON body against its operation and reports it beside the request's own assertions as `openapi GET /todos/{id}`; a response that departs from the document fails the request, exit 1. Nothing changes in the `.http` files, and a request whose path is not in the document is left alone. It applies to `apic run`, `apic test`, `apic ui`, the MCP tools and the editor; `--no-openapi` switches it off for one command. OpenAPI 3.0 and 3.1 are read. A document that cannot be used is the new `E216`.
+
 ### Changed
 
 - The `api-design` and `api-security` skills are now `apic-design` and `apic-security`, so they no longer share a name with the generic `api-security` skill an agent may also have installed. `apic skill` and `apic skill install --skill` still accept the old names. A project that installed them before keeps the old directories under `.claude/skills` and `.agents/skills`: delete those and run `apic skill install --all` again.

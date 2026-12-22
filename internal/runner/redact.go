@@ -135,5 +135,8 @@ func (r Result) DisplayAsserts() []assert.Result {
 // RedactExpr keeps the selector and operator of an assertion expression and
 // hides the expected value.
 func RedactExpr(expr string) string {
+	if strings.HasPrefix(expr, ContractExpr+" ") {
+		return expr // the contract check names an operation of the document, not a value
+	}
 	return assert.Redact(expr, Masked)
 }

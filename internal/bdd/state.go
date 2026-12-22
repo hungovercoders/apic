@@ -39,6 +39,8 @@ type Config struct {
 	CACert     string // --cacert, --cert and --key
 	Cert       string
 	Key        string
+	OpenAPI    string // --openapi and --no-openapi
+	NoOpenAPI  bool
 	Proxy      string // --proxy and --no-proxy
 	NoProxy    bool
 	CheckHost  func(*url.URL) error // runner.Options.CheckHost, for a server running features for a caller
@@ -258,7 +260,7 @@ func (c *Config) scenarioWith(env string, store *session.Store, jar *session.Jar
 		vars[k] = v
 	}
 	opts := runner.Options{Env: env, Vars: vars, Timeout: c.Timeout, Insecure: c.Insecure, Redact: c.Redact, Cookies: c.Cookies,
-		CACert: c.CACert, Cert: c.Cert, Key: c.Key, Proxy: c.Proxy, NoProxy: c.NoProxy, NoHistory: true, CheckHost: c.CheckHost}
+		CACert: c.CACert, Cert: c.Cert, Key: c.Key, Proxy: c.Proxy, NoProxy: c.NoProxy, OpenAPI: c.OpenAPI, NoOpenAPI: c.NoOpenAPI, NoHistory: true, CheckHost: c.CheckHost}
 	if store != nil {
 		opts.Session = store
 	} else if !c.UseSession {

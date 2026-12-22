@@ -33,6 +33,7 @@ import (
 	"github.com/hungovercoders/apic/internal/env"
 	"github.com/hungovercoders/apic/internal/history"
 	"github.com/hungovercoders/apic/internal/httpfile"
+	"github.com/hungovercoders/apic/internal/openapi"
 	"github.com/hungovercoders/apic/internal/project"
 	"github.com/hungovercoders/apic/internal/selector"
 	"github.com/hungovercoders/apic/internal/session"
@@ -87,6 +88,11 @@ type Options struct {
 	// every request directly, whatever is configured.
 	Proxy   string
 	NoProxy bool
+	// OpenAPI is the --openapi flag: an OpenAPI 3 document every response
+	// is checked against, which beats apic.yaml's openapi; NoOpenAPI
+	// (--no-openapi) checks against none, whatever is configured.
+	OpenAPI   string
+	NoOpenAPI bool
 	// NoHistory records no responses whatever apic.yaml's history says:
 	// `apic test` and the iterations of `apic run --data` set it, so a
 	// test suite or a data file does not push a request's history out.
@@ -158,6 +164,7 @@ type Runner struct {
 	// Tests set it to pin `$timestamp` and friends.
 	Now      func() time.Time
 	proxy    *proxySettings    // --proxy or apic.yaml's proxy; nil means the environment
+	contract *openapi.Contract // --openapi or apic.yaml's openapi; nil checks nothing
 	digest   *auth.DigestState // Digest challenges seen this invocation, per server
 	results  map[string]*Result
 	captured map[string]string
@@ -203,15 +210,7 @@ func New(p *project.Project, opts Options) (*Runner, error) {
 		}
 		return nil, usagef(CodeEnvironment, "environment %q requested but no %s found in %s", opts.Env, env.PublicFile, p.Root)
 	}
-	// Flag paths are the user's own, relative to where they typed them,
-	// which absolute paths tell apart from the project's confined ones.
-	for _, p := range []*string{&opts.CACert, &opts.Cert, &opts.Key} {
-		if *p != "" {
-			if abs, err := filepath.Abs(*p); err == nil {
-				*p = abs
-			}
-		}
-	}
+	absFlagPaths(&opts)
 	r := &Runner{Project: p, Envs: envs, Opts: opts, Stderr: os.Stderr, results: map[string]*Result{}, captured: map[string]string{}, sleep: sleepCtx, digest: auth.NewDigestState()}
 	if raw, fromFlag := opts.Proxy, opts.Proxy != ""; raw != "" || p.Config.Proxy != "" {
 		if raw == "" {
@@ -222,6 +221,9 @@ func New(p *project.Project, opts Options) (*Runner, error) {
 			return nil, err
 		}
 		r.proxy = &proxySettings{url: u, source: proxySource(fromFlag), noProxy: p.Config.NoProxy}
+	}
+	if r.contract, err = loadContract(p, opts); err != nil {
+		return nil, err
 	}
 	switch {
 	case opts.Session != nil:
@@ -247,6 +249,19 @@ func New(p *project.Project, opts Options) (*Runner, error) {
 		}
 	}
 	return r, nil
+}
+
+// absFlagPaths makes the paths that came from flags absolute. They are
+// the user's own, relative to where they typed them, which absolute paths
+// tell apart from the project's confined ones.
+func absFlagPaths(opts *Options) {
+	for _, p := range []*string{&opts.CACert, &opts.Cert, &opts.Key, &opts.OpenAPI} {
+		if *p != "" {
+			if abs, err := filepath.Abs(*p); err == nil {
+				*p = abs
+			}
+		}
+	}
 }
 
 // Resolved is a request with every placeholder substituted.
@@ -1472,6 +1487,7 @@ func (r *Runner) attempt(ctx context.Context, req *httpfile.Request, resolved *R
 	view, encoding := jsonOrString(data)
 	result.Response = &Response{Status: raw.Status, StatusText: raw.StatusText, Headers: flatHeaders(httpResp.Header), Body: view, BodyEncoding: encoding, DurationMs: dur.Milliseconds(), Size: len(data), Proto: httpResp.Proto, Timings: trace.timings(dur)}
 	result.evaluate(captures, asserts, schemas)
+	result.conform(r.contract, httpResp, data)
 	return result, nil
 }
 

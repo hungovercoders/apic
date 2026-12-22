@@ -66,11 +66,16 @@ type Config struct {
 	NoProxy []string `yaml:"noProxy"`
 	// MaxBodyBytes caps how much of a response apic will read into memory.
 	// Zero means the built-in default; see runner.DefaultMaxBodyBytes.
-	MaxBodyBytes int64      `yaml:"maxBodyBytes"`
-	Auth         AuthConfig `yaml:"auth"`
-	Test         TestConfig `yaml:"test"`
-	TLS          TLSConfig  `yaml:"tls"`
-	Lint         LintConfig `yaml:"lint"`
+	MaxBodyBytes int64 `yaml:"maxBodyBytes"`
+	// OpenAPI is an OpenAPI 3 document, relative to the project root,
+	// that every response is checked against: its status, its content
+	// type and its JSON body. `--openapi` beats it and `--no-openapi`
+	// switches it off for one command.
+	OpenAPI string     `yaml:"openapi"`
+	Auth    AuthConfig `yaml:"auth"`
+	Test    TestConfig `yaml:"test"`
+	TLS     TLSConfig  `yaml:"tls"`
+	Lint    LintConfig `yaml:"lint"`
 }
 
 // TLSConfig is the `tls:` section of apic.yaml. Paths are relative to the

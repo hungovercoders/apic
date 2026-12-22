@@ -1,0 +1,214 @@
+package runner
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/hungovercoders/apic/internal/project"
+)
+
+const todosAPI = `openapi: 3.0.3
+info: {title: Todos, version: "1"}
+paths:
+  /todos/{id}:
+    get:
+      responses:
+        "200":
+          description: One todo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, title]
+                properties:
+                  id: {type: integer}
+                  title: {type: string}
+        "404":
+          description: Not there
+`
+
+// contractProject is a project whose requests go to a server that answers
+// /todos/1 as documented, /todos/2 with the wrong type, /todos/3 with a
+// status the document does not have, and /token outside the document.
+func contractProject(t *testing.T, config string) *project.Project {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/todos/1":
+			_, _ = w.Write([]byte(`{"id": 1, "title": "milk"}`))
+		case "/todos/2":
+			_, _ = w.Write([]byte(`{"id": "s3cret", "title": "milk"}`))
+		case "/todos/3":
+			w.WriteHeader(http.StatusInternalServerError)
+		case "/moved":
+			http.Redirect(w, r, "/todos/2", http.StatusFound)
+		default:
+			_, _ = w.Write([]byte(`{"token": "t"}`))
+		}
+	}))
+	t.Cleanup(srv.Close)
+	dir := t.TempDir()
+	files := map[string]string{
+		"openapi.yaml": todosAPI,
+		"api.http": `
+# @name good
+# @assert status == 200
+GET ` + srv.URL + `/todos/1
+
+###
+# @name wrong-type
+GET ` + srv.URL + `/todos/2
+
+###
+# @name wrong-status
+GET ` + srv.URL + `/todos/3
+
+###
+# @name moved
+GET ` + srv.URL + `/moved
+
+###
+# @name token
+GET ` + srv.URL + `/token
+`,
+	}
+	if config != "" {
+		files["apic.yaml"] = config
+	}
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p, err := project.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func runNamed(t *testing.T, r *Runner, name string) *Result {
+	t.Helper()
+	req, err := r.Project.Lookup(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := r.Run(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res
+}
+
+// With `openapi:` in apic.yaml every response is checked against the
+// document and reported beside the request's own assertions.
+func TestResponsesAreCheckedAgainstTheOpenAPIDocument(t *testing.T) {
+	p := contractProject(t, "openapi: openapi.yaml\n")
+	r, err := New(p, Options{NoSession: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	good := runNamed(t, r, "good")
+	if !good.OK || len(good.Asserts) != 2 || good.Asserts[1].Expr != "openapi GET /todos/{id}" || !good.Asserts[1].Pass {
+		t.Fatalf("good: %+v", good.Asserts)
+	}
+
+	wrong := runNamed(t, r, "wrong-type")
+	if wrong.OK || len(wrong.Asserts) != 1 {
+		t.Fatalf("wrong-type: %+v", wrong)
+	}
+	if a := wrong.Asserts[0]; a.Pass || a.Error != "" || !strings.Contains(a.Actual, "id") {
+		t.Errorf("wrong-type: %+v", a)
+	}
+
+	status := runNamed(t, r, "wrong-status")
+	if a := status.Asserts[0]; status.OK || a.Error != "status 500 is not documented (documented: 200, 404)" {
+		t.Errorf("wrong-status: %+v", a)
+	}
+
+	// A redirect is checked as the request that was answered.
+	moved := runNamed(t, r, "moved")
+	if moved.OK || moved.Asserts[0].Expr != "openapi GET /todos/{id}" {
+		t.Errorf("moved: %+v", moved.Asserts)
+	}
+
+	// A path the document does not have is not its business.
+	if token := runNamed(t, r, "token"); !token.OK || len(token.Asserts) != 0 {
+		t.Errorf("token: %+v", token.Asserts)
+	}
+}
+
+// What the body got wrong may quote the body, so --redact masks it; the
+// operation and a status problem are not values and stay.
+func TestRedactKeepsTheOperationAndHidesTheBody(t *testing.T) {
+	p := contractProject(t, "openapi: openapi.yaml\n")
+	r, err := New(p, Options{NoSession: true, Redact: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := json.Marshal(runNamed(t, r, "wrong-type"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := string(out); strings.Contains(s, "s3cret") || !strings.Contains(s, `"expr":"openapi GET /todos/{id}"`) {
+		t.Errorf("redacted result: %s", s)
+	}
+	out, _ = json.Marshal(runNamed(t, r, "wrong-status"))
+	if !strings.Contains(string(out), "status 500 is not documented") {
+		t.Errorf("redacted status problem: %s", out)
+	}
+}
+
+// The flag beats apic.yaml, --no-openapi beats both, and no document
+// means no check.
+func TestWhichOpenAPIDocumentIsUsed(t *testing.T) {
+	p := contractProject(t, "")
+	spec := filepath.Join(p.Root, "openapi.yaml")
+	for name, tc := range map[string]struct {
+		config  string
+		opts    Options
+		checked bool
+	}{
+		"none":           {},
+		"the flag":       {opts: Options{OpenAPI: spec}, checked: true},
+		"apic.yaml":      {config: "openapi.yaml", checked: true},
+		"--no-openapi":   {config: "openapi.yaml", opts: Options{OpenAPI: spec, NoOpenAPI: true}},
+		"flag over yaml": {config: "missing.yaml", opts: Options{OpenAPI: spec}, checked: true},
+	} {
+		p.Config.OpenAPI = tc.config
+		tc.opts.NoSession = true
+		r, err := New(p, tc.opts)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got := len(runNamed(t, r, "good").Asserts) == 2; got != tc.checked {
+			t.Errorf("%s: checked = %v, want %v", name, got, tc.checked)
+		}
+	}
+}
+
+// A document that cannot be used stops the run before anything is sent,
+// with its own code.
+func TestAnUnusableOpenAPIDocumentStopsTheRun(t *testing.T) {
+	p := contractProject(t, "")
+	if err := os.WriteFile(filepath.Join(p.Root, "bad.yaml"), []byte("swagger: \"2.0\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, config := range []string{"missing.yaml", "bad.yaml", "../outside.yaml"} {
+		p.Config.OpenAPI = config
+		_, err := New(p, Options{NoSession: true})
+		var ue *UsageError
+		if !errors.As(err, &ue) || ue.Code != CodeOpenAPI {
+			t.Errorf("%s: %v", config, err)
+		}
+	}
+}

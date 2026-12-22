@@ -4,6 +4,10 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-22
+
+One change may need action when upgrading, under Changed below: `apic mock` now refuses a request that breaks the OpenAPI document, where it used to answer anything. `--no-validate` brings the old answers back.
+
 ### Added
 
 - `--openapi-base`, and `openapiBase:` in `apic.yaml`, say where the OpenAPI document's paths sit when the API is served under a prefix the document does not name, as a local stack serves `/_aws/execute-api/<id>/v0/beers` for `/v0/beers`. It takes a URL or a path and may hold `{{variables}}`, so `--openapi-base '{{baseUrl}}'` covers a prefix known only at run time without rewriting the document.
@@ -138,7 +142,8 @@ The first release: `.http` files run from the terminal, CI or an AI agent, with 
 - `apic ui`, a terminal UI with its own terminal layer, and `apic demo`, an offline API and project to try everything on.
 - `apic skill` and `apic init` carry the Agent Skill that briefs an AI agent on all of the above.
 
-[Unreleased]: https://github.com/hungovercoders/apic/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/hungovercoders/apic/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/hungovercoders/apic/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/hungovercoders/apic/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/hungovercoders/apic/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/hungovercoders/apic/compare/v0.2.0...v0.3.0

@@ -46,7 +46,7 @@ func TestSkillPrintsTheEmbeddedSkill(t *testing.T) {
 // The pack's other skills are printed by name, and a name that is not in
 // the pack is a usage error that lists what is.
 func TestSkillPrintsTheNamedSkill(t *testing.T) {
-	for _, name := range []string{"api-design", "api-security"} {
+	for _, name := range []string{"apic-design", "apic-security"} {
 		code, out, errb := execute(t, "skill", name)
 		if code != 0 || !strings.HasPrefix(out, "---\nname: "+name+"\n") {
 			t.Fatalf("%s: code=%d err=%s out=%.80q", name, code, errb, out)
@@ -59,7 +59,7 @@ func TestSkillPrintsTheNamedSkill(t *testing.T) {
 			t.Fatalf("apic skill %s differs from skills/%s/SKILL.md", name, name)
 		}
 	}
-	code, out, errb := execute(t, "--json", "skill", "api-security")
+	code, out, errb := execute(t, "--json", "skill", "apic-security")
 	var got struct {
 		Name  string            `json:"name"`
 		Files map[string]string `json:"files"`
@@ -67,12 +67,17 @@ func TestSkillPrintsTheNamedSkill(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &got); err != nil || code != 0 {
 		t.Fatalf("code=%d %v err=%s: %s", code, err, errb, out)
 	}
-	if got.Name != "api-security" || !strings.Contains(got.Files["references/checks.md"], "## Release checklist") {
+	if got.Name != "apic-security" || !strings.Contains(got.Files["references/checks.md"], "## Release checklist") {
 		t.Fatalf("json: name=%s files=%v", got.Name, slices.Sorted(maps.Keys(got.Files)))
 	}
 	code, _, errb = execute(t, "--json", "skill", "api-desing")
-	if code != 2 || !strings.Contains(errb, `"code":"E203"`) || !strings.Contains(errb, "api-design") {
+	if code != 2 || !strings.Contains(errb, `"code":"E203"`) || !strings.Contains(errb, "apic-design") {
 		t.Fatalf("unknown skill: code=%d err=%s", code, errb)
+	}
+	// The pack's former names still print the skill under its name now.
+	code, out, errb = execute(t, "--json", "skill", "api-security")
+	if err := json.Unmarshal([]byte(out), &got); err != nil || code != 0 || got.Name != "apic-security" {
+		t.Fatalf("former name: code=%d %v err=%s name=%s", code, err, errb, got.Name)
 	}
 }
 
@@ -83,7 +88,7 @@ func TestSkillInstallWritesOnceAndReportsUnchanged(t *testing.T) {
 		t.Fatalf("code=%d err=%s", code, errb)
 	}
 	for _, rel := range []string{".claude/skills/apic/SKILL.md", ".claude/skills/apic/references/cheatsheet.md", ".agents/skills/apic/SKILL.md", ".agents/skills/apic/references/cheatsheet.md",
-		".claude/skills/api-design/SKILL.md", ".claude/skills/api-design/references/openapi.md", ".agents/skills/api-security/SKILL.md", ".agents/skills/api-security/references/owasp-api-top-10.md"} {
+		".claude/skills/apic-design/SKILL.md", ".claude/skills/apic-design/references/openapi.md", ".agents/skills/apic-security/SKILL.md", ".agents/skills/apic-security/references/owasp-api-top-10.md"} {
 		path := filepath.Join(dir, filepath.FromSlash(rel))
 		if _, err := os.Stat(path); err != nil {
 			t.Errorf("%s not written: %v", rel, err)
@@ -136,18 +141,18 @@ func TestSkillInstallWritesOnceAndReportsUnchanged(t *testing.T) {
 	// --skill picks part of the pack, a name given twice counts once, and
 	// an unknown name is refused before anything is written.
 	some := t.TempDir()
-	code, out, errb = execute(t, "--json", "skill", "install", some, "--skill", "apic", "--skill", "api-security", "--skill", "apic")
+	code, out, errb = execute(t, "--json", "skill", "install", some, "--skill", "apic", "--skill", "apic-security", "--skill", "apic")
 	if code != 0 {
 		t.Fatalf("--skill: code=%d err=%s", code, errb)
 	}
 	if err := json.Unmarshal([]byte(out), &got); err != nil {
 		t.Fatal(err)
 	}
-	want := (len(skills.Paths("apic")) + len(skills.Paths("api-security"))) * len(SkillDirs)
-	if len(got.Written) != want || len(got.Unchanged) != 0 || slices.ContainsFunc(got.Written, func(p string) bool { return strings.Contains(p, "api-design") }) {
-		t.Errorf("--skill apic --skill api-security --skill apic: written %v unchanged %v", got.Written, got.Unchanged)
+	want := (len(skills.Paths("apic")) + len(skills.Paths("apic-security"))) * len(SkillDirs)
+	if len(got.Written) != want || len(got.Unchanged) != 0 || slices.ContainsFunc(got.Written, func(p string) bool { return strings.Contains(p, "apic-design") }) {
+		t.Errorf("--skill apic --skill apic-security --skill apic: written %v unchanged %v", got.Written, got.Unchanged)
 	}
-	if code, _, errb = execute(t, "skill", "install", some, "--skill", "nope"); code != 2 || !strings.Contains(errb, "E203") || !strings.Contains(errb, "api-design") {
+	if code, _, errb = execute(t, "skill", "install", some, "--skill", "nope"); code != 2 || !strings.Contains(errb, "E203") || !strings.Contains(errb, "apic-design") {
 		t.Errorf("--skill nope: code=%d err=%s", code, errb)
 	}
 }
@@ -249,8 +254,8 @@ func TestInitWritesTheSkillUnlessAskedNotTo(t *testing.T) {
 		t.Error(err)
 	}
 	// init writes the apic skill alone; the pack is `apic skill install --all`.
-	if _, err := os.Stat(filepath.Join(dir, ".agents", "skills", "api-design")); !os.IsNotExist(err) {
-		t.Error("init should not write api-design")
+	if _, err := os.Stat(filepath.Join(dir, ".agents", "skills", "apic-design")); !os.IsNotExist(err) {
+		t.Error("init should not write apic-design")
 	}
 	// An edited copy is kept on a second init, like every other file, and
 	// reported as skipped; --force replaces it, as `apic skill install`

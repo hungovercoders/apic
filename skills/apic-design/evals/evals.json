@@ -1,6 +1,6 @@
 {
-  "skill_name": "api-design",
-  "notes": "One task that shows what the design skill changes. `task agent:eval` (scripts/agenteval) runs it against a fresh `apic demo` project through the Claude Code CLI, once with the apic and api-design skills installed and once with the apic skill alone, so the lift measured is the design knowledge rather than knowing how to run apic. The verify command proves the document with apic itself: `apic import` reads it, and `apic mock` serves it on a port picked from the shell's pid, polled until it answers, so a probe can ask for the documented 404 and 422 (a `Prefer: code=` header) and for example bodies with the fields the real API has. Ids are unique across every skill's evals file. <dir> in the prompt is the project's path.",
+  "skill_name": "apic-design",
+  "notes": "One task that shows what the design skill changes. `task agent:eval` (scripts/agenteval) runs it against a fresh `apic demo` project through the Claude Code CLI, once with the apic and apic-design skills installed and once with the apic skill alone, so the lift measured is the design knowledge rather than knowing how to run apic. The verify command proves the document with apic itself: `apic import` reads it, and `apic mock` serves it on a port picked from the shell's pid, polled until it answers, so a probe can ask for the documented 404 and 422 (a `Prefer: code=` header) and for example bodies with the fields the real API has. Ids are unique across every skill's evals file. <dir> in the prompt is the project's path.",
   "evals": [
     {
       "id": 3,

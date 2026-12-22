@@ -156,7 +156,7 @@ interactive command; never run it from an agent.
 This skill is about calling an API. When the task is to design one
 (routes, status codes, errors, pagination, versioning, the OpenAPI
 document) or to secure one (authentication, authorisation, input limits,
-headers, the OWASP API Security Top 10), read the `api-design` or
-`api-security` skill installed beside this one, or print it with
-`apic skill api-design`; each turns its rules into requests and scenarios
+headers, the OWASP API Security Top 10), read the `apic-design` or
+`apic-security` skill installed beside this one, or print it with
+`apic skill apic-design`; each turns its rules into requests and scenarios
 this skill then runs.

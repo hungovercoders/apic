@@ -144,18 +144,18 @@ func TestLoadEvalsHasChecks(t *testing.T) {
 // skills it has the apic skill, so what is measured is the knowledge.
 func TestInstallArgsIsolateTheSkill(t *testing.T) {
 	apic := Eval{Skill: "apic"}
-	design := Eval{Skill: "api-design"}
+	design := Eval{Skill: "apic-design"}
 	if got := installArgs(apic, "with"); strings.Join(got, " ") != "--skill apic --skill apic" {
 		t.Errorf("apic with: %v", got)
 	}
 	if got := installArgs(apic, "without"); got != nil {
 		t.Errorf("apic without: %v", got)
 	}
-	if got := installArgs(design, "with"); strings.Join(got, " ") != "--skill apic --skill api-design" {
-		t.Errorf("api-design with: %v", got)
+	if got := installArgs(design, "with"); strings.Join(got, " ") != "--skill apic --skill apic-design" {
+		t.Errorf("apic-design with: %v", got)
 	}
 	if got := installArgs(design, "without"); strings.Join(got, " ") != "--skill apic" {
-		t.Errorf("api-design without: %v", got)
+		t.Errorf("apic-design without: %v", got)
 	}
 }
 

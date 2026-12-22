@@ -19,8 +19,8 @@ sample projects CI validates and format-checks; `editors/vscode/` is the
 extension, released on its own `vscode-v*` tags; `setup-apic/` the GitHub
 Action; `skills/` the pack of Agent Skills users install into their own
 projects, one directory each (`apic` on using apic, with a hand-written
-`SKILL.md` and a generated `references/cheatsheet.md`; `api-design` and
-`api-security` on building and securing the API, hand-written with their
+`SKILL.md` and a generated `references/cheatsheet.md`; `apic-design` and
+`apic-security` on building and securing the API, hand-written with their
 references), embedded by `skills/embed.go` for `apic skill` and `apic init`;
 `website/` is [apic.sh](https://apic.sh/), the user docs, with the course
 under `src/content/docs/learn/`; `docs/` is reference for working on apic

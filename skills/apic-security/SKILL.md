@@ -1,5 +1,5 @@
 ---
-name: api-security
+name: apic-security
 description: Secure an HTTP API you own or are authorised to test, and prove it with apic, authentication and token handling, authorisation on every object, property and function, input validation and resource limits, security headers and CORS, secrets and logging, and the OWASP API Security Top 10, each control written as an `.http` request or Gherkin scenario that fails when the control is missing. Use whenever the user asks whether an API is secure, is adding login, API keys or OAuth2, reviewing or hardening an endpoint before release, handling tokens or secrets in requests, or wants security checks in CI, even when they do not name apic.
 ---
 
@@ -9,7 +9,10 @@ A security control that nothing exercises decays. This skill turns each
 control into a request whose expected answer is a refusal (401, 403,
 400, 413, 415, 429), kept in the project's `.http` files and features and
 run on every change, so a regression fails CI like any other. The `apic`
-skill beside this one has the commands; `api-design` has the contract.
+skill beside this one has the commands; `apic-design` has the contract.
+For a security review that goes beyond what a request can show (threat
+modelling, findings ranked by severity), the generic `api-security`
+skill goes deeper; this one turns each control into a request that fails while the control is missing.
 [references/owasp-api-top-10.md](references/owasp-api-top-10.md) expands
 each risk below, [references/checks.md](references/checks.md) is the bank
 of ready requests and scenarios.

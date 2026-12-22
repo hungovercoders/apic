@@ -75,7 +75,7 @@ export, an MCP server and a terminal UI (apic ui).
 Try it with nothing set up:  apic ui --demo
 
 For AI agents: apic skill prints the briefing an agent should read before
-working with a project (apic skill api-design and api-security brief it on
+working with a project (apic skill apic-design and apic-security brief it on
 the API itself), apic skill install writes it into the project (--all the
 three), and apic mcp serves the project as tools.
 

@@ -112,7 +112,7 @@ declares no environment `url` on purpose: the slopstopper checks that run on
 - `task skill`: regenerate `skills/apic/references/cheatsheet.md` from the
   site's `cheatsheet.md` with absolute links (`scripts/skilldocs`; a test
   fails when it is stale). Each `SKILL.md` under `skills/` (`apic`,
-  `api-design`, `api-security`) is a briefing an agent reads on demand:
+  `apic-design`, `apic-security`) is a briefing an agent reads on demand:
   keep it under 200 lines, point at its `references/` for detail, and
   know that the same test fails on an `apic <word>` that is not a command,
   a `references/` link that is not in the skill, or a `name:` that is not
@@ -126,7 +126,7 @@ declares no environment `url` on purpose: the slopstopper checks that run on
   fresh `apic demo` projects, with and without the skill, scoring the
   transcript (task outcome by a `verify` command, files changed, secret
   files read, requests sent, selector errors hit). The baseline for the
-  `apic` skill has no skill; for `api-design` and `api-security` it has
+  `apic` skill has no skill; for `apic-design` and `apic-security` it has
   the `apic` skill, so the lift measured is the knowledge. Eval ids are
   unique across the files (they name the result directories and `-only`),
   and a test fails when a skill has no evals file. It makes real model calls (about 40

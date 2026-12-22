@@ -27,7 +27,7 @@ features/smoke.feature to run with apic test, the apic Agent Skill under
 .claude/skills and .agents/skills so an AI agent working in the project
 knows how to use apic (see apic skill; --no-skill leaves it out, apic
 skill install refreshes it, and apic skill install --all adds the
-api-design and api-security skills), and a .mcp.json registering apic
+apic-design and apic-security skills), and a .mcp.json registering apic
 mcp for the agents that read it
 (--no-mcp leaves it out; apic mcp install writes it elsewhere). Existing
 files are left alone unless --force is given, an apic entry already in

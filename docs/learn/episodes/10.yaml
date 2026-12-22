@@ -93,7 +93,7 @@ shots:
       Type "apic run add-book list-books -C books-api | tail -4" Enter Sleep 4s
       Type "apic run list-books -C books-api | head -10" Enter Sleep 5s
     say:
-      - "Add a book, then list the books. Both pass, and the list still holds one book, the schema's example. The mock keeps no state and validates nothing you send."
+      - "Add a book, then list the books. Both pass, and the list still holds one book, the schema's example. The mock keeps no state. It does read what you send: a request the document does not allow is refused, with what broke."
       - "So be clear about what green proves here. The requests and the document agree: the paths, the methods, the status codes and the shapes. It proves nothing about the API, because there is none yet. When the backend exists, change the base URL, and the same files test it."
 
   - chapter: Checkpoint and exercise

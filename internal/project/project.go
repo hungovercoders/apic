@@ -71,11 +71,15 @@ type Config struct {
 	// that every response is checked against: its status, its content
 	// type and its JSON body. `--openapi` beats it and `--no-openapi`
 	// switches it off for one command.
-	OpenAPI string     `yaml:"openapi"`
-	Auth    AuthConfig `yaml:"auth"`
-	Test    TestConfig `yaml:"test"`
-	TLS     TLSConfig  `yaml:"tls"`
-	Lint    LintConfig `yaml:"lint"`
+	OpenAPI string `yaml:"openapi"`
+	// OpenAPIBase is where that document's paths sit when the API is
+	// served under a prefix the document does not name: a URL or a path,
+	// with {{variables}} allowed. `--openapi-base` beats it.
+	OpenAPIBase string     `yaml:"openapiBase"`
+	Auth        AuthConfig `yaml:"auth"`
+	Test        TestConfig `yaml:"test"`
+	TLS         TLSConfig  `yaml:"tls"`
+	Lint        LintConfig `yaml:"lint"`
 }
 
 // TLSConfig is the `tls:` section of apic.yaml. Paths are relative to the

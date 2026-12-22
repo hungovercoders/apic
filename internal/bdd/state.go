@@ -27,24 +27,27 @@ import (
 
 // Config is shared by every scenario in a run.
 type Config struct {
-	Project    *project.Project
-	Env        string
-	Vars       map[string]string
-	UseSession bool // read and write .apic/session.json instead of an isolated in-memory session
-	Timeout    time.Duration
-	Insecure   bool
-	Redact     bool
-	Cookies    bool // keep a cookie jar (in memory per scenario, shared on disk under UseSession)
-	Stderr     io.Writer
-	CACert     string // --cacert, --cert and --key
-	Cert       string
-	Key        string
-	OpenAPI    string // --openapi and --no-openapi
-	NoOpenAPI  bool
-	Proxy      string // --proxy and --no-proxy
-	NoProxy    bool
-	CheckHost  func(*url.URL) error // runner.Options.CheckHost, for a server running features for a caller
+	Project     *project.Project
+	Env         string
+	Vars        map[string]string
+	UseSession  bool // read and write .apic/session.json instead of an isolated in-memory session
+	Timeout     time.Duration
+	Insecure    bool
+	Redact      bool
+	Cookies     bool // keep a cookie jar (in memory per scenario, shared on disk under UseSession)
+	Stderr      io.Writer
+	CACert      string // --cacert, --cert and --key
+	Cert        string
+	Key         string
+	OpenAPI     string // --openapi and --no-openapi
+	NoOpenAPI   bool
+	OpenAPIBase string // --openapi-base
+	Proxy       string // --proxy and --no-proxy
+	NoProxy     bool
+	CheckHost   func(*url.URL) error // runner.Options.CheckHost, for a server running features for a caller
 
+	conformed     bool            // a response was checked against the OpenAPI document
+	unchecked     string          // the first warning that one was not, while none had been
 	usageErr      error           // first usage error raised by a step (unknown environment, request or variable)
 	transportErr  error           // first transport error raised by a step
 	secrets       map[string]bool // values that must never appear in reports when Redact is set
@@ -91,6 +94,35 @@ func (c *Config) fail(err error) error {
 	}
 	c.noteError(err)
 	return err
+}
+
+// noteContract records whether a result's response was checked against
+// the OpenAPI document, and the first warning that one was not.
+func (c *Config) noteContract(res *runner.Result) {
+	for _, a := range res.Asserts {
+		if strings.HasPrefix(a.Expr, runner.ContractExpr+" ") {
+			c.conformed = true
+		}
+	}
+	for _, w := range res.Warnings {
+		if c.unchecked == "" && strings.HasPrefix(w, runner.UncheckedPrefix) {
+			c.unchecked = w
+		}
+	}
+}
+
+// warnUnchecked says, once the features have run, that an OpenAPI
+// document was set and no response was checked against it: a suite
+// that passed with nothing checked should not read as a contract kept.
+func (c *Config) warnUnchecked() {
+	if c.conformed || c.unchecked == "" || c.Stderr == nil {
+		return
+	}
+	msg := c.unchecked
+	if c.Redact {
+		msg = c.maskError(msg)
+	}
+	fmt.Fprintln(c.Stderr, "warning: "+msg)
 }
 
 // noteSecrets registers values to mask in redacted reports.
@@ -260,7 +292,7 @@ func (c *Config) scenarioWith(env string, store *session.Store, jar *session.Jar
 		vars[k] = v
 	}
 	opts := runner.Options{Env: env, Vars: vars, Timeout: c.Timeout, Insecure: c.Insecure, Redact: c.Redact, Cookies: c.Cookies,
-		CACert: c.CACert, Cert: c.Cert, Key: c.Key, Proxy: c.Proxy, NoProxy: c.NoProxy, OpenAPI: c.OpenAPI, NoOpenAPI: c.NoOpenAPI, NoHistory: true, CheckHost: c.CheckHost}
+		CACert: c.CACert, Cert: c.Cert, Key: c.Key, Proxy: c.Proxy, NoProxy: c.NoProxy, OpenAPI: c.OpenAPI, NoOpenAPI: c.NoOpenAPI, OpenAPIBase: c.OpenAPIBase, NoHistory: true, CheckHost: c.CheckHost}
 	if store != nil {
 		opts.Session = store
 	} else if !c.UseSession {
@@ -371,6 +403,7 @@ func (s *scenario) runRequests(ctx context.Context, reqs []*httpfile.Request, va
 	}
 	for _, res := range results {
 		s.cfg.noteSecrets(res.Captures)
+		s.cfg.noteContract(res)
 	}
 	if err != nil {
 		var te *runner.TransportError

@@ -12,16 +12,27 @@ import (
 )
 
 func (a *App) mockCmd() *cobra.Command {
-	var port int
+	var (
+		port       int
+		noValidate bool
+	)
 	cmd := &cobra.Command{
 		Use:   "mock <openapi.yaml|openapi.json>",
 		Short: "Serve an OpenAPI 3 document as a mock API, so requests can run before the backend exists",
 		Long: `mock reads an OpenAPI 3 document and serves every operation in it with the
 response the document declares: the first 2xx (else default, else the first),
 a body from its example or built from its schema, and its headers. It keeps
-no state and validates nothing: it is the document read back, so the
-requests apic import wrote from the same document run green against it
-before the API exists.
+no state: it is the document read back, so the requests apic import wrote
+from the same document run green against it before the API exists.
+
+It holds each request to the document before answering: its path, query,
+header and cookie parameters, its body's content type and JSON schema, and
+that an operation with security was sent the credentials it names (that
+they are there, not that they are good ones). A request that departs is
+refused with 401 when
+credentials are missing, else the 400 or 422 the operation documents (400
+when it documents neither), and a JSON body listing what broke. With
+--no-validate it answers whatever it is sent.
 
 A Prefer header line on a request picks another documented response:
 Prefer: code=404 serves that response (its class, or default, when the exact
@@ -32,7 +43,8 @@ The paths are served as written and, when the first server URL has a path
 such as /v1, under that prefix too. The server listens on localhost only.`,
 		Example: `  apic mock openapi.yaml                       # terminal 1
   apic import openapi.yaml -o api              # terminal 2: the requests it describes
-  apic run list-pets -C api --var baseUrl=http://localhost:8090`,
+  apic run list-pets -C api --var baseUrl=http://localhost:8090
+  apic mock openapi.yaml --no-validate         # answer whatever is sent`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			data, err := os.ReadFile(args[0]) //nolint:gosec // the OpenAPI document the user named on the command line
@@ -43,6 +55,7 @@ such as /v1, under that prefix too. The server listens on localhost only.`,
 			if err != nil {
 				return runner.Usagef(runner.CodeMock, "%s: %v", args[0], err)
 			}
+			m.Validate = !noValidate
 			ln, err := listenLocal(port)
 			if err != nil {
 				return err
@@ -56,11 +69,16 @@ such as /v1, under that prefix too. The server listens on localhost only.`,
 					Routes    []openapi.Route `json:"routes"`
 					Skipped   []string        `json:"skipped,omitempty"`
 					Listening bool            `json:"listening"`
-				}{Spec: args[0], URL: url, Routes: m.Routes, Skipped: m.Skipped, Listening: true}); err != nil {
+					Validate  bool            `json:"validate"`
+				}{Spec: args[0], URL: url, Routes: m.Routes, Skipped: m.Skipped, Listening: true, Validate: !noValidate}); err != nil {
 					return err
 				}
 			} else {
-				fmt.Fprintf(a.Stdout, "mock api listening on %s · %s from %s\n", url, plural(len(m.Routes), "route"), args[0])
+				checking := ""
+				if noValidate {
+					checking = " · not validating requests"
+				}
+				fmt.Fprintf(a.Stdout, "mock api listening on %s · %s from %s%s\n", url, plural(len(m.Routes), "route"), args[0], checking)
 				tw := tabwriter.NewWriter(a.Stdout, 0, 0, 2, ' ', 0)
 				for _, r := range m.Routes {
 					fmt.Fprintf(tw, "  %s\t%s\t%d\n", r.Method, r.Path, r.Status)
@@ -75,5 +93,6 @@ such as /v1, under that prefix too. The server listens on localhost only.`,
 		},
 	}
 	cmd.Flags().IntVar(&port, "port", 8090, "port to serve the mock API on")
+	cmd.Flags().BoolVar(&noValidate, "no-validate", false, "answer whatever is sent, rather than refuse a request the document does not allow with a 4xx saying what broke")
 	return cmd
 }

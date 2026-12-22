@@ -4,6 +4,15 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- `--openapi-base`, and `openapiBase:` in `apic.yaml`, say where the OpenAPI document's paths sit when the API is served under a prefix the document does not name, as a local stack serves `/_aws/execute-api/<id>/v0/beers` for `/v0/beers`. It takes a URL or a path and may hold `{{variables}}`, so `--openapi-base '{{baseUrl}}'` covers a prefix known only at run time without rewriting the document.
+- A run with an OpenAPI document that checks nothing now says so. While no response has been checked, a result whose path matched none of the document's carries a warning starting `openapi: not checked: `, in the text output and in `warnings` in `--json`; `apic test` prints it once on stderr. Exit codes are unchanged.
+
+### Changed
+
+- `apic mock` now holds each request to the document before answering it, where it used to answer whatever it was sent: its path, query, header and cookie parameters, its body's content type and JSON schema, and that an operation with `security` was sent the credentials it names. A request that departs gets `401` when credentials are missing, else the `400` or `422` the operation documents (`400` when it documents neither), with a JSON body listing what broke. A run that passed against the mock with a request the document does not allow now fails; `apic mock --no-validate` answers as before. The `--json` startup object gains `validate`.
+
 ## [0.5.0] - 2026-12-22
 
 One change may need action when upgrading, under Changed below: a project that installed the `api-design` and `api-security` skills keeps their old directories until they are deleted. Nothing else changes what an existing project does: responses are checked against an OpenAPI document only once `apic.yaml` or `--openapi` names one.

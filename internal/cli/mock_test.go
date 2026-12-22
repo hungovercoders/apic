@@ -131,3 +131,69 @@ func freeLocalPort(t *testing.T) int {
 	defer func() { _ = ln.Close() }()
 	return ln.Addr().(*net.TCPAddr).Port
 }
+
+// The mock refuses a request the document does not allow, and says in
+// its startup line that it is validating; --no-validate answers it.
+func TestMockValidateRefusesABadRequest(t *testing.T) {
+	spec := filepath.Join(t.TempDir(), "beers.yaml")
+	if err := os.WriteFile(spec, []byte(`
+openapi: 3.0.3
+info: {title: Beers, version: "1"}
+paths:
+  /beers:
+    post:
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name], properties: {name: {type: string}}}
+      responses:
+        "201": {description: created}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer}
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, validate := range []bool{false, true} {
+		port := freeLocalPort(t)
+		app := New()
+		var stdout, stderr bytes.Buffer
+		app.Stdout, app.Stderr = &stdout, &stderr
+		ctx, cancel := context.WithCancel(context.Background())
+		args := []string{"mock", spec, "--port", strconv.Itoa(port), "--json"}
+		want, said := http.StatusUnauthorized, `"validate": true`
+		if !validate {
+			args = append(args, "--no-validate")
+			want, said = http.StatusCreated, `"validate": false`
+		}
+		done := make(chan int, 1)
+		go func() { done <- app.Execute(ctx, args) }()
+		var res *http.Response
+		var err error
+		for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+			res, err = http.Post("http://127.0.0.1:"+strconv.Itoa(port)+"/beers", "application/json", strings.NewReader("{}")) //nolint:noctx // a test against a loopback server this test started
+			if err == nil {
+				break
+			}
+		}
+		if err != nil {
+			cancel()
+			t.Fatalf("mock did not come up: %v (stderr %s)", err, stderr.String())
+		}
+		body, _ := io.ReadAll(res.Body)
+		_ = res.Body.Close()
+		cancel()
+		<-done
+		if res.StatusCode != want {
+			t.Errorf("validate=%v: %d %s, want %d", validate, res.StatusCode, body, want)
+		}
+		if validate && (!strings.Contains(string(body), "security: the operation requires a bearer token") || !strings.Contains(string(body), `missing properties: [\"name\"]`)) {
+			t.Errorf("the refusal: %s", body)
+		}
+		if !strings.Contains(stdout.String(), said) {
+			t.Errorf("validate=%v: the startup line lacks %s: %s", validate, said, stdout.String())
+		}
+	}
+}

@@ -255,9 +255,11 @@ would be overwritten each time; `--report` covers every iteration.
 apic run todos.http --openapi openapi.yaml
 ```
 
-With `--openapi`, or `openapi: openapi.yaml` in `apic.yaml`, every
-response is checked against the document that describes the API, and the
-check is reported beside the request's own assertions:
+This is apic's contract testing: the OpenAPI document is the contract,
+and the API is held to it. With `--openapi`, or `openapi: openapi.yaml`
+in `apic.yaml`, every response is checked against the document that
+describes the API, and the check is reported beside the request's own
+assertions:
 
 ```text
 ✓ status == 200

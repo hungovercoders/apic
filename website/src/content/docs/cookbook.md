@@ -1,6 +1,6 @@
 ---
 title: "Cookbook"
-description: "Worked recipes for the jobs that come up most: real APIs, tokens, CRUD flows, polling, uploads and downloads, redirects, secrets in CI, events, agents and imports."
+description: "Worked recipes for the jobs that come up most: real APIs, tokens, CRUD flows, polling, uploads and downloads, redirects, secrets in CI, events, contract testing, agents and imports."
 ---
 Worked recipes for the jobs that come up most. Each one is self-contained;
 copy the parts you need. Recipes that use the fake API from `apic demo` can
@@ -692,6 +692,7 @@ matter.
 openapi: openapi.yaml
 ```
 
+This is contract testing with the OpenAPI document as the contract.
 Every response is now checked against the document: its status, its
 content type and its JSON body against the schema. The requests need no
 new assertions, and a response the document does not describe fails the

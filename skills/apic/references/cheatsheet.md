@@ -59,7 +59,7 @@ Content-Type: application/json
 | `apic mcp [install]` | Serve the project to agents over MCP, or register the server in `.mcp.json` |
 | `apic lsp` | Language server for any LSP editor ([set-up](https://apic.sh/editors/#any-editor-with-an-lsp-client)) |
 | `apic demo` | Scaffold and serve the bundled fake API |
-| `apic run <target> --openapi <spec>` | Also check every response against an OpenAPI 3 document: status, content type and JSON body (`openapi:` in `apic.yaml` does it for every command) |
+| `apic run <target> --openapi <spec>` | Contract testing: also check every response against an OpenAPI 3 document, its status, content type and JSON body (`openapi:` in `apic.yaml` does it for every command) |
 | `apic mock <spec>` | Serve an OpenAPI 3 document as a stateless mock API; a `Prefer: code=404` header line picks another documented response |
 
 **Targets:** `get-user` (by name) · `users.http` (whole file as a flow) ·

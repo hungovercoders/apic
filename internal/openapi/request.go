@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"gopkg.in/yaml.v3"
@@ -55,7 +56,7 @@ type requestRules struct {
 // checked is a schema of the document, compiled the first time it is used.
 type checked struct {
 	node     *yaml.Node
-	compiled bool
+	once     sync.Once // the mock serves requests at once
 	resolved *jsonschema.Resolved
 	err      error
 }
@@ -439,10 +440,9 @@ func (rules *requestRules) payload(r *http.Request) (string, error) {
 // validate checks a value against a schema of the document. The error
 // is the schema's: it could not be compiled.
 func (rules *requestRules) validate(s *checked, instance any) (string, error) {
-	if !s.compiled {
-		s.compiled = true
+	s.once.Do(func() {
 		s.resolved, s.err = resolveSchema(&converter{d: rules.d, request: true}, s.node, rules.defs)
-	}
+	})
 	if s.err != nil {
 		return "", s.err
 	}

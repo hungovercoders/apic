@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -200,4 +201,30 @@ paths:
 	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "the schema of the request body cannot be used") {
 		t.Errorf("%d %s", rec.Code, rec.Body.String())
 	}
+}
+
+// The mock serves requests at once, and each schema is compiled the
+// first time it is used: the race detector watches this one.
+func TestMockValidateServesRequestsAtOnce(t *testing.T) {
+	m, err := NewMock([]byte(beers))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.Validate = true
+	var wg sync.WaitGroup
+	for range 16 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			req := httptest.NewRequest("POST", "/v0/beers", strings.NewReader(`{"name":"a","style":"b","abv":1}`))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer a")
+			rec := httptest.NewRecorder()
+			m.ServeHTTP(rec, req)
+			if rec.Code != http.StatusCreated {
+				t.Errorf("%d %s", rec.Code, rec.Body.String())
+			}
+		}()
+	}
+	wg.Wait()
 }

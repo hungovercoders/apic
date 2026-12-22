@@ -367,3 +367,33 @@ func TestUnderBase(t *testing.T) {
 		}
 	}
 }
+
+// The warning names the request's path, so --redact masks in it the
+// secret it masks in the URL.
+func TestRedactMasksASecretInTheUncheckedPath(t *testing.T) {
+	p := prefixedProject(t, "")
+	if err := os.WriteFile(filepath.Join(p.Root, "http-client.private.env.json"), []byte(`{"dev": {"key": "s3cr3t-key"}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	api, err := os.ReadFile(filepath.Join(p.Root, "api.http"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(p.Root, "api.http"), append(api, "\n###\n# @name keyed\nGET {{base}}/keys/{{key}}/todos\n"...), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p, err = project.Load(p.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, redact := range []bool{false, true} {
+		r, err := New(p, Options{Env: "dev", NoSession: true, Redact: redact})
+		if err != nil {
+			t.Fatal(err)
+		}
+		res := runNamed(t, r, "keyed")
+		if len(res.Warnings) != 1 || strings.Contains(res.Warnings[0], "s3cr3t-key") == redact || redact != strings.Contains(res.Warnings[0], "/keys/***/todos") {
+			t.Errorf("redact %v: %q", redact, res.Warnings)
+		}
+	}
+}

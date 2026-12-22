@@ -109,7 +109,17 @@ func (r *Runner) unchecked(res *Result) {
 	if r.contractBaseSpec() != "" {
 		hint = "the path is not under the base given with --openapi-base or openapiBase, or is not one the document has"
 	}
-	res.Warnings = append(res.Warnings, UncheckedPrefix+"no path of the document matches "+res.unmatched+"; "+hint)
+	// The path is part of the URL, so --redact masks in it what it masks
+	// in the URL: a secret that went into the path.
+	what := res.unmatched
+	if res.Redact {
+		for _, v := range res.Request.urlSecrets {
+			for _, form := range []string{v, url.PathEscape(v)} {
+				what = strings.ReplaceAll(what, form, Masked)
+			}
+		}
+	}
+	res.Warnings = append(res.Warnings, UncheckedPrefix+"no path of the document matches "+what+"; "+hint)
 }
 
 // contractBaseSpec is the base the document's paths sit under, as it

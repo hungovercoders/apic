@@ -24,10 +24,13 @@ a contract skeleton and the review checklist.
    `--var baseUrl=http://localhost:8090` and the design is callable before
    a line of server code exists; a `Prefer: code=404` header line asks the
    mock for another documented response.
-3. Turn the imported requests into the acceptance tests: `# @assert` on
+3. Set `openapi: openapi.yaml` in `apic.yaml`: from then on every response
+   is checked against the document (status, content type, JSON body), so
+   the server cannot drift from the design without a run failing.
+4. Turn the imported requests into the acceptance tests: `# @assert` on
    status, headers and body shape, `# @capture` the ids later calls need,
    `# @step` phrases and `features/*.feature` for the flows that matter.
-4. Build the server until `apic run api.http --json` and `apic test --json`
+5. Build the server until `apic run api.http --json` and `apic test --json`
    pass against it, not the mock; keep both in CI.
 
 Edit the document when a request reveals a gap, never only the server:

@@ -59,6 +59,7 @@ Content-Type: application/json
 | `apic mcp [install]` | Serve the project to agents over MCP, or register the server in `.mcp.json` |
 | `apic lsp` | Language server for any LSP editor ([set-up](https://apic.sh/editors/#any-editor-with-an-lsp-client)) |
 | `apic demo` | Scaffold and serve the bundled fake API |
+| `apic run <target> --openapi <spec>` | Also check every response against an OpenAPI 3 document: status, content type and JSON body (`openapi:` in `apic.yaml` does it for every command) |
 | `apic mock <spec>` | Serve an OpenAPI 3 document as a stateless mock API; a `Prefer: code=404` header line picks another documented response |
 
 **Targets:** `get-user` (by name) · `users.http` (whole file as a flow) ·
@@ -66,7 +67,8 @@ Content-Type: application/json
 
 **Global flags:** `-C/--dir`, `-e/--env`, `--var k=v`, `--json`,
 `--no-color`, `--timeout`, `--no-session`, `--insecure`, `--cacert`,
-`--cert`, `--key`, `--redact`, `--cookies`, `--proxy`, `--no-proxy`.
+`--cert`, `--key`, `--redact`, `--cookies`, `--proxy`, `--no-proxy`,
+`--openapi`, `--no-openapi`.
 
 **Exit codes:** `0` ok · `1` assertion or capture failed · `2` usage, parse
 error, unknown request or missing variable · `3` network error.

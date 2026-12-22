@@ -31,6 +31,8 @@ set, when `--no-color` is given, or when `--json` is used.
 | `--cacert <pem>` | Trust the certificates in this PEM file in addition to the system roots, for an API behind a private CA. |
 | `--proxy <url>` | Send every request through this proxy: an `http`, `https`, `socks5` or `socks5h` URL, or a bare `host:port` for HTTP. Beats `proxy:` in `apic.yaml` and `HTTP_PROXY`/`HTTPS_PROXY`. Credentials go in the URL's userinfo and are shown as `***` wherever the proxy is reported. |
 | `--no-proxy` | Send every request directly, ignoring `--proxy`, `apic.yaml` and the environment. |
+| `--openapi <file>` | Check every response against this OpenAPI 3 document: its status, its content type and its JSON body. Beats `openapi:` in `apic.yaml`. See [Checking responses against an OpenAPI document](#checking-responses-against-an-openapi-document). |
+| `--no-openapi` | Check responses against no document, ignoring `--openapi` and `apic.yaml`. |
 | `--cert <pem>`, `--key <pem>` | Present a client certificate (mTLS); the key defaults to the `--cert` file. These override `tls:` in `apic.yaml` and the env files' `SSLConfiguration`. See [auth.md](auth.md#tls-and-client-certificates). |
 | `--redact` | Mask values on both sides of the exchange in `run` output: every request header value, the request body, query-string values, the URL's `user:password@` and any secret value substituted into its path, captured values, the response body, every response header value, and the `actual`/`expected` of every assertion. Status, timing, size and pass/fail survive, so a stored CI log still says what failed. Sensitive request headers (`Authorization`, `Cookie`, API-key headers, and any header whose value came from a secret source) and sensitive response headers (`Set-Cookie`, `WWW-Authenticate`) are masked even without it. Without the flag, `APIC_REDACT=1` redacts every command of a job (`0` declines), and `redact:` in `apic.yaml` does it for the project: `always`, or `ci` for runs where the `CI` variable is set. The flag, `--redact=false` included, beats the variable, which beats the file. |
 
@@ -246,6 +248,57 @@ The text output heads each iteration `iteration 3/50 · id=7 name=alice`
 then runs every row and, as in a flow, every request; the exit code is 1
 if any iteration failed. `--output` is refused with `--data`, since it
 would be overwritten each time; `--report` covers every iteration.
+
+### Checking responses against an OpenAPI document
+
+```sh
+apic run todos.http --openapi openapi.yaml
+```
+
+With `--openapi`, or `openapi: openapi.yaml` in `apic.yaml`, every
+response is checked against the document that describes the API, and the
+check is reported beside the request's own assertions:
+
+```text
+✓ status == 200
+✗ openapi GET /todos/{id} (actual: #/components/schemas/Todo/properties/id: type: 7 has type "string", want "integer")
+```
+
+A response that departs from the document fails the request, exit 1, as a
+failed `# @assert` does. Nothing is added to the `.http` files: the check
+finds the operation from the request's method and path, so the requests
+`apic import` wrote, and the ones written by hand, are all covered.
+
+| Checked | A response fails when |
+|---|---|
+| The operation | its path is in the document and its method is not |
+| The status | the operation documents neither that code, its class (`4XX`) nor `default` |
+| The content type | the response documents content and the `Content-Type` is none of it (a range such as `application/*` counts) |
+| The body | the media type is JSON, has a schema, and the body does not validate against it |
+
+What is not checked: a request whose path is not one of the document's (a
+token endpoint, another API), which gets no `openapi` line at all; a
+`HEAD` or `OPTIONS` the document does not describe; the body of a `204`,
+a `304` or a response that documents no content; bodies that are not
+JSON; response headers; and the request itself. A path is matched as
+written and under the path of any `servers` URL (`/v1/todos` for a server
+at `https://api.example.com/v1`), the most literal template first, so
+`/todos/mine` is not read as `/todos/{id}`. After a redirect, the request
+that was answered is the one checked.
+
+OpenAPI 3.0 and 3.1 are both read. A 3.0 schema's `nullable` and boolean
+`exclusiveMinimum` and `exclusiveMaximum` mean what 3.0 says, a property
+marked `writeOnly` is not required of a response, and `format` is not
+enforced. Only `$ref`s inside the document are followed.
+
+In `--json` the check is one more entry of `asserts`, whose `expr` is
+`openapi` and the operation. How the status or content type departs is
+its `error`; how the body does is its `actual`, which `--redact` masks
+with the other values. The document is read before anything is sent: one
+that cannot be used is [`E216`](errors.md#e216), exit 2. The setting
+applies wherever requests run: `apic test`, `apic ui`, the MCP tools and
+the editor. Against [`apic mock`](#apic-mock) of the same document the
+check passes by construction; it earns its keep against the real API.
 
 ## apic test
 
@@ -1071,6 +1124,10 @@ path templates that cannot be told apart, such as `/a/{x}` and `/{y}/b`);
 it is omitted when there are none. A document that is not OpenAPI 3, has a
 `$ref` that does not resolve or declares no operations is `E215`.
 
+The mock proves the requests against the document. To prove the API
+against it, run the same requests at the real server with
+[`--openapi`](#checking-responses-against-an-openapi-document).
+
 ## apic init
 
 ```
@@ -1210,6 +1267,7 @@ dir: requests   # subdirectory to scan for .http files
 timeout: 30s    # default request timeout
 retry: 10 2s    # default retry policy for requests without # @retry; see format.md
 maxBodyBytes: 67108864  # cap on the response body read into memory (default 64 MiB)
+openapi: openapi.yaml   # check every response against this OpenAPI 3 document; --openapi beats it, --no-openapi skips it
 cookies: true           # keep a cookie jar per environment in .apic/cookies.json (default off)
 history: 20             # keep the last 20 responses of each request in .apic/history (default off)
 proxy: http://proxy.internal:3128   # every request goes through it; --proxy beats it, --no-proxy skips it
@@ -1286,8 +1344,10 @@ These work with every command.
 | `--json` | machine-readable JSON output |
 | `--key <string>` | PEM private key for --cert (default: the --cert file) |
 | `--no-color` | disable colour (also honours NO_COLOR) |
+| `--no-openapi` | check responses against no OpenAPI document, even one apic.yaml names |
 | `--no-proxy` | send requests directly, ignoring --proxy, apic.yaml and the environment |
 | `--no-session` | do not read or write captured values in .apic/session.json |
+| `--openapi <string>` | check every response against this OpenAPI 3 document: its status, content type and JSON body; beats the one apic.yaml names |
 | `--proxy <string>` | send requests through this proxy (http, https or socks5 URL); beats proxy: in apic.yaml and HTTP(S)_PROXY |
 | `--redact` | mask all request headers, bodies, URL credentials, query values and captures in output (for CI logs); also APIC_REDACT=1, or redact: in apic.yaml |
 | `--timeout <duration>` | request timeout (default 30s or apic.yaml) |

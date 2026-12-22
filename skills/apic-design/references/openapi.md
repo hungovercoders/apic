@@ -169,9 +169,14 @@ apic validate --json                               # every request parses
 apic run orders.http --json --var baseUrl=http://localhost:8090   # the design, end to end
 ```
 
-Then make the requests strict: add `# @assert body.$ matchesSchema
-./schemas/order.json` where the body matters (export the schema from the
-document, or keep JSON Schema files beside it), capture ids
+Then hold the server to the document: set `openapi: openapi.yaml` in
+`apic.yaml` (or pass `--openapi openapi.yaml`) and every response is
+checked against its operation, the status, the content type and the JSON
+body against the schema, reported as `openapi GET /orders/{id}` beside
+the request's assertions. A status the document does not list or a field
+of the wrong type fails the run, so the server and the document cannot
+drift apart unnoticed. Assert what the schema cannot say (`# @assert
+body.$.status == paid`), capture ids
 (`# @capture orderId = body.$.id`) so the flow reads what it created, and
 move the flows a release depends on into `features/*.feature`. Point
 `baseUrl` at the real server and the same files are its acceptance tests;

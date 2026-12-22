@@ -552,7 +552,7 @@ project declares. Full guide: [testing with Gherkin](testing.md).
 
 A request can return `201` and still not publish the event the rest of the
 system waits for. apic sees responses, not message buses, so the events
-come from [evic](https://hungovercoders.github.io/evic/), a separate tool
+come from [evic](https://evic.sh/), a separate tool
 from the same people: it listens on EventBridge, SNS, Kafka, NATS, RabbitMQ
 or a webhook and answers questions about what it heard over HTTP. To apic
 it is one more API.
@@ -598,7 +598,7 @@ Feature: Settlement
 
 `apic test` runs it like any other feature. Nothing in apic knows about
 evic: the phrases are `# @step` lines in a file you own, and
-[evic's documentation](https://hungovercoders.github.io/evic/getting-started/#assert-on-events-from-apic)
+[evic's documentation](https://evic.sh/getting-started/#assert-on-events-from-apic)
 has the rest.
 
 ## Hand the API to an agent

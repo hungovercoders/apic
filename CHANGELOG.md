@@ -4,6 +4,10 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-22
+
+One change may need action when upgrading, under Changed below: a project that installed the `api-design` and `api-security` skills keeps their old directories until they are deleted. Nothing else changes what an existing project does: responses are checked against an OpenAPI document only once `apic.yaml` or `--openapi` names one.
+
 ### Added
 
 - Responses can be checked against the OpenAPI document that describes the API. `openapi: openapi.yaml` in `apic.yaml`, or `--openapi openapi.yaml` on any command that sends requests, checks every response's status, content type and JSON body against its operation and reports it beside the request's own assertions as `openapi GET /todos/{id}`; a response that departs from the document fails the request, exit 1. Nothing changes in the `.http` files, and a request whose path is not in the document is left alone. It applies to `apic run`, `apic test`, `apic ui`, the MCP tools and the editor; `--no-openapi` switches it off for one command. OpenAPI 3.0 and 3.1 are read. A document that cannot be used is the new `E216`.
@@ -125,7 +129,8 @@ The first release: `.http` files run from the terminal, CI or an AI agent, with 
 - `apic ui`, a terminal UI with its own terminal layer, and `apic demo`, an offline API and project to try everything on.
 - `apic skill` and `apic init` carry the Agent Skill that briefs an AI agent on all of the above.
 
-[Unreleased]: https://github.com/hungovercoders/apic/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/hungovercoders/apic/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/hungovercoders/apic/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/hungovercoders/apic/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/hungovercoders/apic/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/hungovercoders/apic/compare/v0.1.4...v0.2.0

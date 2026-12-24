@@ -4,6 +4,8 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-24
+
 ### Added
 
 - `apic run --repeat <n>` runs the targets again and again on one session, and `--delay <duration>` pauses before each request after the first, in a flow, between passes and between `--data` rows. Both are bounded (1000 passes, ten minutes) and are flags only.
@@ -155,7 +157,8 @@ The first release: `.http` files run from the terminal, CI or an AI agent, with 
 - `apic ui`, a terminal UI with its own terminal layer, and `apic demo`, an offline API and project to try everything on.
 - `apic skill` and `apic init` carry the Agent Skill that briefs an AI agent on all of the above.
 
-[Unreleased]: https://github.com/hungovercoders/apic/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/hungovercoders/apic/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/hungovercoders/apic/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/hungovercoders/apic/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/hungovercoders/apic/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/hungovercoders/apic/compare/v0.3.0...v0.4.0

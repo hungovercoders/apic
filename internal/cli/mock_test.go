@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -195,5 +196,78 @@ components:
 		if !strings.Contains(stdout.String(), said) {
 			t.Errorf("validate=%v: the startup line lacks %s: %s", validate, said, stdout.String())
 		}
+	}
+}
+
+// --dynamic answers with a body made from the schema, not the example,
+// and the startup line carries the seed that repeats the run: the one
+// given, or one picked at the start.
+func TestMockDynamicAndSeed(t *testing.T) {
+	spec := filepath.Join(t.TempDir(), "todos.yaml")
+	if err := os.WriteFile(spec, []byte(`
+openapi: 3.0.3
+info: {title: Todos, version: "1"}
+paths:
+  /todos:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: array
+                minItems: 1
+                items: {type: object, required: [title], properties: {title: {type: string, minLength: 3}}}
+              example: [{title: "Buy milk"}]
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	start := func(args ...string) (startup, body string) {
+		port := freeLocalPort(t)
+		app := New()
+		var stdout, stderr bytes.Buffer
+		app.Stdout, app.Stderr = &stdout, &stderr
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan int, 1)
+		go func() {
+			done <- app.Execute(ctx, append([]string{"mock", spec, "--port", strconv.Itoa(port)}, args...))
+		}()
+		var res *http.Response
+		var err error
+		for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+			res, err = http.Get("http://127.0.0.1:" + strconv.Itoa(port) + "/todos") //nolint:noctx // a test against a loopback server this test started
+			if err == nil {
+				break
+			}
+		}
+		if err != nil {
+			cancel()
+			t.Fatalf("mock did not come up: %v (stderr %s)", err, stderr.String())
+		}
+		data, _ := io.ReadAll(res.Body)
+		_ = res.Body.Close()
+		cancel()
+		<-done
+		return stdout.String(), string(data)
+	}
+
+	startup, body := start("--json")
+	if !strings.Contains(startup, `"dynamic": false`) || !strings.Contains(startup, `"seed": `) || !strings.Contains(body, "Buy milk") {
+		t.Errorf("without --dynamic: %s\n%s", startup, body)
+	}
+	startup, first := start("--json", "--dynamic", "--seed", "42")
+	if !strings.Contains(startup, `"dynamic": true`) || !strings.Contains(startup, `"seed": 42`) || strings.Contains(first, "Buy milk") || !strings.Contains(first, `"title": "`) {
+		t.Errorf("with --dynamic --seed 42: %s\n%s", startup, first)
+	}
+	if _, again := start("--dynamic", "--seed", "42"); again != first {
+		t.Errorf("seed 42 gave two bodies:\n%s\n%s", first, again)
+	}
+	startup, _ = start("--dynamic")
+	if !regexp.MustCompile(`· dynamic responses, seed \d+\n`).MatchString(startup) {
+		t.Errorf("the startup line does not name the seed it picked: %s", startup)
+	}
+	if startup, _ = start(); strings.Contains(startup, "dynamic") {
+		t.Errorf("a mock that is not dynamic says it is: %s", startup)
 	}
 }

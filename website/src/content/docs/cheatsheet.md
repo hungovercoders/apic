@@ -64,7 +64,7 @@ Content-Type: application/json
 | `apic lsp` | Language server for any LSP editor ([set-up](editors.md#any-editor-with-an-lsp-client)) |
 | `apic demo` | Scaffold and serve the bundled fake API |
 | `apic run <target> --openapi <spec>` | Contract testing: also check every response against an OpenAPI 3 document, its status, content type and JSON body (`openapi:` in `apic.yaml` does it for every command); `--openapi-base '{{baseUrl}}'` when the API is served under a prefix |
-| `apic mock <spec>` | Serve an OpenAPI 3 document as a stateless mock API; a `Prefer: code=404` header line picks another documented response; a request the document does not allow is refused with a 4xx (`--no-validate` answers anything) |
+| `apic mock <spec>` | Serve an OpenAPI 3 document as a stateless mock API; a `Prefer: code=404` header line picks another documented response; a request the document does not allow is refused with a 4xx (`--no-validate` answers anything); `--dynamic` makes each body up from the schema, a different one each time (`--seed <n>` repeats a run) |
 
 **Targets:** `get-user` (by name) · `users.http` (whole file as a flow) ·
 `users.http#get-user` · `users.http#3` (third request).

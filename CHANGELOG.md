@@ -4,6 +4,10 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- `apic mock --dynamic` answers each request with a body made up from the response's schema, a different one each time, so a client is tried against every shape the document allows and not only its example: optional properties come and go, lists change length, each `enum` value and `oneOf` branch turns up, and numbers and strings keep to their limits and reach them. Every body is checked against the schema before it is sent, and the example is served where none can be made. `Prefer: dynamic=true` asks it of one request and `Prefer: dynamic=false` asks for the example back; `--seed` repeats a run, and the `--json` startup object gains `dynamic` and `seed`. The values are made up, not lifelike, and nothing is computed from the request.
+
 ## [0.7.0] - 2026-12-24
 
 ### Added

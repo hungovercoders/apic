@@ -1251,7 +1251,7 @@ is omitted when there are none.
 ## apic mock
 
 ```
-apic mock <openapi.yaml|openapi.json> [--port <port>] [--no-validate]
+apic mock <openapi.yaml|openapi.json> [--port <port>] [--no-validate] [--dynamic] [--seed <n>]
 ```
 
 Serves an OpenAPI 3 document as a mock API, so the requests
@@ -1280,6 +1280,10 @@ says what is missing. An unknown path is a 404 and a known path under
 another method a 405 with `Allow`, both with a JSON body, so `apic run`
 shows why.
 
+With `--dynamic` the body is [made up from the schema](#dynamic-responses)
+on each request instead, and `Prefer: dynamic=true` asks the same of one
+request.
+
 Paths are served as written and, when the first server URL has a path
 such as `/v1`, under that prefix too, so `baseUrl` can be either. The
 server listens on localhost only. It keeps no state: a `POST` answers
@@ -1295,6 +1299,8 @@ mock will not grow into.
 |---|---|
 | `--port <port>` | Localhost port to serve on. Must be `1-65535`. Default `8090`. |
 | `--no-validate` | Answer whatever is sent, rather than refuse a request the document does not allow. See [holding requests to the document](#holding-requests-to-the-document). |
+| `--dynamic` | Answer with a body made up from the response's schema, a different one each time, rather than its example. See [dynamic responses](#dynamic-responses). |
+| `--seed <n>` | What dynamic bodies are made from: the same seed gives a route's nth dynamic request the same body. Default: a new one each start, which the startup line names. |
 
 ```sh
 apic mock openapi.yaml                       # terminal 1
@@ -1313,11 +1319,13 @@ apic run list-pets -C api --var baseUrl=http://localhost:8090
     {"method": "GET", "path": "/pets/{petId}", "status": 200, "name": "showPetById"}
   ],
   "listening": true,
-  "validate": true
+  "validate": true,
+  "dynamic": false,
+  "seed": 2871946305
 }
 ```
 
-`validate` is false when the mock was started with `--no-validate`. `skipped` lists operations that could not be served, with the reason (two
+`validate` is false when the mock was started with `--no-validate`, `dynamic` is true when it was started with `--dynamic`, and `seed` is the one given or the one picked. `skipped` lists operations that could not be served, with the reason (two
 path templates that cannot be told apart, such as `/a/{x}` and `/{y}/b`);
 it is omitted when there are none. A document that is not OpenAPI 3, has a
 `$ref` that does not resolve or declares no operations is `E215`.
@@ -1368,6 +1376,71 @@ purpose.
 The mock proves the requests against the document. To prove the API
 against it, run the same requests at the real server with
 [`--openapi`](#checking-responses-against-an-openapi-document).
+
+### Dynamic responses
+
+An example is one answer, and a client written against it can come to
+depend on what that one answer happens to hold: a property that is
+optional, a list with exactly one item, the first value of an enum.
+`apic mock openapi.yaml --dynamic` answers each request with a body made
+up from the response's schema instead, so every shape the document
+allows turns up:
+
+| In the schema | In the bodies |
+|---|---|
+| A property not in `required` | There in about half of them. A `writeOnly` property is never there. |
+| `nullable: true`, or `"null"` in a type list | `null` in about one in four |
+| `enum`, `const` | Each value in turn; a `const` always |
+| `oneOf`, `anyOf` | Each branch in turn. An `allOf` is all its branches together. |
+| An array | `minItems` to three more items, and no more than `maxItems`, so an empty list where one is allowed |
+| `minimum`, `maximum`, exclusive or not, and `multipleOf` | A number in the range, and on each bound the schema states about one time in six. With no bounds, 0 to 1000. |
+| `minLength`, `maxLength` | Letters and digits of a length in the range, and at each limit about one time in six. With neither, 1 to 12 characters. |
+| `format` | A `uuid`, `date-time`, `date`, `time`, `email`, `uri`, `hostname`, `ipv4`, `ipv6` or `byte` in that shape, under `example.com` and the addresses kept for documentation |
+| `examples` on a string or a number | One of them |
+| `pattern` | The schema's `example`, as without `--dynamic`: nothing here writes text to a pattern |
+
+The values are made up, not lifelike: a `name` is `kq3xwb`, a start date
+may fall after its end date, and an `id` in the body is not the one in
+the path. A single `example` or `default` on a property is not used, or
+every body would be the example again. For data that reads well, give
+the document named examples and ask for one with `Prefer: example=name`.
+
+Every body is checked against the schema before it is sent, as
+[`--openapi`](#checking-responses-against-an-openapi-document) checks a
+response, so the mock never serves what its own document refuses. Where
+no body can be made (a `pattern` whose example does not match it, a
+`not`), and for a response with no schema or one that is not JSON, the
+example is served as it is without `--dynamic`. Response headers are
+not made up either.
+
+A `Prefer` header line asks one request for what the flag does for them
+all: `Prefer: dynamic=true` on a mock started without `--dynamic`, and
+`Prefer: dynamic=false` for the example on one started with it. It
+goes with `code=`, so `Prefer: code=404, dynamic=true` is a made-up 404;
+a named example, `example=name`, is served as written.
+
+```http
+# @name list-orders-any-shape
+GET {{baseUrl}}/orders
+Prefer: dynamic=true
+```
+
+A run can be repeated. The startup line names the seed the bodies are
+made from, and `--seed` gives one: the same seed gives the nth dynamic
+request to a route the same body, whatever was asked of other routes in
+between.
+
+```sh
+apic mock openapi.yaml --dynamic
+# mock api listening on http://localhost:8090 · 3 routes from openapi.yaml · dynamic responses, seed 2871946305
+apic mock openapi.yaml --dynamic --seed 2871946305   # the same bodies again
+```
+
+It is still the document read back. A body is made from the schema and
+nothing else: not from the request, not from an earlier one, and with
+no template or script, which the
+[comparison](comparison.md#deliberately-not-planned) page says the mock
+will not grow.
 
 ## apic init
 
@@ -1841,8 +1914,10 @@ apic mock <openapi.yaml|openapi.json> [flags]
 
 | Flag | Meaning |
 |---|---|
+| `--dynamic` | answer with a body made up from the response's schema, a different one each time, rather than its example |
 | `--no-validate` | answer whatever is sent, rather than refuse a request the document does not allow with a 4xx saying what broke |
 | `--port <int>` | port to serve the mock API on (default `8090`) |
+| `--seed <uint>` | what dynamic bodies are made from: the same seed gives a route's nth dynamic request the same body (default: a new one each start) |
 
 ### apic run
 

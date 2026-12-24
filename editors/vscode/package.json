@@ -446,6 +446,7 @@
   },
   "overrides": {
     "css-what": "^8.1.0",
+    "domutils": "^4.1.0",
     "serialize-javascript": "^7.1.5",
     "diff": "^9.0.0",
     "glob": "^15.0.8",

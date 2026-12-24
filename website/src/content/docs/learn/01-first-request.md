@@ -70,7 +70,7 @@ apic version
 ```
 
 ```
-apic v0.6.0 · 1a2b3c4 · go1.26.12 linux/amd64
+apic v0.7.0 · 1a2b3c4 · go1.26.12 linux/amd64
 apic is epic · https://apic.sh/
 ```
 
@@ -340,7 +340,7 @@ GET http://localhost:8089/health
   "service": "apic-demo",
   "status": "ok",
   "uptime_seconds": 12,
-  "version": "v0.6.0"
+  "version": "v0.7.0"
 }
 
 ✓ status == 200

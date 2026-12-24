@@ -83,7 +83,7 @@ suite("completion items", () => {
   test("selectors, and the keys of the last body after body.$.", () => {
     assert.deepStrictEqual(
       selectorItems("").map((i) => i.label),
-      ["status", "statusText", "header.", "cookie.", "body", "body.sha256", "body.md5", "body.size", "certificate.", "body.$", "body.$.", "duration"],
+      ["status", "statusText", "header.", "cookie.", "body", "body.sha256", "body.md5", "body.size", "body/", "body.count(", "certificate.", "body.$", "body.$.", "duration"],
     );
     const body = { id: 7, items: [{ name: "a" }], "key with dots": true, nested: { deep: null } };
     assert.deepStrictEqual(

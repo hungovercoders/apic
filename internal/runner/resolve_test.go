@@ -144,3 +144,27 @@ func TestCertificateSelectorsReadTheServersCertificate(t *testing.T) {
 		t.Errorf("no certificate passed: %v", err)
 	}
 }
+
+// XPath selectors assert on and capture from an XML body.
+func TestXPathSelectorsInARun(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/xml")
+		_, _ = w.Write([]byte(`<rss><channel><title>Example news</title><item><guid>g-1</guid></item><item><guid>g-2</guid></item></channel></rss>`))
+	}))
+	defer srv.Close()
+	r := resolveRunner(t, Options{}, map[string]string{"a.http": "# @name feed\n# @assert body.count(//item) == 2\n# @assert body/rss/channel/title == Example news\n# @assert body//item[2]/guid == g-2\n# @assert body//missing not exists\n# @capture first = body//item[1]/guid\nGET " + srv.URL + "/feed.xml\n"})
+	req, _ := r.Project.Lookup("feed")
+	res, err := r.Run(context.Background(), req)
+	if err != nil || !res.OK || res.Captures["first"] != "g-1" {
+		t.Fatalf("run: %v ok=%v asserts=%+v captures=%v", err, res.OK, res.Asserts, res.Captures)
+	}
+	// A path apic does not read is a validate error, before anything is sent.
+	r = resolveRunner(t, Options{}, map[string]string{"a.http": "# @name bad\n# @assert body/a/following-sibling::b == 1\nGET " + srv.URL + "/\n"})
+	found := false
+	for _, d := range r.Project.Validate() {
+		found = found || strings.Contains(d.Message, "not supported")
+	}
+	if !found {
+		t.Errorf("validate accepted an axis: %+v", r.Project.Validate())
+	}
+}

@@ -31,7 +31,7 @@ September 2026; they move fast, so a correction is a welcome pull request.
 | Request files editors can send with a click | yes (`.http`) | no | yes (`.http`) | yes (`.http`) | yes (`.http`) | yes (`.http`) | Bruno app / extension (`.bru`) | no |
 | Environments | env files, `.env`, shell, `--var` | shell vars | env files | env files | env files, `.env` | env files, `.env` | yes | `--variables-file` |
 | Capture and reuse values | yes, and persisted between runs | shell plumbing | in-editor only | JS handlers, in one run | request references and scripts, in the editor | yes, in one run | JS scripts, in one run | yes, in one run |
-| Assertions | yes: JSONPath filters, types, length, JSON Schema, body hashes, certificate expiry | none | none (JetBrains: JS) | JS (`client.test`) | JS or Lua | yes, plus JS | yes | yes |
+| Assertions | yes: JSONPath filters, XPath over XML and HTML, types, length, JSON Schema, body hashes, certificate expiry | none | none (JetBrains: JS) | JS (`client.test`) | JS or Lua | yes, plus JS | yes | yes |
 | Structured output for programs | JSON per request, NDJSON for flows, stable error codes | curl's | no | JUnit report | no | `--json`, JUnit | reports (JSON, JUnit, HTML) | JSON report |
 | Discovery (`list`, `describe`) | yes | `task --list` | file tree | no | in the editor | no | GUI | no |
 | Never prompts | yes | yes | n/a | yes | n/a | picker unless `--all`/`--name` | yes | yes |

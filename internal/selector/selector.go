@@ -13,6 +13,8 @@
 //	body.$.<path>          JSONPath: body.$.items[0].id, body.$..id,
 //	                       body.$.items[?(@.done == true)].id, [-1], [1:3],
 //	                       .# and .length; see path.go
+//	body/<xpath>           XPath over an XML or HTML body: body//book[1]/title,
+//	                       body.count(//book); see xpath.go
 //	duration               round-trip time in milliseconds
 //	certificate.<field>    the server's TLS certificate: subject, issuer,
 //	                       notBefore, notAfter (RFC 3339) and daysLeft
@@ -44,6 +46,11 @@ type Response struct {
 	// came over TLS: nil over plain HTTP and for a response read back
 	// from the history.
 	Cert *x509.Certificate
+
+	// The body read as XML, once, for the XPath selectors.
+	xmlDoc  *xmlNode
+	xmlHTML bool
+	xmlErr  error
 }
 
 // UnknownError is a selector that is none of the known forms (as opposed
@@ -51,7 +58,7 @@ type Response struct {
 type UnknownError struct{ Selector string }
 
 func (e *UnknownError) Error() string {
-	return fmt.Sprintf("unknown selector %q (expected status, statusText, header.<name>, cookie.<name>, body, body.sha256, body.md5, body.size, body.$.<path>, duration or certificate.<field>)", e.Selector)
+	return fmt.Sprintf("unknown selector %q (expected status, statusText, header.<name>, cookie.<name>, body, body.sha256, body.md5, body.size, body.$.<path>, body/<xpath>, duration or certificate.<field>)", e.Selector)
 }
 
 // Kind is the JSON type of a selected value. Status, duration and counts
@@ -107,6 +114,8 @@ func SelectValue(resp *Response, sel string) (Value, bool, error) {
 		return Value{hex.EncodeToString(sum[:]), KindString}, true, nil
 	case sel == "body.size":
 		return Value{strconv.Itoa(len(resp.Body)), KindNumber}, true, nil
+	case isXPath(sel):
+		return xpath(resp, sel)
 	case strings.HasPrefix(sel, "certificate."):
 		return certificate(resp.Cert, sel[len("certificate."):], time.Now())
 	case strings.HasPrefix(sel, "header.") || strings.HasPrefix(sel, "headers."):
@@ -135,6 +144,9 @@ func Check(sel string) error {
 	switch {
 	case sel == "status", sel == "statusText", sel == "duration", sel == "body", sel == "body.sha256", sel == "body.md5", sel == "body.size":
 		return nil
+	case isXPath(sel):
+		_, err := ParseXPath(sel)
+		return err
 	case strings.HasPrefix(sel, "certificate."):
 		_, _, err := certificate(nil, sel[len("certificate."):], time.Time{})
 		return err

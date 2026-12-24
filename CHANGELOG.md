@@ -14,6 +14,7 @@ What changed for people using apic, release by release. The format follows [Keep
 - `apic import` reads an Insomnia export, the version 5 YAML collection and the version 4 JSON export: folders become files, the base environment becomes `$shared` and each sub-environment an environment.
 - Both keep credentials out of the request files: `Authorization` and `Cookie` headers, and anything named like a secret, become variables whose values go to `http-client.private.env.json`.
 - `apic run --jobs n` runs up to `n` targets at once and prints their results in the order given. Each target is a job apart from the others: it starts from a copy of the session and cookies and writes to neither, and a file's own requests still run in order.
+- XPath selectors for XML and HTML bodies: `body//book[@id='b1']/title` is the text of the first node a path selects and `body.count(//book)` how many, for `# @assert` and `# @capture`. It is a part of XPath 1.0 (paths, `*`, `@attribute`, `text()` and simple predicates), read with the standard library: a document's DTD is not read, so no entity is expanded.
 - TAP reports: `apic test --format tap` writes a test point per scenario, and `apic run --report results.tap` one per request, each failure with what failed under it and masked as the other reports are under `--redact`.
 
 ## [0.6.0] - 2026-12-22

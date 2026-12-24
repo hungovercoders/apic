@@ -255,6 +255,8 @@ Used by `@capture` and `@assert`:
 | `body.size` | the body's length in bytes |
 | `certificate.daysLeft` | whole days until the server's TLS certificate expires, negative once it has: `# @assert certificate.daysLeft > 14` |
 | `certificate.subject` / `certificate.issuer` / `certificate.notBefore` / `certificate.notAfter` | who the certificate is for, who signed it, and its validity as RFC 3339 times. Nothing is there over plain HTTP, so an assertion on it fails. These report what the server presented; trusting it is TLS's job, done before any selector runs, and `--insecure` changes that and not these |
+| `body/<xpath>` | the text of the first node an XPath selects in an XML or HTML body: `body//book[@id='b1']/title`, `body//input[@name='csrf']/@value`. See [XML and HTML](#xml-and-html) |
+| `body.count(<xpath>)` | how many nodes the path selects: `# @assert body.count(//item) == 3` |
 | `body.$` | whole body (must be JSON) |
 | `body.$.<path>` | a JSONPath into the body; see [Body paths](#body-paths) |
 | `duration` | round-trip time in milliseconds |
@@ -295,6 +297,59 @@ supported; write them as filters, `body.$.items[?(@.id == 2)].name`.
 Parentheses inside a filter, unions (`[0,1]`) and slice steps
 (`[0:9:2]`) are not supported either; `apic validate` names the part it
 cannot read.
+
+### XML and HTML
+
+For an API that answers in XML, or a page whose form holds a token, a
+selector that starts `body/` is an XPath:
+
+```http
+### Read a feed
+# @name feed
+# @assert body.count(//item) > 0
+# @assert body/rss/channel/title == Example news
+# @assert body//item[1]/link startsWith https://
+# @capture first = body//item[1]/guid
+GET {{baseUrl}}/feed.xml
+
+### Log in through a form
+# @name login-page
+# @capture csrf = body//input[@name='csrf']/@value
+GET {{baseUrl}}/login
+```
+
+It is a small part of XPath 1.0, chosen for what an assertion needs:
+
+| Path | Selects |
+|---|---|
+| `body/catalog/book/title` | by name, from the root |
+| `body//title` | at any depth |
+| `body/catalog/*` | any element |
+| `body//book[2]`, `body//book[last()]` | by position among its siblings, from 1 |
+| `body//book[@lang]`, `body//book[@lang='en']` | by an attribute, or its value |
+| `body//book[title='Dune']` | by the text of a child |
+| `body//tag[text()='new']` | by its own text |
+| `body//book/@id` | an attribute |
+| `body//price/text()` | an element's own text, without its children's |
+
+The value is the text of the first node selected, with everything under
+it and the space around it trimmed, as XPath's `string()` gives it; a
+path that selects nothing is "not there", so `exists` and `not exists`
+work. Elements match by local name, whatever namespace prefix the
+document or the path uses. Axes, functions and operators are not
+supported and `apic validate` says so: a check that needs them belongs
+in a script around `apic run --json`.
+
+A body that is not well-formed XML is read as HTML: void elements
+(`<br>`, `<input>`, `<meta>`), unquoted attributes and named entities
+are accepted, and names compare in lower case. It is not a browser's
+parser, so an element whose end tag the page leaves out (`<li>`, `<p>`)
+stays open and holds what follows it; a script's or a stylesheet's
+content can end the reading early.
+
+A document's DTD is not read, so an entity it declares is never
+expanded and nothing outside the response is fetched. A document more
+than 256 elements deep, or of more than 200,000 elements, is refused.
 
 ## Assertion operators
 

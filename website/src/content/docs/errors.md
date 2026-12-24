@@ -372,7 +372,7 @@ a file with an error-severity diagnostic refuses to run with
 | `request-name` | lint: a request name that does not follow lint.names.request |
 | `unknown-auth-key` | a field of a `Security.Auth` configuration that apic does not act on |
 | `unknown-directive` | a `# @directive` apic does not know (ignored) |
-| `unknown-selector` | a selector that is not status, statusText, duration, header.*, cookie.*, certificate.*, body, body.sha256, body.md5, body.size or body.$*, or a body path apic cannot read |
+| `unknown-selector` | a selector that is not status, statusText, duration, header.*, cookie.*, certificate.*, body, body.sha256, body.md5, body.size, body.$* or body/<xpath>, or a body path apic cannot read |
 | `unnamed-request` | lint: a request without a `# @name` |
 | `unused-capture` | lint: a `# @capture` whose name nothing in the project reads |
 | `var-expansion` | a file variable that refers to itself, or expands through more variable references or levels than a run follows |

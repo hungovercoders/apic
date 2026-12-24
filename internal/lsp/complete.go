@@ -183,6 +183,8 @@ var selectors = []item{
 	{label: "body.sha256", insert: "body.sha256", doc: "the body's SHA-256, in lowercase hexadecimal"},
 	{label: "body.md5", insert: "body.md5", doc: "the body's MD5, in lowercase hexadecimal"},
 	{label: "body.size", insert: "body.size", doc: "the body's length in bytes"},
+	{label: "body/", insert: "body/${1:root}/${2:element}", doc: "XPath over an XML or HTML body: body//book[@id='b1']/title, body//input/@value", snippet: true},
+	{label: "body.count(", insert: "body.count(//${1:element})", doc: "how many nodes an XPath selects", snippet: true},
 	{label: "certificate.", insert: "certificate.${1|daysLeft,subject,issuer,notAfter,notBefore|}", doc: "the server's TLS certificate: daysLeft, subject, issuer, notAfter, notBefore", snippet: true},
 	{label: "body.$", insert: "body.$", doc: "whole body (must be JSON)"},
 	{label: "body.$.", insert: "body.$.${1:path}", doc: "JSON path such as body.$.items[0].id or body.$.items.# (count)", snippet: true},

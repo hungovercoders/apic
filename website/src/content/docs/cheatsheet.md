@@ -37,6 +37,7 @@ Content-Type: application/json
 |---|---|
 | `apic run <target>...` | Send requests; several targets run in order as a flow; `--output file` saves one response body |
 | `apic run <target> --data rows.csv` | Run once per row of a CSV file or JSON array; each row's columns are variables |
+| `apic run <target> --repeat 20 --delay 3s` | Run it twenty times, three seconds apart; `--delay` alone paces a flow |
 | `apic run <target> --assert <expr> --capture <name=selector>` | A check or a capture for this run only, before writing it into the file |
 | `apic run <target> --dry-run` | The request as it would be sent, resolved; nothing sent, nothing captured |
 | `apic run <target> --body-limit 4k` | At most that much body in the output, marked `body_truncated`; the history keeps it all |

@@ -52,7 +52,10 @@ type Options struct {
 	Timeout   time.Duration     // default per-request timeout
 	Insecure  bool              // skip TLS verification
 	KeepGoing bool              // in a flow, continue after a failure
-	Redact    bool              // mask every request value and capture in output (for CI logs)
+	// Delay is the pause before each request of a flow after the first
+	// (--delay): for an API that limits how fast it may be asked.
+	Delay  time.Duration
+	Redact bool // mask every request value and capture in output (for CI logs)
 	// Asserts and Captures are added to each request Run is called for,
 	// not to the dependencies it pulls in through `# @ref`: `apic run
 	// --assert` and `--capture`, which the caller has checked.
@@ -162,6 +165,7 @@ type Runner struct {
 	OnResult func(*Result, error)
 
 	sleep func(ctx context.Context, d time.Duration) error // between attempts and for @sleep; tests replace it
+	paced bool                                             // a flow has sent a request, so the next waits Opts.Delay
 	// named are the requests a target named directly (get-user,
 	// users.http#3): RunAll sends them even when they are # @disabled.
 	named map[*httpfile.Request]bool
@@ -1637,6 +1641,15 @@ func (r *Runner) report(p Progress) {
 	}
 }
 
+// Pause waits for d unless ctx ends first, as the pause between the
+// requests of a flow does: for a caller that runs several flows.
+func Pause(ctx context.Context, d time.Duration) error {
+	if err := sleepCtx(ctx, d); err != nil {
+		return &TransportError{Err: err}
+	}
+	return nil
+}
+
 // sleepCtx waits for d unless ctx ends first.
 func sleepCtx(ctx context.Context, d time.Duration) error {
 	if d <= 0 {
@@ -1728,6 +1741,12 @@ func (r *Runner) RunAll(ctx context.Context, reqs []*httpfile.Request) ([]*Resul
 			}
 			continue
 		}
+		if r.paced {
+			if err := r.sleep(ctx, r.Opts.Delay); err != nil {
+				return out, &TransportError{Err: err}
+			}
+		}
+		r.paced = true
 		res, err := r.Run(ctx, req)
 		if err != nil && res == nil {
 			res = &Result{Request: Resolved{Name: req.Name, File: req.File.Path, Line: req.Line, Method: req.Method, URL: req.URL}, Errors: []string{err.Error()}, Error: Info(err), Redact: r.Opts.Redact, req: req}

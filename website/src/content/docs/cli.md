@@ -102,7 +102,7 @@ narrow this with `dir: api`.
 ## apic run
 
 ```
-apic run <target>... [-v] [--body-only] [--keep-going] [--retry "<n> [interval]"] [--no-retry] [--output <file>] [--report <file.html|file.tap>] [--data rows.csv|rows.json|- [--data-share-session]] [--assert <expr>]... [--capture <name=selector>]... [--dry-run]
+apic run <target>... [-v] [--body-only] [--keep-going] [--retry "<n> [interval]"] [--no-retry] [--output <file>] [--report <file.html|file.tap>] [--data rows.csv|rows.json|- [--data-share-session]] [--repeat <n>] [--delay <duration>] [--assert <expr>]... [--capture <name=selector>]... [--dry-run]
 ```
 
 Sends requests and reports status, timing, body, captures and assertions.
@@ -136,6 +136,8 @@ shows progress.
 | `--output <file>` | Save the response body to this file, relative to the working directory, overwriting: what a `>>! file` line in the request does (see [format.md](format.md#saving-a-response)). One request only; a flow is refused, and so is a project input as the target. The text output says `↳ saved to <file>` and `--json` carries `saved_to`. |
 | `--data <file>` | Run the targets once per row: a CSV file whose header row names the variables, or a JSON array of objects; `-` reads stdin. See [Data-driven runs](#data-driven-runs). |
 | `--data-share-session` | With `--data`, let one iteration's captures reach the next and the session file. |
+| `--repeat <n>` | Run the targets `n` times, one after another (1 to 1000). See [Repeating and pacing a run](#repeating-and-pacing-a-run). |
+| `--delay <duration>` | Pause this long before each request after the first (`500ms`, `2s`; at most `10m`). |
 | `--assert <expr>` | Check the response with an expression, as `# @assert` would, for this run only; repeatable. The result lists it after the request's own assertions, and a failure exits 1 like any other. A bad expression is a flag error before anything is sent. Try a check here before writing it into the file. |
 | `--capture <name=selector>` | Capture a value, as `# @capture` would, for this run only; repeatable. It goes into the result and the session like a directive's capture. |
 | `--body-limit <size>` | Show at most this much of each response body (`4k`, `64k`, `1m`, or bytes) in the JSON, `--body-only` and the text output, with `"body_truncated": true` beside it; `size` is still the whole body's, and a cut JSON body comes as a string. The response history records the whole body first, so `apic select <id> body.$.<path>` reads any part of it afterwards. For a caller whose context the body goes into. |
@@ -204,9 +206,11 @@ apic run get-user --body-only | jq .email
 - `attempts` (omitted when no retry policy applied) is how many times the
   request was sent; the object describes the last attempt. Attempt lines
   are not printed under `--json`.
-- `iteration` (only under [`--data`](#data-driven-runs)) is
+- `iteration` (only under [`--data`](#data-driven-runs) and
+  [`--repeat`](#repeating-and-pacing-a-run)) is
   `{"index": 3, "total": 50, "row": {"id": "7"}}`: which row the object
   belongs to and the variables it supplied, values `***` under `--redact`.
+  Under `--repeat` it is which pass, and `row` is empty.
 - `skipped` (omitted otherwise) is `"disabled"` for a
   [`# @disabled`](format.md#pauses-and-disabled-requests) request that a
   file's flow did not send: `ok` is true and there is no `response`.
@@ -249,6 +253,31 @@ The text output heads each iteration `iteration 3/50 · id=7 name=alice`
 then runs every row and, as in a flow, every request; the exit code is 1
 if any iteration failed. `--output` is refused with `--data`, since it
 would be overwritten each time; `--report` covers every iteration.
+
+### Repeating and pacing a run
+
+```sh
+apic run health --repeat 20 --delay 3s        # the same check, twenty times, three seconds apart
+apic run smoke.http --delay 500ms             # a flow, kept under a rate limit
+apic run update-user --data users.csv --delay 1s
+```
+
+`--repeat n` runs the targets `n` times, as running the command `n`
+times would: on one session, so a pass has what the pass before it
+captured. It reports as a data run does, with a heading for each pass,
+a tally at the end and `iteration` on each `--json` object; a pass that
+fails stops the run unless `--keep-going`. Nothing is added to the
+response history, and `--data`, `--output` and `--dry-run` are refused
+with it.
+
+`--delay` waits before every request after the first: between the
+requests of a flow, the passes of `--repeat` and the rows of `--data`.
+The requests a `# @ref` runs first are not delayed.
+
+Both are bounded, `--repeat` at 1000 and `--delay` at ten minutes, and
+both are flags only: nothing in a project can set them, so a request
+file cannot make apic hammer an API. For load testing use a load
+testing tool.
 
 ### Checking responses against an OpenAPI document
 
@@ -1731,10 +1760,12 @@ apic run <request|file.http|file.http#name>... [flags]
 | `--capture <string>` | capture a value, name=selector, as # @capture would, for this run only (repeatable) |
 | `--data <string>` | run the targets once per row of a CSV file (header row names the variables) or JSON array of objects; - reads stdin |
 | `--data-share-session` | with --data, let captures from one iteration reach the next and the session file |
+| `--delay <duration>` | pause this long before each request after the first, e.g. 500ms or 2s (at most 10m) |
 | `--dry-run` | resolve the targets and print the requests that would be sent, without sending them |
 | `--keep-going` | in a flow, continue after a failure |
 | `--no-retry` | send every request once, ignoring # @retry, --retry and apic.yaml |
 | `--output <string>` | save the response body to this file (one request only; like a "&gt;&gt;! file" line in the request) |
+| `--repeat <int>` | run the targets this many times, one after another, stopping at the first that fails unless --keep-going (at most 1000) (default `1`) |
 | `--report <string>` | also write a report of the run to this file: a self-contained HTML page, or TAP when the file is named .tap |
 | `--retry <string>` | re-send until the assertions pass: "&lt;attempts&gt; [interval]", e.g. "10 2s" (requests with # @retry keep their own) |
 | `-v, --verbose` | show request and response headers |

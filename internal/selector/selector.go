@@ -7,14 +7,22 @@
 //	header.<name>.#        how many values it has; header.<name>[1] the second
 //	cookie.<name>          value of a cookie the response set (Set-Cookie)
 //	body                   raw body
+//	body.sha256, body.md5  the body's hash, in lowercase hexadecimal
+//	body.size              the body's length in bytes
 //	body.$                 whole body as JSON
 //	body.$.<path>          JSONPath: body.$.items[0].id, body.$..id,
 //	                       body.$.items[?(@.done == true)].id, [-1], [1:3],
 //	                       .# and .length; see path.go
 //	duration               round-trip time in milliseconds
+//	certificate.<field>    the server's TLS certificate: subject, issuer,
+//	                       notBefore, notAfter (RFC 3339) and daysLeft
 package selector
 
 import (
+	"crypto/md5" //nolint:gosec // a checksum to compare with one the API publishes (Content-MD5, an ETag), not a defence
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -32,6 +40,10 @@ type Response struct {
 	Headers    http.Header
 	Body       []byte
 	Duration   time.Duration
+	// Cert is the certificate the server presented, when the response
+	// came over TLS: nil over plain HTTP and for a response read back
+	// from the history.
+	Cert *x509.Certificate
 }
 
 // UnknownError is a selector that is none of the known forms (as opposed
@@ -39,7 +51,7 @@ type Response struct {
 type UnknownError struct{ Selector string }
 
 func (e *UnknownError) Error() string {
-	return fmt.Sprintf("unknown selector %q (expected status, statusText, header.<name>, cookie.<name>, body, body.$.<path> or duration)", e.Selector)
+	return fmt.Sprintf("unknown selector %q (expected status, statusText, header.<name>, cookie.<name>, body, body.sha256, body.md5, body.size, body.$.<path>, duration or certificate.<field>)", e.Selector)
 }
 
 // Kind is the JSON type of a selected value. Status, duration and counts
@@ -87,6 +99,16 @@ func SelectValue(resp *Response, sel string) (Value, bool, error) {
 		return Value{strconv.FormatInt(resp.Duration.Milliseconds(), 10), KindNumber}, true, nil
 	case sel == "body":
 		return Value{string(resp.Body), KindString}, true, nil
+	case sel == "body.sha256":
+		sum := sha256.Sum256(resp.Body)
+		return Value{hex.EncodeToString(sum[:]), KindString}, true, nil
+	case sel == "body.md5":
+		sum := md5.Sum(resp.Body) //nolint:gosec // see the import
+		return Value{hex.EncodeToString(sum[:]), KindString}, true, nil
+	case sel == "body.size":
+		return Value{strconv.Itoa(len(resp.Body)), KindNumber}, true, nil
+	case strings.HasPrefix(sel, "certificate."):
+		return certificate(resp.Cert, sel[len("certificate."):], time.Now())
 	case strings.HasPrefix(sel, "header.") || strings.HasPrefix(sel, "headers."):
 		h, err := parseHeader(sel)
 		if err != nil {
@@ -151,8 +173,11 @@ func SelectValue(resp *Response, sel string) (Value, bool, error) {
 func Check(sel string) error {
 	sel = strings.TrimSpace(sel)
 	switch {
-	case sel == "status", sel == "statusText", sel == "duration", sel == "body":
+	case sel == "status", sel == "statusText", sel == "duration", sel == "body", sel == "body.sha256", sel == "body.md5", sel == "body.size":
 		return nil
+	case strings.HasPrefix(sel, "certificate."):
+		_, _, err := certificate(nil, sel[len("certificate."):], time.Time{})
+		return err
 	case strings.HasPrefix(sel, "header.") || strings.HasPrefix(sel, "headers."):
 		_, err := parseHeader(sel)
 		return err
@@ -216,4 +241,37 @@ func parseHeader(sel string) (headerSel, error) {
 		return h, fmt.Errorf("unsupported header selector %q: use header.<name>, header.<name>.# or header.<name>[n]", sel)
 	}
 	return h, nil
+}
+
+// certificate reads a field of the server's certificate. It reports
+// what the server presented; whether to trust it was the TLS
+// handshake's decision, made before any selector ran. ok is false when
+// there is no certificate: the response did not come over TLS.
+func certificate(cert *x509.Certificate, field string, now time.Time) (Value, bool, error) {
+	var value func() Value
+	switch field {
+	case "subject":
+		value = func() Value { return Value{cert.Subject.String(), KindString} }
+	case "issuer":
+		value = func() Value { return Value{cert.Issuer.String(), KindString} }
+	case "notBefore":
+		value = func() Value { return Value{cert.NotBefore.UTC().Format(time.RFC3339), KindString} }
+	case "notAfter":
+		value = func() Value { return Value{cert.NotAfter.UTC().Format(time.RFC3339), KindString} }
+	case "daysLeft":
+		// Whole days until it expires, rounded down: negative once it has.
+		value = func() Value {
+			days := int(cert.NotAfter.Sub(now).Hours() / 24)
+			if cert.NotAfter.Before(now) {
+				days--
+			}
+			return Value{strconv.Itoa(days), KindNumber}
+		}
+	default:
+		return Value{}, false, fmt.Errorf("unknown certificate field %q (expected subject, issuer, notBefore, notAfter or daysLeft)", field)
+	}
+	if cert == nil {
+		return Value{}, false, nil
+	}
+	return value(), true, nil
 }

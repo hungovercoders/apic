@@ -23,7 +23,7 @@
             },
             {
               "name": "support.function.selector.apic",
-              "match": "\\b(status|statusText|duration|header\\.[\\w.-]+|body(?:\\.\\$[^\\s]*)?)"
+              "match": "\\b(status|statusText|duration|header\\.[\\w.-]+|certificate\\.\\w+|body(?:\\.(?:sha256|md5|size)\\b|\\.\\$[^\\s]*)?)"
             }
           ]
         }

@@ -1505,6 +1505,9 @@ func (r *Runner) attempt(ctx context.Context, req *httpfile.Request, resolved *R
 	dur := time.Since(start)
 
 	raw := &selector.Response{Status: httpResp.StatusCode, StatusText: statusText(httpResp.Status), Headers: httpResp.Header, Body: data, Duration: dur}
+	if httpResp.TLS != nil && len(httpResp.TLS.PeerCertificates) > 0 {
+		raw.Cert = httpResp.TLS.PeerCertificates[0]
+	}
 	result := &Result{OK: true, Redact: r.Opts.Redact, raw: raw, req: req}
 	if digest != nil {
 		result.authNote = digestNote(digest)

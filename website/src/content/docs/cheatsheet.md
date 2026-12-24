@@ -143,6 +143,8 @@ First match wins:
 | `header.<name>` | first value of a response header; `.#` counts its values, `[1]` picks one |
 | `cookie.<name>` | value of a cookie the response set |
 | `body` | raw body |
+| `body.sha256` · `body.md5` · `body.size` | the body's hash (hex) and its length in bytes |
+| `certificate.daysLeft` | days until the TLS certificate expires; also `.subject`, `.issuer`, `.notBefore`, `.notAfter` |
 | `body.$` | whole JSON body |
 | `body.$.<path>` | `body.$.items[0].id`, `[-1]`, `[1:3]`, `[*]`, `body.$..id`, `body.$.items[?(@.done == true)].id`, `.#` or `.length` (count), `body.$["key.with.dots"]`; see [format](format.md#body-paths) |
 | `duration` | round-trip time in milliseconds |

@@ -120,3 +120,27 @@ func TestResolvedHostsBypassTheProxy(t *testing.T) {
 		t.Error("a host that is not resolved did not go through the proxy")
 	}
 }
+
+// A response over TLS has its certificate for the selectors, also when
+// --insecure skipped the check: they report what the server presented.
+func TestCertificateSelectorsReadTheServersCertificate(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("hello\n")) }))
+	defer srv.Close()
+	r := resolveRunner(t, Options{Insecure: true}, map[string]string{"a.http": "# @name a\n# @assert certificate.daysLeft > 30\n# @assert certificate.subject contains Acme\n# @assert body.sha256 == 5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03\n# @capture expires = certificate.notAfter\nGET " + srv.URL + "/\n"})
+	req, _ := r.Project.Lookup("a")
+	res, err := r.Run(context.Background(), req)
+	if err != nil || !res.OK {
+		t.Fatalf("run: %v %+v", err, res.Asserts)
+	}
+	if !strings.HasPrefix(res.Captures["expires"], "20") || !strings.HasSuffix(res.Captures["expires"], "Z") {
+		t.Errorf("notAfter = %q", res.Captures["expires"])
+	}
+	// Over plain HTTP there is none, and the assertion fails.
+	plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {}))
+	defer plain.Close()
+	r = resolveRunner(t, Options{}, map[string]string{"a.http": "# @name a\n# @assert certificate.daysLeft > 30\nGET " + plain.URL + "/\n"})
+	req, _ = r.Project.Lookup("a")
+	if res, err := r.Run(context.Background(), req); err != nil || res.OK {
+		t.Errorf("no certificate passed: %v", err)
+	}
+}

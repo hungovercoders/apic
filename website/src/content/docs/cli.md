@@ -859,7 +859,7 @@ Codes:
 | `bad-http-version` | A request line whose HTTP version is not `HTTP/1.1` or `HTTP/2`. |
 | `bad-auth-config` | A JetBrains `Security.Auth` configuration apic cannot use: not OAuth2, the Implicit grant, a missing Token URL or Client ID. |
 | `unknown-auth-key` | A warning: a `Security.Auth` field apic does not act on. |
-| `unknown-selector` | A selector that is not `status`, `statusText`, `duration`, `header.*`, `body` or `body.$*`. |
+| `unknown-selector` | A selector that is not `status`, `statusText`, `duration`, `header.*`, `cookie.*`, `certificate.*`, `body`, `body.sha256`, `body.md5`, `body.size` or `body.$*`. |
 | `missing-body-file` | A `< file` body, or a `< file` part of a multipart body, whose file does not exist. |
 | `bad-multipart` | A `multipart/form-data` body without a boundary, or whose parts are not laid out between `--boundary` delimiters. |
 | `bad-graphql` | A GraphQL request (`GRAPHQL` method or `X-REQUEST-TYPE: GraphQL`) without a query, or whose variables block is not a JSON object. |

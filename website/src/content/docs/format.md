@@ -223,6 +223,10 @@ Used by `@capture` and `@assert`:
 | `header.<name>.#` / `header.<name>[1]` | how many values a header has, and the n-th (from 0; `[-1]` is the last), for `Set-Cookie`, `Link` and the like |
 | `cookie.<name>` | value of a cookie the response set (`Set-Cookie`), whether or not the jar is on |
 | `body` | raw body |
+| `body.sha256` / `body.md5` | the body's hash, in lowercase hexadecimal: `# @assert body.sha256 == 5891b5b5…` checks a download is the file it should be |
+| `body.size` | the body's length in bytes |
+| `certificate.daysLeft` | whole days until the server's TLS certificate expires, negative once it has: `# @assert certificate.daysLeft > 14` |
+| `certificate.subject` / `certificate.issuer` / `certificate.notBefore` / `certificate.notAfter` | who the certificate is for, who signed it, and its validity as RFC 3339 times. Nothing is there over plain HTTP, so an assertion on it fails. These report what the server presented; trusting it is TLS's job, done before any selector runs, and `--insecure` changes that and not these |
 | `body.$` | whole body (must be JSON) |
 | `body.$.<path>` | a JSONPath into the body; see [Body paths](#body-paths) |
 | `duration` | round-trip time in milliseconds |

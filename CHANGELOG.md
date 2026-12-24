@@ -7,6 +7,7 @@ What changed for people using apic, release by release. The format follows [Keep
 ### Added
 
 - `apic run --repeat <n>` runs the targets again and again on one session, and `--delay <duration>` pauses before each request after the first, in a flow, between passes and between `--data` rows. Both are bounded (1000 passes, ten minutes) and are flags only.
+- `--resolve host:port:address` connects to an address of your choosing for a host, as curl's flag does, while the URL, the `Host` header and the TLS certificate check keep the host: for trying one server under the production name. It is a flag only, so a cloned project cannot redirect a request.
 - TAP reports: `apic test --format tap` writes a test point per scenario, and `apic run --report results.tap` one per request, each failure with what failed under it and masked as the other reports are under `--redact`.
 
 ## [0.6.0] - 2026-12-22

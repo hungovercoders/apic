@@ -68,7 +68,7 @@ Content-Type: application/json
 
 **Global flags:** `-C/--dir`, `-e/--env`, `--var k=v`, `--json`,
 `--no-color`, `--timeout`, `--no-session`, `--insecure`, `--cacert`,
-`--cert`, `--key`, `--redact`, `--cookies`, `--proxy`, `--no-proxy`,
+`--cert`, `--key`, `--redact`, `--cookies`, `--proxy`, `--no-proxy`, `--resolve`,
 `--openapi`, `--openapi-base`, `--no-openapi`.
 
 **Exit codes:** `0` ok · `1` assertion or capture failed · `2` usage, parse

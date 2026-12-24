@@ -31,6 +31,7 @@ set, when `--no-color` is given, or when `--json` is used.
 | `--cacert <pem>` | Trust the certificates in this PEM file in addition to the system roots, for an API behind a private CA. |
 | `--proxy <url>` | Send every request through this proxy: an `http`, `https`, `socks5` or `socks5h` URL, or a bare `host:port` for HTTP. Beats `proxy:` in `apic.yaml` and `HTTP_PROXY`/`HTTPS_PROXY`. Credentials go in the URL's userinfo and are shown as `***` wherever the proxy is reported. |
 | `--no-proxy` | Send every request directly, ignoring `--proxy`, `apic.yaml` and the environment. |
+| `--resolve <host:port:address>` | Connect to `address` for requests to `host` on `port`, as curl's flag does: `--resolve api.example.com:443:10.0.0.5` tries one server under the production name. The URL, the `Host` header and the certificate TLS checks still name the host. Repeatable; a host it names is reached directly, past any proxy. A flag only: no request file or `apic.yaml` can say where a hostname leads. |
 | `--openapi <file>` | Check every response against this OpenAPI 3 document: its status, its content type and its JSON body. Beats `openapi:` in `apic.yaml`. See [Checking responses against an OpenAPI document](#checking-responses-against-an-openapi-document). |
 | `--openapi-base <url\|path>` | Where that document's paths sit when the API is served under a prefix the document does not name: a URL or a path, with `{{variables}}` allowed, such as `'{{baseUrl}}'`. Beats `openapiBase:` in `apic.yaml`. See [an API served under a prefix](#an-api-served-under-a-prefix). |
 | `--no-openapi` | Check responses against no document, ignoring `--openapi` and `apic.yaml`. |
@@ -1495,6 +1496,7 @@ These work with every command.
 | `--openapi-base <string>` | where the OpenAPI document's paths sit when the API is served under a prefix the document does not name: a URL or a path, {{variables}} allowed, such as '{{baseUrl}}'; beats openapiBase in apic.yaml |
 | `--proxy <string>` | send requests through this proxy (http, https or socks5 URL); beats proxy: in apic.yaml and HTTP(S)_PROXY |
 | `--redact` | mask all request headers, bodies, URL credentials, query values and captures in output (for CI logs); also APIC_REDACT=1, or redact: in apic.yaml |
+| `--resolve <string>` | connect to this address for a host and port, host:port:address, keeping the host in the URL and in the certificate check (repeatable) |
 | `--timeout <duration>` | request timeout (default 30s or apic.yaml) |
 | `--var <string>` | override a variable, name=value (repeatable) |
 

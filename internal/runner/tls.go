@@ -277,6 +277,10 @@ func (r *Runner) transport(host string, want protoWant) (*http.Transport, error)
 	}
 	tr := cloneDefaultTransport()
 	tr.Proxy = r.proxyFunc()
+	if len(r.resolve) > 0 {
+		tr.DialContext = dialResolved(r.resolve)
+		tr.Proxy = direct(r.resolve, tr.Proxy)
+	}
 	if cfg != nil {
 		tr.TLSClientConfig = cfg
 	}

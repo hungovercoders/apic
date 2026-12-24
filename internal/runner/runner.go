@@ -91,6 +91,9 @@ type Options struct {
 	// every request directly, whatever is configured.
 	Proxy   string
 	NoProxy bool
+	// Resolve is --resolve: "host:port:address" values naming where the
+	// connections for a host and port are made instead.
+	Resolve []string
 	// OpenAPI is the --openapi flag: an OpenAPI 3 document every response
 	// is checked against, which beats apic.yaml's openapi; NoOpenAPI
 	// (--no-openapi) checks against none, whatever is configured.
@@ -164,8 +167,9 @@ type Runner struct {
 	// with its result (never nil) and the error, if any, that stopped it.
 	OnResult func(*Result, error)
 
-	sleep func(ctx context.Context, d time.Duration) error // between attempts and for @sleep; tests replace it
-	paced bool                                             // a flow has sent a request, so the next waits Opts.Delay
+	sleep   func(ctx context.Context, d time.Duration) error // between attempts and for @sleep; tests replace it
+	resolve map[string]string                                // --resolve: the address to dial for a host:port
+	paced   bool                                             // a flow has sent a request, so the next waits Opts.Delay
 	// named are the requests a target named directly (get-user,
 	// users.http#3): RunAll sends them even when they are # @disabled.
 	named map[*httpfile.Request]bool
@@ -223,8 +227,12 @@ func New(p *project.Project, opts Options) (*Runner, error) {
 		}
 		return nil, usagef(CodeEnvironment, "environment %q requested but no %s found in %s", opts.Env, env.PublicFile, p.Root)
 	}
+	resolve, err := parseResolve(opts.Resolve)
+	if err != nil {
+		return nil, err
+	}
 	absFlagPaths(&opts)
-	r := &Runner{Project: p, Envs: envs, Opts: opts, Stderr: os.Stderr, results: map[string]*Result{}, captured: map[string]string{}, sleep: sleepCtx, digest: auth.NewDigestState()}
+	r := &Runner{resolve: resolve, Project: p, Envs: envs, Opts: opts, Stderr: os.Stderr, results: map[string]*Result{}, captured: map[string]string{}, sleep: sleepCtx, digest: auth.NewDigestState()}
 	if raw, fromFlag := opts.Proxy, opts.Proxy != ""; raw != "" || p.Config.Proxy != "" {
 		if raw == "" {
 			raw = p.Config.Proxy

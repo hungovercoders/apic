@@ -102,7 +102,7 @@ narrow this with `dir: api`.
 ## apic run
 
 ```
-apic run <target>... [-v] [--body-only] [--keep-going] [--retry "<n> [interval]"] [--no-retry] [--output <file>] [--report <file.html>] [--data rows.csv|rows.json|- [--data-share-session]] [--assert <expr>]... [--capture <name=selector>]... [--dry-run]
+apic run <target>... [-v] [--body-only] [--keep-going] [--retry "<n> [interval]"] [--no-retry] [--output <file>] [--report <file.html|file.tap>] [--data rows.csv|rows.json|- [--data-share-session]] [--assert <expr>]... [--capture <name=selector>]... [--dry-run]
 ```
 
 Sends requests and reports status, timing, body, captures and assertions.
@@ -131,7 +131,7 @@ shows progress.
 | `--body-only` | Print only the response body, pretty-printed when JSON. For piping. |
 | `--keep-going` | In a flow, continue after a failure. |
 | `--retry "<n> [interval]"` | Retry policy for requests without `# @retry`: attempts and the wait between them (default `1s`). Overrides `retry:` in `apic.yaml`. |
-| `--report <file.html>` | Also write a self-contained HTML report of the run: summary, every request with its status, timing, assertions (actual against expected), captures and the request and response headers and bodies, collapsed. Honours `--redact` like the text output and shows a "redacted" badge; sensitive headers are masked either way. Written `0600`, since it can hold the bodies and tokens of the run. Refused when the path is a project file. |
+| `--report <file>` | Also write a self-contained HTML report of the run: summary, every request with its status, timing, assertions (actual against expected), captures and the request and response headers and bodies, collapsed. Honours `--redact` like the text output and shows a "redacted" badge; sensitive headers are masked either way. Written `0600`, since it can hold the bodies and tokens of the run. Refused when the path is a project file. A file named `.tap` gets a [TAP](https://testanything.org/) report instead: a test point per request, with the status and the failed assertions under a failure. |
 | `--no-retry` | Send every request once, ignoring `# @retry`, `--retry` and `apic.yaml`. |
 | `--output <file>` | Save the response body to this file, relative to the working directory, overwriting: what a `>>! file` line in the request does (see [format.md](format.md#saving-a-response)). One request only; a flow is refused, and so is a project input as the target. The text output says `↳ saved to <file>` and `--json` carries `saved_to`. |
 | `--data <file>` | Run the targets once per row: a CSV file whose header row names the variables, or a JSON array of objects; `-` reads stdin. See [Data-driven runs](#data-driven-runs). |
@@ -381,7 +381,7 @@ for the vocabulary.
 
 | Flag | Meaning |
 |---|---|
-| `-f, --format` | `pretty` (default), `progress`, `cucumber`, `junit`, `html` (a self-contained report, with `--output`). `--json` selects `cucumber`. |
+| `-f, --format` | `pretty` (default), `progress`, `cucumber`, `junit`, `html` (a self-contained report, with `--output`), `tap` (a [TAP](https://testanything.org/) test point per scenario). `--json` selects `cucumber`. |
 | `-o, --output <file>` | Write the report to a file. |
 | `-t, --tags <expr>` | Tag expression, e.g. `"@smoke && ~@slow"`. |
 | `--stop-on-failure` | Stop after the first failed scenario; the remaining scenarios are reported as skipped. |
@@ -1735,7 +1735,7 @@ apic run <request|file.http|file.http#name>... [flags]
 | `--keep-going` | in a flow, continue after a failure |
 | `--no-retry` | send every request once, ignoring # @retry, --retry and apic.yaml |
 | `--output <string>` | save the response body to this file (one request only; like a "&gt;&gt;! file" line in the request) |
-| `--report <string>` | also write a self-contained HTML report of the run to this file |
+| `--report <string>` | also write a report of the run to this file: a self-contained HTML page, or TAP when the file is named .tap |
 | `--retry <string>` | re-send until the assertions pass: "&lt;attempts&gt; [interval]", e.g. "10 2s" (requests with # @retry keep their own) |
 | `-v, --verbose` | show request and response headers |
 
@@ -1830,7 +1830,7 @@ apic test [path|file.feature]... [flags]
 
 | Flag | Meaning |
 |---|---|
-| `-f, --format <string>` | report format: pretty, progress, cucumber, junit, html (default `pretty`) |
+| `-f, --format <string>` | report format: pretty, progress, cucumber, junit, html, tap (default `pretty`) |
 | `-o, --output <string>` | write the report to a file instead of stdout |
 | `--steps` | print the built-in step vocabulary and declared phrases, then exit |
 | `--stop-on-failure` | stop after the first failed scenario |

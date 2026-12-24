@@ -4,6 +4,10 @@ What changed for people using apic, release by release. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- TAP reports: `apic test --format tap` writes a test point per scenario, and `apic run --report results.tap` one per request, each failure with what failed under it and masked as the other reports are under `--redact`.
+
 ## [0.6.0] - 2026-12-22
 
 One change may need action when upgrading, under Changed below: `apic mock` now refuses a request that breaks the OpenAPI document, where it used to answer anything. `--no-validate` brings the old answers back.

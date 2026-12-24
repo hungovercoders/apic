@@ -192,7 +192,7 @@ So you are not surprised later:
   method or `X-REQUEST-TYPE: GraphQL`, becoming a JSON POST), but there is
   no GraphQL schema tooling.
 - Reports are limited to what `apic test` emits (pretty, progress, cucumber
-  JSON, JUnit, HTML) and `run --json` or `run --report`.
+  JSON, JUnit, HTML, TAP) and `run --json` or `run --report` (HTML or TAP).
 - Installing is Homebrew on macOS and Linux, `go install`, the install
   scripts for Linux, macOS and Windows, `.deb`, `.rpm` and `.apk` packages, a
   Docker image, a release archive or the

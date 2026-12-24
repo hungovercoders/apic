@@ -6,6 +6,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -58,6 +59,7 @@ sending it: no dependency runs, no auth is applied and nothing is captured.`,
   apic run smoke.http --json | jq .response.status
   apic run get-user --body-only | jq .email
   apic run smoke.http --keep-going --report report.html
+  apic run smoke.http --keep-going --report results.tap
   apic run daily-report --output reports/daily.csv
   apic run list-todos --assert 'body.$[?(@.done != true)].# == 0'
   apic run create-todo --capture id=body.$.id --json
@@ -71,7 +73,7 @@ sending it: no dependency runs, no auth is applied and nothing is captured.`,
 	cmd.Flags().BoolVar(&f.keepGoing, "keep-going", false, "in a flow, continue after a failure")
 	cmd.Flags().StringVar(&f.retry, "retry", "", "re-send until the assertions pass: \"<attempts> [interval]\", e.g. \"10 2s\" (requests with # @retry keep their own)")
 	cmd.Flags().BoolVar(&f.noRetry, "no-retry", false, "send every request once, ignoring # @retry, --retry and apic.yaml")
-	cmd.Flags().StringVar(&f.report, "report", "", "also write a self-contained HTML report of the run to this file")
+	cmd.Flags().StringVar(&f.report, "report", "", "also write a report of the run to this file: a self-contained HTML page, or TAP when the file is named .tap")
 	cmd.Flags().StringVar(&f.output, "output", "", "save the response body to this file (one request only; like a \">>! file\" line in the request)")
 	cmd.Flags().StringVar(&f.data, "data", "", "run the targets once per row of a CSV file (header row names the variables) or JSON array of objects; - reads stdin")
 	cmd.Flags().BoolVar(&f.shareSession, "data-share-session", false, "with --data, let captures from one iteration reach the next and the session file")
@@ -309,11 +311,18 @@ func allOK(results []*runner.Result) bool {
 	return ok
 }
 
-// writeReport writes the --report HTML for the run.
+// writeReport writes the --report file for the run: TAP when the file
+// is named .tap, the HTML page otherwise.
 func (j *runJob) writeReport(r *runner.Runner, started time.Time, results []*runner.Result, runErr error) error {
 	var buf bytes.Buffer
 	meta := report.Meta{Version: Version, Env: r.Opts.Env, Time: started, Redacted: j.a.g.redact, Project: r.Project.Root}
-	if err := report.Run(&buf, meta, results); err != nil {
+	var err error
+	if strings.EqualFold(filepath.Ext(j.f.report), ".tap") {
+		err = report.RunTAP(&buf, results)
+	} else {
+		err = report.Run(&buf, meta, results)
+	}
+	if err != nil {
 		return runner.Usage(runner.CodeFile, fmt.Sprintf("write report %s: %v", j.f.report, err))
 	}
 	if err := os.WriteFile(j.f.report, buf.Bytes(), 0o600); err != nil { // 0600: a report can hold the bodies and tokens of the run

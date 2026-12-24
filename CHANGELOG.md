@@ -13,6 +13,7 @@ What changed for people using apic, release by release. The format follows [Keep
 - `apic import` reads a HAR capture, as a browser's network panel or a proxy saves one: the API calls become named requests, one file per host, each asserting the status it got, without the page's assets and the browser's own headers. `--har-host` keeps one host.
 - `apic import` reads an Insomnia export, the version 5 YAML collection and the version 4 JSON export: folders become files, the base environment becomes `$shared` and each sub-environment an environment.
 - Both keep credentials out of the request files: `Authorization` and `Cookie` headers, and anything named like a secret, become variables whose values go to `http-client.private.env.json`.
+- `apic run --jobs n` runs up to `n` targets at once and prints their results in the order given. Each target is a job apart from the others: it starts from a copy of the session and cookies and writes to neither, and a file's own requests still run in order.
 - TAP reports: `apic test --format tap` writes a test point per scenario, and `apic run --report results.tap` one per request, each failure with what failed under it and masked as the other reports are under `--redact`.
 
 ## [0.6.0] - 2026-12-22

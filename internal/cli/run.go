@@ -27,7 +27,7 @@ type runFlags struct {
 	verbose, bodyOnly, keepGoing, noRetry, dryRun, shareSession bool
 	asserts, captures                                           []string
 	retry, report, output, data, bodyLimit                      string
-	repeat                                                      int
+	repeat, jobs                                                int
 	delay                                                       time.Duration
 }
 
@@ -89,6 +89,7 @@ sending it: no dependency runs, no auth is applied and nothing is captured.`,
 	cmd.Flags().StringArrayVar(&f.asserts, "assert", nil, "check the response with an expression, as # @assert would, for this run only (repeatable)")
 	cmd.Flags().StringArrayVar(&f.captures, "capture", nil, "capture a value, name=selector, as # @capture would, for this run only (repeatable)")
 	cmd.Flags().BoolVar(&f.dryRun, "dry-run", false, "resolve the targets and print the requests that would be sent, without sending them")
+	cmd.Flags().IntVar(&f.jobs, "jobs", 1, "run this many targets at once, each on its own and apart from the session, printing results in the order given (at most 64)")
 	cmd.Flags().IntVar(&f.repeat, "repeat", 1, "run the targets this many times, one after another, stopping at the first that fails unless --keep-going (at most 1000)")
 	cmd.Flags().DurationVar(&f.delay, "delay", 0, "pause this long before each request after the first, e.g. 500ms or 2s (at most 10m)")
 	cmd.Flags().StringVar(&f.bodyLimit, "body-limit", "", "show at most this much of each response body, e.g. 4k or 64k; the result says body_truncated and the history keeps it all")
@@ -152,13 +153,19 @@ func (a *App) run(cmd *cobra.Command, args []string, f *runFlags) error {
 	started := time.Now()
 	var results []*runner.Result
 	var runErr error
-	if len(j.rows) == 0 {
+	switch {
+	case f.jobs > 1 && len(args) > 1:
+		results, runErr = j.runJobs(cmd.Context(), r, args)
+		if j.human() {
+			output.Summary(a.Stdout, results)
+		}
+	case len(j.rows) == 0:
 		r.OnResult = j.onResult
 		results, runErr = r.RunAll(cmd.Context(), reqs)
 		if j.flow && j.human() {
 			output.Summary(a.Stdout, results)
 		}
-	} else {
+	default:
 		results, runErr = j.runRows(cmd, r, args)
 	}
 	if j.printErr != nil {
@@ -189,6 +196,10 @@ func (f *runFlags) checkPace() error {
 		return runner.Usage(runner.CodeFlag, fmt.Sprintf("--delay %s: expected a duration from 0 to %s", f.delay, maxDelay))
 	case f.repeat > 1 && f.data != "":
 		return runner.Usage(runner.CodeFlag, "--repeat and --data each run the targets several times: give one of them")
+	case f.jobs < 1 || f.jobs > maxJobs:
+		return runner.Usage(runner.CodeFlag, fmt.Sprintf("--jobs %d: expected a number from 1 to %d", f.jobs, maxJobs))
+	case f.jobs > 1 && (f.data != "" || f.repeat > 1 || f.delay > 0):
+		return runner.Usage(runner.CodeFlag, "--jobs runs targets side by side; --data, --repeat and --delay run them one after another: give one or the other")
 	}
 	return nil
 }

@@ -103,7 +103,7 @@ narrow this with `dir: api`.
 ## apic run
 
 ```
-apic run <target>... [-v] [--body-only] [--keep-going] [--retry "<n> [interval]"] [--no-retry] [--output <file>] [--report <file.html|file.tap>] [--data rows.csv|rows.json|- [--data-share-session]] [--repeat <n>] [--delay <duration>] [--assert <expr>]... [--capture <name=selector>]... [--dry-run]
+apic run <target>... [-v] [--body-only] [--keep-going] [--retry "<n> [interval]"] [--no-retry] [--output <file>] [--report <file.html|file.tap>] [--data rows.csv|rows.json|- [--data-share-session]] [--repeat <n>] [--delay <duration>] [--jobs <n>] [--assert <expr>]... [--capture <name=selector>]... [--dry-run]
 ```
 
 Sends requests and reports status, timing, body, captures and assertions.
@@ -139,6 +139,7 @@ shows progress.
 | `--data-share-session` | With `--data`, let one iteration's captures reach the next and the session file. |
 | `--repeat <n>` | Run the targets `n` times, one after another (1 to 1000). See [Repeating and pacing a run](#repeating-and-pacing-a-run). |
 | `--delay <duration>` | Pause this long before each request after the first (`500ms`, `2s`; at most `10m`). |
+| `--jobs <n>` | Run this many targets at once (1 to 64), each apart from the others and from the session, printing in the order given. See [Running targets side by side](#running-targets-side-by-side). |
 | `--assert <expr>` | Check the response with an expression, as `# @assert` would, for this run only; repeatable. The result lists it after the request's own assertions, and a failure exits 1 like any other. A bad expression is a flag error before anything is sent. Try a check here before writing it into the file. |
 | `--capture <name=selector>` | Capture a value, as `# @capture` would, for this run only; repeatable. It goes into the result and the session like a directive's capture. |
 | `--body-limit <size>` | Show at most this much of each response body (`4k`, `64k`, `1m`, or bytes) in the JSON, `--body-only` and the text output, with `"body_truncated": true` beside it; `size` is still the whole body's, and a cut JSON body comes as a string. The response history records the whole body first, so `apic select <id> body.$.<path>` reads any part of it afterwards. For a caller whose context the body goes into. |
@@ -279,6 +280,36 @@ Both are bounded, `--repeat` at 1000 and `--delay` at ten minutes, and
 both are flags only: nothing in a project can set them, so a request
 file cannot make apic hammer an API. For load testing use a load
 testing tool.
+
+### Running targets side by side
+
+```sh
+apic run auth.http users.http orders.http billing.http --jobs 4
+apic run *.http --jobs 8 --keep-going --report report.html
+```
+
+`--jobs n` runs up to `n` of the targets at once, for a suite whose
+files do not depend on each other. Each target is a job: a file's
+requests still run in order, as a flow, and what one captures reaches
+the next request of the same file. The results print in the order the
+targets were given, whichever finished first, so the output, the
+`--json` lines and a `--report` read as they do without it.
+
+A job shares nothing with the others. It starts with a copy of the
+session and the cookies as they are on disk, so a token kept by an
+earlier `apic run login` is there for every job, and what a job
+captures stays in that job: it does not reach another job, the session
+file, the cookie file or the response history. That is what makes it
+safe for jobs to run at once, and it is why a target that needs what
+another target captures belongs in the same file, or after a login run
+on its own first. A sign-in that needs a browser is not started from a
+job, for the same reason.
+
+When a job fails, the ones already running finish and no more are
+started, unless `--keep-going`; the exit code is the failure's either
+way. `--jobs` goes up to 64 and is a flag only. It is refused with
+`--data`, `--repeat` and `--delay`, which run targets one after another,
+and with one target it changes nothing.
 
 ### Checking responses against an OpenAPI document
 
@@ -1831,6 +1862,7 @@ apic run <request|file.http|file.http#name>... [flags]
 | `--data-share-session` | with --data, let captures from one iteration reach the next and the session file |
 | `--delay <duration>` | pause this long before each request after the first, e.g. 500ms or 2s (at most 10m) |
 | `--dry-run` | resolve the targets and print the requests that would be sent, without sending them |
+| `--jobs <int>` | run this many targets at once, each on its own and apart from the session, printing results in the order given (at most 64) (default `1`) |
 | `--keep-going` | in a flow, continue after a failure |
 | `--no-retry` | send every request once, ignoring # @retry, --retry and apic.yaml |
 | `--output <string>` | save the response body to this file (one request only; like a "&gt;&gt;! file" line in the request) |

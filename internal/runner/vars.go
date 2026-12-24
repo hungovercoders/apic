@@ -87,12 +87,17 @@ func (r *Runner) lookup(req *httpfile.Request, name string, x *expansion) (VarIn
 	}
 	if req != nil {
 		// Last declaration wins, like REST Client.
-		for i := len(req.File.Vars) - 1; i >= 0; i-- {
-			fv := req.File.Vars[i]
+		scope := req.File.Scope()
+		for i := len(scope) - 1; i >= 0; i-- {
+			fv := scope[i]
 			if fv.Name != name {
 				continue
 			}
-			info.Source = fmt.Sprintf("%s:%d @%s", req.File.Path, fv.Line, fv.Name)
+			from := req.File.Path
+			if fv.Path != "" {
+				from = fv.Path // a file this one imports
+			}
+			info.Source = fmt.Sprintf("%s:%d @%s", from, fv.Line, fv.Name)
 			if x.depth > maxExpansionDepth {
 				return info, true, fmt.Errorf("variable %q exceeds max expansion depth", name)
 			}

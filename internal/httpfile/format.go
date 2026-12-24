@@ -16,7 +16,7 @@ import (
 //
 //   - one blank line between blocks, `### Title` on its own line;
 //   - directives in a fixed order (DirectiveOrder: name, description,
-//     disabled, step, auth, ref, forceRef, sleep, retry, timeout,
+//     import, disabled, step, auth, ref, forceRef, sleep, retry, timeout,
 //     no-redirect, no-session, no-cookies, assert, capture, then unknown
 //     ones as written), each `# @key value`;
 //     comments keep their place among the directives;
@@ -69,7 +69,7 @@ func Format(src string) string {
 // directiveRank orders the known directives; unknown ones come after,
 // in the order they were written.
 var directiveRank = map[string]int{
-	"name": 0, "description": 1, "disabled": 2, "step": 3, "auth": 4, "ref": 5, "forceRef": 6, "sleep": 7,
+	"import": -1, "name": 0, "description": 1, "disabled": 2, "step": 3, "auth": 4, "ref": 5, "forceRef": 6, "sleep": 7,
 	"retry": 8, "timeout": 9, "no-redirect": 10, "no-session": 11, "no-cookies": 12, "assert": 13, "capture": 14,
 }
 

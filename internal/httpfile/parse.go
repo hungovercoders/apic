@@ -50,6 +50,7 @@ var Codes = map[string]string{ //nolint:gosec // descriptions of diagnostic code
 	"bad-step":            "a `# @step` phrase that does not parse",
 	"ambiguous-step":      "a `# @step` phrase that matches the same text as another step",
 	"bad-ref":             "a `# @ref` or `# @forceRef` whose target is not one request in the project",
+	"bad-import":          "a `# @import` that names no request file of the project",
 	"var-expansion":       "a file variable that refers to itself, or expands through more variable references or levels than a run follows",
 	"ref-cycle":           "a `# @ref` chain that leads back to the request it started from",
 	"bad-redact":          "a `redact` in apic.yaml that is not `always`, `ci` or `never`",
@@ -101,6 +102,7 @@ var KnownDirectives = map[string]string{
 	"step":        "Gherkin phrase that runs this request: `# @step a user named {name} exists`",
 	"ref":         "run another request first when a variable is missing: `# @ref login`",
 	"forceRef":    "run another request first, every time: `# @forceRef login`",
+	"import":      "use the `@name = value` variables of another request file: `# @import ./shared.http`",
 	"no-redirect": "do not follow redirects",
 	"no-session":  "do not persist captures from this request",
 	"no-cookies":  "send no cookies with this request and keep none it sets",
@@ -383,6 +385,10 @@ func (p *parser) parseComment(req *Request, raw, text string, line int) {
 	col := valCol
 	if col == 0 {
 		col = keyCol
+	}
+	if key == "import" {
+		p.file.Imports = append(p.file.Imports, Import{Path: value, Line: line, Column: col})
+		return
 	}
 	req.Directives = append(req.Directives, Directive{Key: key, Value: value, Line: line, Column: col})
 	switch key {

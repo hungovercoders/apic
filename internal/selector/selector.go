@@ -110,27 +110,7 @@ func SelectValue(resp *Response, sel string) (Value, bool, error) {
 	case strings.HasPrefix(sel, "certificate."):
 		return certificate(resp.Cert, sel[len("certificate."):], time.Now())
 	case strings.HasPrefix(sel, "header.") || strings.HasPrefix(sel, "headers."):
-		h, err := parseHeader(sel)
-		if err != nil {
-			return Value{}, false, err
-		}
-		v := resp.Headers.Values(h.name)
-		switch {
-		case h.count:
-			return Value{strconv.Itoa(len(v)), KindNumber}, true, nil
-		case h.index != nil:
-			i := *h.index
-			if i < 0 {
-				i += len(v)
-			}
-			if i < 0 || i >= len(v) {
-				return Value{}, false, nil
-			}
-			return Value{v[i], KindString}, true, nil
-		case len(v) == 0:
-			return Value{}, false, nil
-		}
-		return Value{v[0], KindString}, true, nil
+		return header(resp, sel)
 	case strings.HasPrefix(sel, "cookie."):
 		name := sel[len("cookie."):]
 		if name == "" {
@@ -143,27 +123,7 @@ func SelectValue(resp *Response, sel string) (Value, bool, error) {
 		}
 		return Value{}, false, nil
 	case sel == "body.$" || strings.HasPrefix(sel, "body.$.") || strings.HasPrefix(sel, "body.$["):
-		path, err := ParsePath(sel[len("body.$"):])
-		if err != nil {
-			return Value{}, false, err
-		}
-		if !gjson.ValidBytes(resp.Body) {
-			return Value{}, false, fmt.Errorf("body is not valid JSON")
-		}
-		nodes, count, many := path.Eval(gjson.ParseBytes(resp.Body))
-		switch {
-		case count != nil:
-			return Value{strconv.Itoa(*count), KindNumber}, true, nil
-		case len(nodes) == 0:
-			return Value{}, false, nil
-		case many:
-			raws := make([]string, len(nodes))
-			for i, n := range nodes {
-				raws[i] = n.Raw
-			}
-			return Value{"[" + strings.Join(raws, ",") + "]", KindArray}, true, nil
-		}
-		return valueOf(nodes[0]), true, nil
+		return bodyPath(resp, sel)
 	}
 	return Value{}, false, &UnknownError{Selector: sel}
 }
@@ -274,4 +234,54 @@ func certificate(cert *x509.Certificate, field string, now time.Time) (Value, bo
 		return Value{}, false, nil
 	}
 	return value(), true, nil
+}
+
+// header reads header.<name>, its count and its n-th value.
+func header(resp *Response, sel string) (Value, bool, error) {
+	h, err := parseHeader(sel)
+	if err != nil {
+		return Value{}, false, err
+	}
+	v := resp.Headers.Values(h.name)
+	switch {
+	case h.count:
+		return Value{strconv.Itoa(len(v)), KindNumber}, true, nil
+	case h.index != nil:
+		i := *h.index
+		if i < 0 {
+			i += len(v)
+		}
+		if i < 0 || i >= len(v) {
+			return Value{}, false, nil
+		}
+		return Value{v[i], KindString}, true, nil
+	case len(v) == 0:
+		return Value{}, false, nil
+	}
+	return Value{v[0], KindString}, true, nil
+}
+
+// bodyPath reads body.$ and a path under it.
+func bodyPath(resp *Response, sel string) (Value, bool, error) {
+	path, err := ParsePath(sel[len("body.$"):])
+	if err != nil {
+		return Value{}, false, err
+	}
+	if !gjson.ValidBytes(resp.Body) {
+		return Value{}, false, fmt.Errorf("body is not valid JSON")
+	}
+	nodes, count, many := path.Eval(gjson.ParseBytes(resp.Body))
+	switch {
+	case count != nil:
+		return Value{strconv.Itoa(*count), KindNumber}, true, nil
+	case len(nodes) == 0:
+		return Value{}, false, nil
+	case many:
+		raws := make([]string, len(nodes))
+		for i, n := range nodes {
+			raws[i] = n.Raw
+		}
+		return Value{"[" + strings.Join(raws, ",") + "]", KindArray}, true, nil
+	}
+	return valueOf(nodes[0]), true, nil
 }

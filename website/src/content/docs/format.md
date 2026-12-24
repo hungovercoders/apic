@@ -63,6 +63,7 @@ skipping hidden directories, `node_modules`, `vendor` and `testdata`.
 | `# @step a user named {name} exists` | A Gherkin phrase that runs this request from a `.feature` file; `{name}` becomes a variable. Repeatable. See [testing.md](testing.md). |
 | `# @ref login` | Run `login` first when this request is missing a variable (once per invocation). Repeatable. See [Dependencies](#dependencies). |
 | `# @forceRef login` | Run `login` first every time this request runs. Repeatable. |
+| `# @import ./shared.http` | Use the `@name = value` variables of another request file in this one. It holds for the whole file, wherever it is written. Repeatable. See [Variables from another file](#variables-from-another-file). |
 | `# @no-redirect` | Do not follow 3xx redirects. Without it they are followed, and one that leaves the host the request addressed loses its credentials: `Authorization`, cookies, API-key headers, any header whose value came from a secret or from `# @auth`, any header named like a credential, and the `Referer`. A 307 or 308 to another host is not followed when the request carried a secret and has a body: the 3xx is the response. |
 | `# @no-session` | Do not persist this request's captures. |
 | `# @no-cookies` | Send no cookies with this request and keep none it sets, when the [cookie jar](#cookies) is on. |
@@ -86,9 +87,36 @@ Unknown directives are reported as warnings by `apic validate` and ignored.
 5. `http-client.private.env.json` for the selected environment
 6. `http-client.env.json` for the selected environment (`$shared` applies to all)
 7. `.env` in the project root
-8. `@name = value` in the `.http` file
+8. `@name = value` in the `.http` file, then in the files it [imports](#variables-from-another-file)
 
 `describe` shows which source each variable resolved from.
+
+### Variables from another file
+
+A file's `@name = value` variables are its own. `# @import` shares them,
+so a base URL or an API version is written once:
+
+```http
+# @import ../shared/base.http
+
+### List users
+# @name list-users
+GET {{api}}/users
+```
+
+where `shared/base.http` holds `@api = https://api.example.com/v1`. The
+path is read from the importing file's directory. The file's own
+variables beat an imported one of the same name, a later import beats an
+earlier one, and an imported file's own imports are followed. Sources 1
+to 7 above still come first, so an environment overrides an imported
+value as it does a local one.
+
+Only variables come across. The imported file's requests are already
+reachable by name, as every request in the project is, and nothing in it
+is run. The target must be a request file the project already loads:
+`apic validate` reports a path that leaves the project, names another
+kind of file, or names nothing, as `bad-import`, and such an import
+brings nothing in. Two files may import each other.
 
 ### Environment files
 
@@ -524,7 +552,7 @@ parts into `--form-string` and `-F name=@file` options.
 ## Canonical form
 
 `apic fmt` rewrites a file the way this page writes them: one blank line
-between blocks, directives in a fixed order (`name`, `description`,
+between blocks, directives in a fixed order (`import`, `name`, `description`,
 `disabled`, `step`, `auth`, `ref`, `forceRef`, `sleep`, `retry`, `timeout`, `no-redirect`,
 `no-session`, `no-cookies`, `assert`, `capture`, then the rest as
 written), header names in canonical case, query continuations indented,

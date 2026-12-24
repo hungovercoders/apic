@@ -88,6 +88,7 @@ Written as comments before the request line, so editors ignore them.
 | `# @step a user named {name} exists` | Gherkin phrase that runs this request |
 | `# @ref login` | Run `login` first when a variable is missing |
 | `# @forceRef login` | Run `login` first every time |
+| `# @import ./shared.http` | Use another request file's `@name = value` variables in this file |
 | `# @no-redirect` | Do not follow 3xx |
 | `# @no-session` | Do not persist this request's captures |
 | `# @no-cookies` | Send and keep no cookies for this request |

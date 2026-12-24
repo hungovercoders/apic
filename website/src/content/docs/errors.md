@@ -349,6 +349,7 @@ a file with an error-severity diagnostic refuses to run with
 | `bad-graphql` | a GraphQL request (GRAPHQL method or X-REQUEST-TYPE: GraphQL) without a query, or whose variables block is not a JSON object |
 | `bad-header` | a line in the header section that is not `Name: value` |
 | `bad-http-version` | a request line whose HTTP version is not HTTP/1.1 or HTTP/2 |
+| `bad-import` | a `# @import` that names no request file of the project |
 | `bad-lint` | a `lint` section in apic.yaml that names an unknown rule, a level that is not warning, error or off, or a naming convention that is not a case or a regular expression |
 | `bad-multipart` | a multipart/form-data body without a boundary, or whose parts are not laid out between `--boundary` delimiters |
 | `bad-name` | `# @name` without a value |

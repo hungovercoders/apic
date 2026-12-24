@@ -105,6 +105,7 @@ const DIRECTIVES: Record<string, DirectiveInfo> = {
   step: { body: "step ${1:phrase}", doc: "A Gherkin phrase that runs this request from a .feature file; {name} becomes a variable." },
   ref: { body: "ref ${1:login}", doc: "Run the named request first when this one is missing a variable, once per invocation." },
   forceRef: { body: "forceRef ${1:login}", doc: "Run the named request first every time this one runs." },
+  import: { body: "import ${1:./shared.http}", doc: "Use the @name = value variables of another request file in this project." },
   "no-redirect": { body: "no-redirect", doc: "Do not follow 3xx redirects." },
   "no-session": { body: "no-session", doc: "Do not persist this request's captures." },
   "no-cookies": { body: "no-cookies", doc: "Send no cookies with this request and keep none it sets." },

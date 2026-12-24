@@ -111,9 +111,9 @@ Neovim are in [editors.md](editors.md).
 
 httpyac is the closest existing tool: it runs the same `.http` files, reads
 the same `http-client.env.json` and `.env`, and ships a VS Code extension.
-It is far richer: JavaScript blocks and handlers, `@loop` and `@import`,
+It is far richer: JavaScript blocks and handlers, `@loop`,
 every OAuth2 flow, AWS and digest auth, GraphQL, gRPC, WebSocket, MQTT and
-AMQP, JUnit output, and a plugin system. Its `# @ref` and `# @forceRef`
+AMQP, JUnit output, and a plugin system. Its `# @ref`, `# @forceRef` and `# @import`
 mean the same thing in apic. If Node is acceptable everywhere you run requests, take it
 seriously.
 

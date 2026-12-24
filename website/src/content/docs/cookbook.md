@@ -653,6 +653,37 @@ carry (`-o`, `--retry`, an unknown flag) is a note on stderr rather than a
 failure. On a Mac, `pbpaste | apic import --curl - --into todos.http`
 takes the command straight from the clipboard.
 
+## Turn a browser session into requests
+
+Open the network panel, use the application, and save the capture
+("Save all as HAR"). Then:
+
+```sh
+apic import session.har -o api --har-host api.example.com
+apic validate -C api
+apic list -C api
+```
+
+The API calls become named requests, each asserting the status it got,
+with `{{baseUrl}}` for the host. The capture holds the session's token
+and cookies: they become variables whose values are in
+`api/http-client.private.env.json`, which is not for committing, and
+neither is the `.har` file. A login's body still holds the password that
+was typed; the importer points at each such body. See
+[`apic import`](cli.md#apic-import).
+
+## Migrate an Insomnia collection
+
+```sh
+apic import insomnia-export.yaml -o api
+apic validate -C api
+apic list -C api
+```
+
+Folders become files, the base environment becomes `$shared` and each
+sub-environment an environment. Scripts, template tags and the auth
+types apic sets up differently are listed as notes.
+
 ## Migrate a Postman collection
 
 ```sh

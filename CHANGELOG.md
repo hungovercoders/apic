@@ -10,6 +10,9 @@ What changed for people using apic, release by release. The format follows [Keep
 - `--resolve host:port:address` connects to an address of your choosing for a host, as curl's flag does, while the URL, the `Host` header and the TLS certificate check keep the host: for trying one server under the production name. It is a flag only, so a cloned project cannot redirect a request.
 - New selectors for `# @assert` and `# @capture`: `body.sha256`, `body.md5` and `body.size` for the body's hash and length, and `certificate.daysLeft`, `.subject`, `.issuer`, `.notBefore` and `.notAfter` for the server's TLS certificate, so `# @assert certificate.daysLeft > 14` fails a run before a certificate expires.
 - `# @import ./shared.http` gives a request file the `@name = value` variables of another, as httpyac's directive does, so a base URL is written once. Only variables come across, and only from a request file the project already loads: `apic validate` reports anything else as `bad-import`.
+- `apic import` reads a HAR capture, as a browser's network panel or a proxy saves one: the API calls become named requests, one file per host, each asserting the status it got, without the page's assets and the browser's own headers. `--har-host` keeps one host.
+- `apic import` reads an Insomnia export, the version 5 YAML collection and the version 4 JSON export: folders become files, the base environment becomes `$shared` and each sub-environment an environment.
+- Both keep credentials out of the request files: `Authorization` and `Cookie` headers, and anything named like a secret, become variables whose values go to `http-client.private.env.json`.
 - TAP reports: `apic test --format tap` writes a test point per scenario, and `apic run --report results.tap` one per request, each failure with what failed under it and masked as the other reports are under `--redact`.
 
 ## [0.6.0] - 2026-12-22

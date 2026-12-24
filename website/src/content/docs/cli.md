@@ -920,6 +920,8 @@ In a GitHub Actions workflow:
 ```
 apic import <openapi.yaml|openapi.json> [-o <dir>] [--env-name <name>] [--force]
 apic import <collection.postman.json> [-o <dir>] [--postman-env <file>]... [--force]
+apic import <insomnia-export.yaml|insomnia-export.json> [-o <dir>] [--force]
+apic import <session.har> [-o <dir>] [--env-name <name>] [--har-host <host>]... [--force]
 apic import --curl '<command>' [--into <file.http>] [--name <name>]
 ```
 
@@ -979,6 +981,68 @@ exports are refused with a message):
   under `unsupported` with the request and a reason, and printed as a
   `note` line.
 
+From an Insomnia export, in either format Insomnia writes (the version 5
+YAML collection, or the version 4 JSON export; older JSON formats are
+refused with a message):
+
+- a top-level folder becomes a file (`orders.http`) holding every request
+  under it, however deep; requests outside any folder go to a file named
+  after the collection;
+- each request becomes a named request, with its headers, query
+  parameters and path parameters; disabled ones are left out;
+- `{{ _.base_url }}` and `{{ base_url }}` become `{{base_url}}`; a nested
+  value, `{{ _.api.host }}`, becomes `{{api_host}}`, which is the name its
+  variable is given;
+- bodies: text and JSON as written, urlencoded, form-data (as a
+  [multipart body](format.md#multipart-uploads)) and GraphQL as the JSON
+  it sends; a body or a part that is a file on the exporting machine is
+  reported, since the file did not come with the export;
+- auth: bearer and basic become `# @auth`, an API key becomes the header
+  or query value, and the rest (OAuth 2, AWS, digest, NTLM, Hawk) are
+  reported for you to set up with [`# @auth`](auth.md);
+- variables: the base environment becomes `$shared` in
+  `http-client.env.json` and each sub-environment an environment; the
+  first becomes `env:` in `apic.yaml`;
+- scripts and template tags (`{% response … %}`, `{% uuid %}`) have no
+  equivalent and are listed under `unsupported`; gRPC, WebSocket and
+  Socket.IO requests are left out.
+
+From a HAR capture (HTTP Archive 1.2, as the network panel of a browser
+or a proxy such as mitmproxy or Charles saves one):
+
+- only the API calls are kept. The page itself, its images, fonts,
+  stylesheets and scripts, and `OPTIONS` preflights are left out, going by
+  the browser's own resource type when the capture has one and by the
+  response's content type when it does not; `--har-host` keeps the
+  requests to the hosts it names and no others;
+- one file per host (`api-example-com.http`), one request per distinct
+  method, URL and body, named from the method and path (`get-v1-users`);
+- each host becomes a variable in `http-client.env.json`, `baseUrl` for
+  the host with the most requests, so a request line reads
+  `GET {{baseUrl}}/v1/users`;
+- `# @assert status == <the status the capture recorded>`;
+- the headers the API was sent, without the ones a browser adds for
+  itself (`User-Agent`, `Referer`, `Origin`, `Sec-*`, `Accept-Encoding`,
+  `Content-Length`, HTTP/2's pseudo-headers and the like);
+- the body as it was sent. A body over 256 KB, a binary one, or one a
+  `.http` file cannot hold inline is left out and reported.
+
+A capture or an export is a recording of a logged-in session, so it holds
+live credentials, and neither importer writes one into a request file.
+`Authorization` and `Cookie` headers, an Insomnia request's token,
+password or API key, and any header, query parameter or variable named
+like a secret (`token`, `key`, `secret`, `password`, `session`,
+`signature`) become variables, `Authorization: {{authorization}}`, whose
+values go to `http-client.private.env.json`, written `0600`. Keep that
+file out of version control ([`apic init`](#apic-init) adds it to
+`.gitignore`), and treat the capture itself as a secret. A request
+**body** is kept as it was sent: a login's body holds the password that
+was typed, and the importer says so in a `note` for each body that looks
+like it. Move those to variables before committing.
+
+Both stop at 1,000 requests and a 64 MB file, and report what they left
+out.
+
 From a curl command (`--curl`, the reverse of `apic curl`): one `###`
 block with `# @name` (from `--name`, else the method and path, so
 `POST /todos` becomes `post-todos`), `# @assert status == 200`, the
@@ -998,7 +1062,8 @@ already has. `--curl -` reads the command from stdin.
 | Flag | Meaning |
 |---|---|
 | `-o, --out <dir>` | Output directory. Default `.`. |
-| `--env-name <name>` | Environment name in the generated env file (OpenAPI). Default `dev`. |
+| `--env-name <name>` | Environment name in the generated env file (OpenAPI and HAR). Default `dev`. |
+| `--har-host <host>` | Keep only a HAR capture's requests to this host. Repeatable. |
 | `--postman-env <file>` | A Postman environment export to import as an environment. Repeatable. |
 | `--force` | Overwrite existing files. |
 | `--curl <command>` | A curl command to turn into a request block; `-` reads stdin. |
@@ -1006,8 +1071,8 @@ already has. `--curl -` reads the command from stdin.
 | `--name <name>` | The request's `# @name`. |
 
 `--json` prints `{"files": [...], "requests": N, "base_url": "...", "env_file": "...", "skipped": [...]}`;
-for a collection it adds `private_env_file` and
-`unsupported: [{"request", "what", "reason"}]`. For `--curl` it prints
+for a Postman or Insomnia collection and for a HAR capture it adds
+`private_env_file` and `unsupported: [{"request", "what", "reason"}]`. For `--curl` it prints
 `{"file", "name", "request", "warnings": [...]}`.
 
 ## apic mcp
@@ -1654,17 +1719,18 @@ No flags of its own.
 
 ### apic import
 
-Scaffold .http files from an OpenAPI 3 document, a Postman collection or a curl command.
+Scaffold .http files from an OpenAPI 3 document, a Postman or Insomnia collection, a HAR capture or a curl command.
 
 ```
-apic import <openapi.yaml|openapi.json|collection.postman.json> | --curl <command> [flags]
+apic import <openapi.yaml|collection.postman.json|insomnia.yaml|session.har> | --curl <command> [flags]
 ```
 
 | Flag | Meaning |
 |---|---|
 | `--curl <string>` | a curl command to turn into a request (- reads stdin) |
-| `--env-name <string>` | environment name for the generated http-client.env.json (OpenAPI) (default `dev`) |
+| `--env-name <string>` | environment name for the generated http-client.env.json (OpenAPI and HAR) (default `dev`) |
 | `--force` | overwrite existing files |
+| `--har-host <string>` | keep only a HAR capture's requests to this host (repeatable) |
 | `--into <string>` | append the request to this .http file (relative to the project root), creating it if needed |
 | `--name <string>` | request name (default: from the method and path) |
 | `-o, --out <string>` | directory to write .http files into (default `.`) |

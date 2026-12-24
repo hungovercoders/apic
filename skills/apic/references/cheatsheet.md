@@ -53,7 +53,7 @@ Content-Type: application/json
 | `apic trust` | Approve this project to run its `# @auth exec` commands (`--revoke`, `--show`); `APIC_ALLOW_EXEC=1` in CI |
 | `apic skill [name]` | Print a briefing for an AI agent: `apic` (how to use apic, the default), `apic-design` (how to design the API) or `apic-security` (how to secure it and prove it) |
 | `apic skill install` | Write the `apic` skill into `.claude/skills` and `.agents/skills` of the project; `--all` adds `apic-design` and `apic-security`, `--skill <name>` picks exactly those, `--user` writes under your home directory so every project has them |
-| `apic import <spec>` | `.http` files from an OpenAPI 3 document or a Postman collection (`--postman-env` for its environments) |
+| `apic import <spec>` | `.http` files from an OpenAPI 3 document, a Postman collection (`--postman-env` for its environments), an Insomnia export or a HAR capture (`--har-host` to keep one host) |
 | `apic import --curl '<cmd>' --into f.http` | One request block from a curl command |
 | `apic validate` | Parse everything and report problems (CI); `--format github\|sarif`; `--strict` fails on warnings; `lint:` in `apic.yaml` adds rules of your choosing |
 | `apic fmt [--check\|--diff]` | Canonical formatting for `.http` files; `-` filters stdin; `file.http#name` for one request |

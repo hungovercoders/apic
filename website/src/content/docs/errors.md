@@ -238,7 +238,7 @@ Exit 2. A file named on the command line (a report, a data file, a file to forma
 
 Exit 2. `apic import` could not read what it was given, or refused to overwrite files without `--force`.
 
-**What to do:** Check the input is an OpenAPI 3 document, a Postman v2 collection or a curl command.
+**What to do:** Check the input is an OpenAPI 3 document, a Postman v2 collection, an Insomnia export, a HAR capture or a curl command.
 
 <a id="e212"></a>
 

@@ -39,7 +39,7 @@ September 2026; they move fast, so a correction is a welcome pull request.
 | Gherkin features without a Cucumber runtime | yes (`apic test`) | no | no | no | no | no | no | no |
 | Data-driven runs | yes (`run --data`) | shell loop | no | no | no | `@loop` | CSV and JSON in the CLI | no |
 | OpenAPI import | yes | no | no | no | no | no | yes | no |
-| Postman import | yes (`apic import`, with environments and simple tests) | no | no | no | no | no | yes | no |
+| Postman, Insomnia and HAR import | yes (`apic import`: Postman with environments and simple tests, Insomnia with environments, a HAR capture with its credentials moved to variables) | no | no | no | no | no | yes | no |
 | curl export and import | yes, plus HTTPie, PowerShell, Python, JavaScript and Go snippets | is curl | yes | no | yes | extension | GUI | no |
 | Scripting | no | shell | JetBrains JS | JavaScript | JavaScript, Lua | JavaScript | JavaScript | no |
 | Auth helpers | AWS SigV4 (no SDK), OAuth2 (client credentials, password, device code, authorization code with PKCE; JetBrains `Security.Auth` and `$auth.token`), digest, API key, basic, bearer, exec | via curl flags | some | basic, digest, OAuth2 (`Security.Auth`) | via curl, OAuth2 (`Security.Auth`) | OAuth2 (all flows), AWS, basic, digest | OAuth2, AWS, basic, digest | basic, AWS, digest |
@@ -178,6 +178,11 @@ pre-request scripts and the rest of the test scripts are listed as notes,
 since apic has no scripting. Their usual jobs have homes: a computed value
 comes from `--var` or `APIC_VAR_*`, a token from `# @auth` or a `# @ref`
 request, a check from `# @assert`.
+
+An Insomnia export comes across the same way, with
+`apic import insomnia-export.yaml`, and so does what a browser recorded:
+`apic import session.har` turns a HAR capture's API calls into named
+requests, with every credential it holds moved to the private env file.
 
 ## What apic does not do yet
 

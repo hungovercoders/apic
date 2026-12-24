@@ -109,7 +109,8 @@ Content-Type: application/json
 - Try a check or a selector before writing it: `apic run <id> --assert 'body.$.items.# >= 1'` and `--capture id=body.$.id` apply for that run only, so you need no probe file and no extra calls to the API.
 - Afterwards run `apic validate --json`, then `apic fmt <file>.http#<id>` to format your request without touching the rest of the file, then `apic run <id> --json` to prove it.
 
-`apic import openapi.yaml`, `apic import collection.postman.json` and
+`apic import openapi.yaml`, `apic import collection.postman.json` (or an
+Insomnia export, or a `session.har` a browser saved) and
 `apic import --curl '<command>' --into file.http` write requests from what
 already exists; use them before writing many by hand. `apic mock openapi.yaml
 --port 8090` serves the same document's responses on localhost, so the

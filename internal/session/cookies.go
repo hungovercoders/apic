@@ -55,6 +55,19 @@ func NewMemoryJar() *Jar {
 	return &Jar{envs: map[string][]Cookie{}, live: map[string]*EnvJar{}, now: time.Now}
 }
 
+// Snapshot is a memory-only copy of the jar: the cookies it held when
+// taken, sent and replaced without touching the original or the disk.
+// Each job of `apic run --jobs` starts from one.
+func (j *Jar) Snapshot() *Jar {
+	out := NewMemoryJar()
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	for env, cookies := range j.envs {
+		out.envs[env] = append([]Cookie(nil), cookies...)
+	}
+	return out
+}
+
 // OpenJar loads the jar for a project root, or an empty one.
 func OpenJar(root string) (*Jar, error) {
 	j := NewMemoryJar()

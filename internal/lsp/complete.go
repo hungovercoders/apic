@@ -110,6 +110,7 @@ var directiveInfo = map[string][2]string{
 	"step":        {"step ${1:phrase}", "A Gherkin phrase that runs this request from a .feature file; {name} becomes a variable."},
 	"ref":         {"ref ${1:login}", "Run the named request first when this one is missing a variable, once per invocation."},
 	"forceRef":    {"forceRef ${1:login}", "Run the named request first every time this one runs."},
+	"import":      {"import ${1:./shared.http}", "Use the @name = value variables of another request file in this project."},
 	"no-redirect": {"no-redirect", "Do not follow 3xx redirects."},
 	"no-session":  {"no-session", "Do not persist this request's captures."},
 	"no-cookies":  {"no-cookies", "Send no cookies with this request and keep none it sets."},
@@ -123,7 +124,7 @@ var directiveInfo = map[string][2]string{
 
 // directiveOrder is the order directives are offered in: the common ones
 // first, as docs/format.md lists them.
-var directiveOrder = []string{"name", "description", "capture", "assert", "auth", "ref", "forceRef", "step",
+var directiveOrder = []string{"name", "description", "capture", "assert", "auth", "ref", "forceRef", "import", "step",
 	"retry", "timeout", "sleep", "disabled", "no-redirect", "no-session", "no-cookies", "note", "prompt"}
 
 // directiveNames is every directive the parser knows, in directiveOrder,
@@ -179,6 +180,12 @@ var selectors = []item{
 	{label: "header.", insert: "header.${1:content-type}", doc: "first value of a response header, case-insensitive", snippet: true},
 	{label: "cookie.", insert: "cookie.${1:name}", doc: "value of a cookie the response set", snippet: true},
 	{label: "body", insert: "body", doc: "raw body"},
+	{label: "body.sha256", insert: "body.sha256", doc: "the body's SHA-256, in lowercase hexadecimal"},
+	{label: "body.md5", insert: "body.md5", doc: "the body's MD5, in lowercase hexadecimal"},
+	{label: "body.size", insert: "body.size", doc: "the body's length in bytes"},
+	{label: "body/", insert: "body/${1:root}/${2:element}", doc: "XPath over an XML or HTML body: body//book[@id='b1']/title, body//input/@value", snippet: true},
+	{label: "body.count(", insert: "body.count(//${1:element})", doc: "how many nodes an XPath selects", snippet: true},
+	{label: "certificate.", insert: "certificate.${1|daysLeft,subject,issuer,notAfter,notBefore|}", doc: "the server's TLS certificate: daysLeft, subject, issuer, notAfter, notBefore", snippet: true},
 	{label: "body.$", insert: "body.$", doc: "whole body (must be JSON)"},
 	{label: "body.$.", insert: "body.$.${1:path}", doc: "JSON path such as body.$.items[0].id or body.$.items.# (count)", snippet: true},
 	{label: "duration", insert: "duration", doc: "round-trip time in milliseconds"},

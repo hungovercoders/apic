@@ -44,6 +44,7 @@ phrase) · 3 a server could not be reached.`,
   apic test features/users.feature --env staging --tags @smoke
   apic test --format junit --output report.xml
   apic test --format html --output report.html
+  apic test --format tap
   apic test --json | jq '.[].elements[].steps[].result.status'
   apic test --steps`,
 		RunE: func(cmd *cobra.Command, args []string) (retErr error) {
@@ -66,7 +67,7 @@ phrase) · 3 a server could not be reached.`,
 			opts := bdd.Options{
 				Config: bdd.Config{Project: p, Env: a.g.env, Vars: vars, UseSession: useSession,
 					Timeout: a.g.timeout, Insecure: a.g.insecure, Redact: a.g.redact, Cookies: a.g.cookies, Stderr: a.Stderr,
-					CACert: a.g.cacert, Cert: a.g.cert, Key: a.g.key, Proxy: a.g.proxy, NoProxy: a.g.noProxy, OpenAPI: a.g.openapi, NoOpenAPI: a.g.noOpenAPI, OpenAPIBase: a.g.openapiBase},
+					CACert: a.g.cacert, Cert: a.g.cert, Key: a.g.key, Proxy: a.g.proxy, NoProxy: a.g.noProxy, Resolve: a.g.resolve, OpenAPI: a.g.openapi, NoOpenAPI: a.g.noOpenAPI, OpenAPIBase: a.g.openapiBase},
 				Paths: args, Format: format, Tags: tags, StopOnFailure: stopOnFailure,
 				NoColors: a.g.noColor || a.g.json || os.Getenv("NO_COLOR") != "" || output != "" || !isTerminal(a.Stdout),
 				Output:   a.Stdout,
@@ -97,8 +98,8 @@ phrase) · 3 a server could not be reached.`,
 				}()
 				opts.Output = lf
 			}
-			if format == "html" && !a.g.json {
-				return a.testHTML(cmd.Context(), opts, output)
+			if (format == "html" || format == "tap") && !a.g.json {
+				return a.testReport(cmd.Context(), opts, format, output)
 			}
 			code, err := bdd.Run(cmd.Context(), opts)
 			if err != nil {
@@ -110,7 +111,7 @@ phrase) · 3 a server could not be reached.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&format, "format", "f", "pretty", "report format: "+strings.Join(bdd.Formats, ", ")+", html")
+	cmd.Flags().StringVarP(&format, "format", "f", "pretty", "report format: "+strings.Join(bdd.Formats, ", ")+", html, tap")
 	cmd.Flags().StringVarP(&output, "output", "o", "", "write the report to a file instead of stdout")
 	cmd.Flags().StringVarP(&tags, "tags", "t", "", `tag expression, e.g. "@smoke && ~@slow"`)
 	cmd.Flags().BoolVar(&stopOnFailure, "stop-on-failure", false, "stop after the first failed scenario")
@@ -119,18 +120,24 @@ phrase) · 3 a server could not be reached.`,
 	return cmd
 }
 
-// testHTML runs the features with the cucumber formatter into memory and
-// renders the self-contained HTML report from it, to --output or stdout.
+// testReport runs the features with the cucumber formatter into memory and
+// renders the self-contained HTML report or the TAP report from it, to
+// --output or stdout.
 // The cucumber report is already masked under --redact.
-func (a *App) testHTML(ctx context.Context, opts bdd.Options, output string) error {
+func (a *App) testReport(ctx context.Context, opts bdd.Options, format, output string) error {
 	started := time.Now()
 	dest := opts.Output
 	_, raw, code, runErr := bdd.RunSummary(ctx, opts)
 	if runErr != nil && len(raw) == 0 {
 		return testErr(runErr)
 	}
-	meta := report.Meta{Version: Version, Env: opts.Env, Time: started, Redacted: opts.Redact, Project: opts.Project.Root}
-	if err := report.Features(dest, meta, raw); err != nil {
+	var err error
+	if format == "tap" {
+		err = report.FeaturesTAP(dest, raw)
+	} else {
+		err = report.Features(dest, report.Meta{Version: Version, Env: opts.Env, Time: started, Redacted: opts.Redact, Project: opts.Project.Root}, raw)
+	}
+	if err != nil {
 		return runner.Usage(runner.CodeFile, fmt.Sprintf("write report %s: %v", output, err))
 	}
 	if runErr != nil {

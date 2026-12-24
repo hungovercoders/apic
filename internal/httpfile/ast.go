@@ -8,6 +8,53 @@ type File struct {
 	Path     string
 	Vars     []Var
 	Requests []*Request
+	// Imports are the file's `# @import` directives, in file order.
+	// The directive holds for the whole file wherever it is written, so
+	// it belongs to the file and not to the request it stands before: a
+	// file of nothing but imports and variables is a whole file.
+	Imports []Import
+	// Imported are the files this one names with `# @import`, as the
+	// project resolved them: their variables are this file's too.
+	Imported []*File
+}
+
+// Import is a `# @import ./other.http` directive: another request file
+// of the project whose `@name = value` variables this file may use.
+type Import struct {
+	Path   string
+	Line   int
+	Column int
+}
+
+// Scope is the variables a request in the file can use: those of the
+// files it imports, and of the files they import, then its own, so that
+// reading it backwards, as "the last declaration wins" does, finds the
+// file's own first and a later import before an earlier one. A variable
+// from another file carries that file's path.
+func (f *File) Scope() []Var {
+	if len(f.Imported) == 0 {
+		return f.Vars
+	}
+	var out []Var
+	seen := map[*File]bool{}
+	var add func(*File)
+	add = func(g *File) {
+		if seen[g] {
+			return // a file reached twice, or a circle of imports
+		}
+		seen[g] = true
+		for _, imp := range g.Imported {
+			add(imp)
+		}
+		for _, v := range g.Vars {
+			if g != f {
+				v.Path = g.Path
+			}
+			out = append(out, v)
+		}
+	}
+	add(f)
+	return out
 }
 
 // Var is a file-level variable declared as `@name = value`.
@@ -15,6 +62,7 @@ type Var struct {
 	Name  string
 	Value string
 	Line  int
+	Path  string // the file it is declared in, when that is not the file asking (see Scope)
 }
 
 // Directive is a `# @key value` comment placed before a request line.

@@ -229,6 +229,17 @@ func TestHTMLReports(t *testing.T) {
 			t.Errorf("run report lacks %q", want)
 		}
 	}
+	// A report named .tap is TAP, and apic test writes it with --format tap.
+	tap := filepath.Join(t.TempDir(), "run.TAP")
+	if code, _, stderr := execute(t, "run", "whoami", "-C", dir, "--env", "dev", "--no-session", "--report", tap); code != 0 {
+		t.Fatalf("run --report tap: code=%d err=%s", code, stderr)
+	}
+	if raw, err := os.ReadFile(tap); err != nil || !strings.HasPrefix(string(raw), "TAP version 14\n1..1\nok 1 - whoami (GET ") {
+		t.Errorf("run tap report: %v %q", err, raw)
+	}
+	if code, stdout, stderr := execute(t, "test", "-C", dir, "--env", "dev", "--format", "tap"); code != 0 || stdout != "TAP version 14\n1..1\nok 1 - Login: It works\n" {
+		t.Errorf("test --format tap: code=%d out=%q err=%s", code, stdout, stderr)
+	}
 	// A project file is never a report path.
 	if code, _, stderr := execute(t, "run", "login", "-C", dir, "--env", "dev", "--no-session", "--report", filepath.Join(dir, "api.http")); code != 2 || !strings.Contains(stderr, "would overwrite") {
 		t.Fatalf("--report onto a request file: code=%d err=%s", code, stderr)

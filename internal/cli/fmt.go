@@ -22,7 +22,7 @@ func (a *App) fmtCmd() *cobra.Command {
 		Use:   "fmt [path...]",
 		Short: "Rewrite .http files in their canonical form",
 		Long: `fmt rewrites request files in place: one blank line between blocks,
-directives in a fixed order (name, description, disabled, step, auth, ref,
+directives in a fixed order (import, name, description, disabled, step, auth, ref,
 forceRef, sleep, retry, timeout, no-redirect, no-session, no-cookies,
 assert, capture, then the rest as written), header names in canonical case, query continuations
 indented, JSON bodies pretty-printed when they hold no {{placeholders}},

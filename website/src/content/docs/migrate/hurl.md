@@ -21,6 +21,9 @@ earlier run.
 | `header "Location"`, `cookie "sid"` | `header.location`, `cookie.sid` |
 | `jsonpath "$.items[0].id"` | `body.$.items[0].id` (filters, slices and `..` too; see [body paths](../format.md#body-paths)) |
 | `status`, `duration`, `body` | `status`, `duration`, `body` |
+| `xpath "string(//head/title)"` | `body//head/title`; `xpath "count(//li)"` is `body.count(//li)` (a part of XPath: see [XML and HTML](../format.md#xml-and-html)) |
+| `sha256`, `md5`, `bytes count` | `body.sha256`, `body.md5`, `body.size` |
+| `certificate "Subject"`, `"Issuer"`, `"Expire-Date"` | `certificate.subject`, `certificate.issuer`, `certificate.notAfter`; `certificate.daysLeft` for "expires in more than N days" |
 | `[Asserts]` `jsonpath "$.id" == 42` | `# @assert body.$.id == 42` |
 | `==`, `!=`, `>`, `>=`, `<`, `<=` | the same |
 | `contains`, `startsWith`, `endsWith`, `matches` | the same names |
@@ -37,7 +40,10 @@ earlier run.
 | `--variables-file vars.env` | an environment in `http-client.env.json`, or `.env` |
 | `HURL_name` environment variables | `APIC_VAR_name` |
 | `--test`, `--glob` | `apic run a.http b.http --keep-going` |
-| `--report-junit`, `--report-html`, `--report-json` | `apic test --format junit` for features; `apic run --report report.html`; `apic run --json` |
+| `--jobs 4` | `apic run a.http b.http --jobs 4`: each file a job apart from the others, printed in order |
+| `--repeat 10`, `--delay 500` | `apic run … --repeat 10 --delay 500ms` |
+| `--resolve host:port:addr` | the same flag |
+| `--report-junit`, `--report-html`, `--report-tap`, `--report-json` | `apic test --format junit` for features; `apic run --report report.html` or `report.tap`; `apic run --json` |
 | `--json` (one line per file) | `apic run --json` (one object per request) |
 
 ## A worked example
@@ -115,10 +121,10 @@ apic run open-todos -C from-hurl --env local | tail -1
 
 ## What does not carry over
 
-- **XPath, `sha256`, `md5` and the filter chain** (`jsonpath "$.x" split "," nth 1`).
-  apic's selectors are JSONPath, headers, cookies, status, duration and the
-  raw body; a check that needs a transformation goes in a shell script
-  around `apic run --json`.
+- **The filter chain** (`jsonpath "$.x" split "," nth 1`) **and the rest
+  of XPath.** apic's selectors read a value; they do not transform one.
+  Its XPath is paths and simple predicates, without axes or functions. A
+  check that needs more goes in a shell script around `apic run --json`.
 - **`[Options]` for curl internals** such as `compressed`, `path-as-is` or
   `unix-socket`. apic is not built on libcurl.
 - **`--test` reports per file.** apic reports per request; `--keep-going`

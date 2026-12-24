@@ -31,7 +31,7 @@ September 2026; they move fast, so a correction is a welcome pull request.
 | Request files editors can send with a click | yes (`.http`) | no | yes (`.http`) | yes (`.http`) | yes (`.http`) | yes (`.http`) | Bruno app / extension (`.bru`) | no |
 | Environments | env files, `.env`, shell, `--var` | shell vars | env files | env files | env files, `.env` | env files, `.env` | yes | `--variables-file` |
 | Capture and reuse values | yes, and persisted between runs | shell plumbing | in-editor only | JS handlers, in one run | request references and scripts, in the editor | yes, in one run | JS scripts, in one run | yes, in one run |
-| Assertions | yes: JSONPath filters, types, length, JSON Schema | none | none (JetBrains: JS) | JS (`client.test`) | JS or Lua | yes, plus JS | yes | yes |
+| Assertions | yes: JSONPath filters, XPath over XML and HTML, types, length, JSON Schema, body hashes, certificate expiry | none | none (JetBrains: JS) | JS (`client.test`) | JS or Lua | yes, plus JS | yes | yes |
 | Structured output for programs | JSON per request, NDJSON for flows, stable error codes | curl's | no | JUnit report | no | `--json`, JUnit | reports (JSON, JUnit, HTML) | JSON report |
 | Discovery (`list`, `describe`) | yes | `task --list` | file tree | no | in the editor | no | GUI | no |
 | Never prompts | yes | yes | n/a | yes | n/a | picker unless `--all`/`--name` | yes | yes |
@@ -39,7 +39,7 @@ September 2026; they move fast, so a correction is a welcome pull request.
 | Gherkin features without a Cucumber runtime | yes (`apic test`) | no | no | no | no | no | no | no |
 | Data-driven runs | yes (`run --data`) | shell loop | no | no | no | `@loop` | CSV and JSON in the CLI | no |
 | OpenAPI import | yes | no | no | no | no | no | yes | no |
-| Postman import | yes (`apic import`, with environments and simple tests) | no | no | no | no | no | yes | no |
+| Postman, Insomnia and HAR import | yes (`apic import`: Postman with environments and simple tests, Insomnia with environments, a HAR capture with its credentials moved to variables) | no | no | no | no | no | yes | no |
 | curl export and import | yes, plus HTTPie, PowerShell, Python, JavaScript and Go snippets | is curl | yes | no | yes | extension | GUI | no |
 | Scripting | no | shell | JetBrains JS | JavaScript | JavaScript, Lua | JavaScript | JavaScript | no |
 | Auth helpers | AWS SigV4 (no SDK), OAuth2 (client credentials, password, device code, authorization code with PKCE; JetBrains `Security.Auth` and `$auth.token`), digest, API key, basic, bearer, exec | via curl flags | some | basic, digest, OAuth2 (`Security.Auth`) | via curl, OAuth2 (`Security.Auth`) | OAuth2 (all flows), AWS, basic, digest | OAuth2, AWS, basic, digest | basic, AWS, digest |
@@ -111,9 +111,9 @@ Neovim are in [editors.md](editors.md).
 
 httpyac is the closest existing tool: it runs the same `.http` files, reads
 the same `http-client.env.json` and `.env`, and ships a VS Code extension.
-It is far richer: JavaScript blocks and handlers, `@loop` and `@import`,
+It is far richer: JavaScript blocks and handlers, `@loop`,
 every OAuth2 flow, AWS and digest auth, GraphQL, gRPC, WebSocket, MQTT and
-AMQP, JUnit output, and a plugin system. Its `# @ref` and `# @forceRef`
+AMQP, JUnit output, and a plugin system. Its `# @ref`, `# @forceRef` and `# @import`
 mean the same thing in apic. If Node is acceptable everywhere you run requests, take it
 seriously.
 
@@ -179,6 +179,11 @@ since apic has no scripting. Their usual jobs have homes: a computed value
 comes from `--var` or `APIC_VAR_*`, a token from `# @auth` or a `# @ref`
 request, a check from `# @assert`.
 
+An Insomnia export comes across the same way, with
+`apic import insomnia-export.yaml`, and so does what a browser recorded:
+`apic import session.har` turns a HAR capture's API calls into named
+requests, with every credential it holds moved to the private env file.
+
 ## What apic does not do yet
 
 So you are not surprised later:
@@ -192,7 +197,7 @@ So you are not surprised later:
   method or `X-REQUEST-TYPE: GraphQL`, becoming a JSON POST), but there is
   no GraphQL schema tooling.
 - Reports are limited to what `apic test` emits (pretty, progress, cucumber
-  JSON, JUnit, HTML) and `run --json` or `run --report`.
+  JSON, JUnit, HTML, TAP) and `run --json` or `run --report` (HTML or TAP).
 - Installing is Homebrew on macOS and Linux, `go install`, the install
   scripts for Linux, macOS and Windows, `.deb`, `.rpm` and `.apk` packages, a
   Docker image, a release archive or the

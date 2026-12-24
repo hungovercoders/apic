@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -200,7 +201,26 @@ func LoadOverlay(root string, overlay map[string]string) (*Project, error) {
 			}
 		}
 	}
+	for _, f := range p.Files {
+		for _, imp := range f.Imports {
+			if target := p.imported(f, imp.Path); target != nil && target != f {
+				f.Imported = append(f.Imported, target)
+			}
+		}
+	}
 	return p, nil
+}
+
+// imported is the request file a `# @import` in f names: a path
+// relative to f's own directory, to one of the files the project
+// loaded. Nothing outside the project can be one, so an import cannot
+// reach a file the project would not otherwise read. Nil when it names
+// none.
+func (p *Project) imported(f *httpfile.File, name string) *httpfile.File {
+	if name == "" || filepath.IsAbs(name) || strings.HasPrefix(name, "/") {
+		return nil
+	}
+	return p.byPath[path.Join(path.Dir(f.Path), filepath.ToSlash(name))]
 }
 
 // withOverlay adds the overlay's request files under scan that Discover
@@ -444,6 +464,7 @@ func (p *Project) Validate() []httpfile.Diagnostic {
 	v.diags = append(v.diags, validateAuthConfigs(p.Root)...)
 	v.config()
 	for _, f := range p.Files {
+		v.imports(f)
 		v.expansion(f)
 	}
 	for _, r := range p.Requests() {
@@ -506,7 +527,7 @@ func (v *validator) duplicateNames() {
 // alone, so a variable an env file overrides is judged by its file value.
 func (v *validator) expansion(f *httpfile.File) {
 	decl := map[string]httpfile.Var{}
-	for _, fv := range f.Vars {
+	for _, fv := range f.Scope() {
 		decl[fv.Name] = fv // the last declaration wins, as in a run
 	}
 	type cost struct{ steps, depth int }
@@ -536,7 +557,7 @@ func (v *validator) expansion(f *httpfile.File) {
 		return c
 	}
 	for _, fv := range f.Vars {
-		if decl[fv.Name].Line != fv.Line {
+		if d := decl[fv.Name]; d.Line != fv.Line || d.Path != "" {
 			continue
 		}
 		c := measure(fv.Name)
@@ -617,6 +638,22 @@ func (v *validator) refs(r *httpfile.Request) {
 		}
 		v.add(r.File.Path, "error", "ref-cycle", ref.Line, col, end,
 			fmt.Sprintf("%s %s is a cycle: %s", key, ref.ID, strings.Join(ids, " -> ")))
+	}
+}
+
+// imports checks a file's # @import directives: each names another
+// request file of the project.
+func (v *validator) imports(f *httpfile.File) {
+	for _, imp := range f.Imports {
+		col, end := imp.Column, imp.Column+len(imp.Path)
+		switch target := v.p.imported(f, imp.Path); {
+		case imp.Path == "":
+			v.add(f.Path, "error", "bad-import", imp.Line, col, col+len("@import"), "@import needs the path of a request file, e.g. `# @import ./shared.http`")
+		case target == nil:
+			v.add(f.Path, "error", "bad-import", imp.Line, col, end, fmt.Sprintf("@import %s: no request file of the project is at that path (it is read from this file's directory, and stays inside the project)", imp.Path))
+		case target == f:
+			v.add(f.Path, "error", "bad-import", imp.Line, col, end, fmt.Sprintf("@import %s: a file cannot import itself", imp.Path))
+		}
 	}
 }
 

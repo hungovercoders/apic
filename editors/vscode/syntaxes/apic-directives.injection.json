@@ -6,7 +6,7 @@
   "patterns": [
     {
       "name": "meta.directive.apic",
-      "match": "^\\s*((?:#|//)\\s*)(@(?:name|description|capture|assert|auth|step|ref|forceRef|no-redirect|no-session|no-cookies|timeout|retry|sleep|disabled|note|prompt))\\b(.*)$",
+      "match": "^\\s*((?:#|//)\\s*)(@(?:name|description|capture|assert|auth|step|ref|forceRef|import|no-redirect|no-session|no-cookies|timeout|retry|sleep|disabled|note|prompt))\\b(.*)$",
       "captures": {
         "1": { "name": "punctuation.definition.comment.apic" },
         "2": { "name": "keyword.control.directive.apic" },
@@ -23,7 +23,7 @@
             },
             {
               "name": "support.function.selector.apic",
-              "match": "\\b(status|statusText|duration|header\\.[\\w.-]+|body(?:\\.\\$[^\\s]*)?)"
+              "match": "\\b(status|statusText|duration|header\\.[\\w.-]+|certificate\\.\\w+|body(?:\\.(?:sha256|md5|size)\\b|\\.count\\([^\\s]*|\\.\\$[^\\s]*|/[^\\s]*)?)"
             }
           ]
         }

@@ -52,7 +52,10 @@ type Options struct {
 	Timeout   time.Duration     // default per-request timeout
 	Insecure  bool              // skip TLS verification
 	KeepGoing bool              // in a flow, continue after a failure
-	Redact    bool              // mask every request value and capture in output (for CI logs)
+	// Delay is the pause before each request of a flow after the first
+	// (--delay): for an API that limits how fast it may be asked.
+	Delay  time.Duration
+	Redact bool // mask every request value and capture in output (for CI logs)
 	// Asserts and Captures are added to each request Run is called for,
 	// not to the dependencies it pulls in through `# @ref`: `apic run
 	// --assert` and `--capture`, which the caller has checked.
@@ -88,6 +91,9 @@ type Options struct {
 	// every request directly, whatever is configured.
 	Proxy   string
 	NoProxy bool
+	// Resolve is --resolve: "host:port:address" values naming where the
+	// connections for a host and port are made instead.
+	Resolve []string
 	// OpenAPI is the --openapi flag: an OpenAPI 3 document every response
 	// is checked against, which beats apic.yaml's openapi; NoOpenAPI
 	// (--no-openapi) checks against none, whatever is configured.
@@ -161,7 +167,9 @@ type Runner struct {
 	// with its result (never nil) and the error, if any, that stopped it.
 	OnResult func(*Result, error)
 
-	sleep func(ctx context.Context, d time.Duration) error // between attempts and for @sleep; tests replace it
+	sleep   func(ctx context.Context, d time.Duration) error // between attempts and for @sleep; tests replace it
+	resolve map[string]string                                // --resolve: the address to dial for a host:port
+	paced   bool                                             // a flow has sent a request, so the next waits Opts.Delay
 	// named are the requests a target named directly (get-user,
 	// users.http#3): RunAll sends them even when they are # @disabled.
 	named map[*httpfile.Request]bool
@@ -219,8 +227,12 @@ func New(p *project.Project, opts Options) (*Runner, error) {
 		}
 		return nil, usagef(CodeEnvironment, "environment %q requested but no %s found in %s", opts.Env, env.PublicFile, p.Root)
 	}
+	resolve, err := parseResolve(opts.Resolve)
+	if err != nil {
+		return nil, err
+	}
 	absFlagPaths(&opts)
-	r := &Runner{Project: p, Envs: envs, Opts: opts, Stderr: os.Stderr, results: map[string]*Result{}, captured: map[string]string{}, sleep: sleepCtx, digest: auth.NewDigestState()}
+	r := &Runner{resolve: resolve, Project: p, Envs: envs, Opts: opts, Stderr: os.Stderr, results: map[string]*Result{}, captured: map[string]string{}, sleep: sleepCtx, digest: auth.NewDigestState()}
 	if raw, fromFlag := opts.Proxy, opts.Proxy != ""; raw != "" || p.Config.Proxy != "" {
 		if raw == "" {
 			raw = p.Config.Proxy
@@ -1493,6 +1505,9 @@ func (r *Runner) attempt(ctx context.Context, req *httpfile.Request, resolved *R
 	dur := time.Since(start)
 
 	raw := &selector.Response{Status: httpResp.StatusCode, StatusText: statusText(httpResp.Status), Headers: httpResp.Header, Body: data, Duration: dur}
+	if httpResp.TLS != nil && len(httpResp.TLS.PeerCertificates) > 0 {
+		raw.Cert = httpResp.TLS.PeerCertificates[0]
+	}
 	result := &Result{OK: true, Redact: r.Opts.Redact, raw: raw, req: req}
 	if digest != nil {
 		result.authNote = digestNote(digest)
@@ -1637,6 +1652,15 @@ func (r *Runner) report(p Progress) {
 	}
 }
 
+// Pause waits for d unless ctx ends first, as the pause between the
+// requests of a flow does: for a caller that runs several flows.
+func Pause(ctx context.Context, d time.Duration) error {
+	if err := sleepCtx(ctx, d); err != nil {
+		return &TransportError{Err: err}
+	}
+	return nil
+}
+
 // sleepCtx waits for d unless ctx ends first.
 func sleepCtx(ctx context.Context, d time.Duration) error {
 	if d <= 0 {
@@ -1728,6 +1752,12 @@ func (r *Runner) RunAll(ctx context.Context, reqs []*httpfile.Request) ([]*Resul
 			}
 			continue
 		}
+		if r.paced {
+			if err := r.sleep(ctx, r.Opts.Delay); err != nil {
+				return out, &TransportError{Err: err}
+			}
+		}
+		r.paced = true
 		res, err := r.Run(ctx, req)
 		if err != nil && res == nil {
 			res = &Result{Request: Resolved{Name: req.Name, File: req.File.Path, Line: req.Line, Method: req.Method, URL: req.URL}, Errors: []string{err.Error()}, Error: Info(err), Redact: r.Opts.Redact, req: req}

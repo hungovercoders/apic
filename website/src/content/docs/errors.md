@@ -238,7 +238,7 @@ Exit 2. A file named on the command line (a report, a data file, a file to forma
 
 Exit 2. `apic import` could not read what it was given, or refused to overwrite files without `--force`.
 
-**What to do:** Check the input is an OpenAPI 3 document, a Postman v2 collection or a curl command.
+**What to do:** Check the input is an OpenAPI 3 document, a Postman v2 collection, an Insomnia export, a HAR capture or a curl command.
 
 <a id="e212"></a>
 
@@ -349,6 +349,7 @@ a file with an error-severity diagnostic refuses to run with
 | `bad-graphql` | a GraphQL request (GRAPHQL method or X-REQUEST-TYPE: GraphQL) without a query, or whose variables block is not a JSON object |
 | `bad-header` | a line in the header section that is not `Name: value` |
 | `bad-http-version` | a request line whose HTTP version is not HTTP/1.1 or HTTP/2 |
+| `bad-import` | a `# @import` that names no request file of the project |
 | `bad-lint` | a `lint` section in apic.yaml that names an unknown rule, a level that is not warning, error or off, or a naming convention that is not a case or a regular expression |
 | `bad-multipart` | a multipart/form-data body without a boundary, or whose parts are not laid out between `--boundary` delimiters |
 | `bad-name` | `# @name` without a value |
@@ -371,7 +372,7 @@ a file with an error-severity diagnostic refuses to run with
 | `request-name` | lint: a request name that does not follow lint.names.request |
 | `unknown-auth-key` | a field of a `Security.Auth` configuration that apic does not act on |
 | `unknown-directive` | a `# @directive` apic does not know (ignored) |
-| `unknown-selector` | a selector that is not status, statusText, duration, header.*, cookie.*, body or body.$*, or a body path apic cannot read |
+| `unknown-selector` | a selector that is not status, statusText, duration, header.*, cookie.*, certificate.*, body, body.sha256, body.md5, body.size, body.$* or body/<xpath>, or a body path apic cannot read |
 | `unnamed-request` | lint: a request without a `# @name` |
 | `unused-capture` | lint: a `# @capture` whose name nothing in the project reads |
 | `var-expansion` | a file variable that refers to itself, or expands through more variable references or levels than a run follows |

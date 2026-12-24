@@ -17,7 +17,7 @@ have. `apic validate` finds each one with its line and column.
 | `###`, `# @name`, request line, headers, body | the same |
 | `# @ref login`, `# @forceRef login` | the same, including `{{login.response.body.$.token}}` after a `# @ref`; see [dependencies](../format.md#dependencies) |
 | `{{login.token}}` (a named response's parsed body) | `{{login.response.body.$.token}}`, or `# @capture token = body.$.token` on `login` and `{{token}}` everywhere |
-| `# @import ./other.http` | not needed: every `.http` file in the project is loaded, and `# @ref` reaches across files |
+| `# @import ./other.http` | the same, for the file's `@name = value` variables; see [variables from another file](../format.md#variables-from-another-file). Not needed to reach a request: every `.http` file in the project is loaded, and `# @ref` reaches across files |
 | `?? status == 200` | `# @assert status == 200` above the request line |
 | `?? header content-type includes json` | `# @assert header.content-type contains json` |
 | `?? duration < 500` | `# @assert duration < 500` |
@@ -76,14 +76,15 @@ Authorization: Bearer {{token}}
 ```
 
 apic reads the directives it knows, warns about the ones it does not, and
-refuses the script blocks, which it cannot tell from a malformed request:
+refuses the script blocks, which it cannot tell from a malformed request.
+The import is one it knows, and `shared.http` did not come with the file:
 
 ```text
-todos.http:1:3: warning: unknown directive @import (ignored) (unknown-directive)
+todos.http:1:11: error: @import ./shared.http: no request file of the project is at that path (it is read from this file's directory, and stays inside the project) (bad-import)
 todos.http:4:3: error: expected a header (`Name: value`) or a blank line before the body, got "exports.started = Date.now();" (bad-header)
 todos.http:5:1: error: expected a header (`Name: value`) or a blank line before the body, got "}}" (bad-header)
 todos.http:23:3: warning: unknown directive @loop (ignored) (unknown-directive)
-✗ 1 file, 3 requests, 2 errors, 2 warnings
+✗ 1 file, 3 requests, 3 errors, 1 warning
 ```
 
 The `??` lines and the script after the body are worse: they sit where
@@ -161,9 +162,11 @@ apic run todos-page -C from-httpyac --env local --no-session --data from-httpyac
   [deliberately](../comparison.md#deliberately-not-planned); what the
   scripts did is usually a `# @capture`, an `# @assert` or a `--var`, and
   the rest belongs in a shell script around `apic run --json`.
-- **`# @import`.** Not needed for requests (the whole project is loaded),
-  but a variable defined in an imported file must move to
-  `http-client.env.json` or to the file that uses it.
+- **What `# @import` brings besides variables.** apic's
+  [`# @import`](../format.md#variables-from-another-file) shares a file's
+  `@name = value` variables, and the requests were never out of reach. A
+  script, a hook or a default header an imported file set up for the
+  files importing it has no equivalent.
 - **gRPC, WebSocket, MQTT, AMQP and server-sent events.** apic is HTTP only.
 - **`# @loop`.** `apic run --data` covers a loop over data; a loop over
   a computed list needs a shell loop.

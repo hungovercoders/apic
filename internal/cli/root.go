@@ -42,6 +42,7 @@ type globals struct {
 	cookies     bool
 	proxy       string
 	noProxy     bool
+	resolve     []string
 	cacert      string
 	cert        string
 	key         string
@@ -111,6 +112,7 @@ Exit codes: 0 ok · 1 assertion or capture failed · 2 usage/parse/missing varia
 	pf.StringVar(&a.g.key, "key", "", "PEM private key for --cert (default: the --cert file)")
 	pf.StringVar(&a.g.proxy, "proxy", "", "send requests through this proxy (http, https or socks5 URL); beats proxy: in apic.yaml and HTTP(S)_PROXY")
 	pf.BoolVar(&a.g.noProxy, "no-proxy", false, "send requests directly, ignoring --proxy, apic.yaml and the environment")
+	pf.StringArrayVar(&a.g.resolve, "resolve", nil, "connect to this address for a host and port, host:port:address, keeping the host in the URL and in the certificate check (repeatable)")
 	pf.BoolVar(&a.g.cookies, "cookies", false, "keep a cookie jar per environment in .apic/cookies.json (or set cookies: true in apic.yaml)")
 	pf.StringVar(&a.g.openapi, "openapi", "", "check every response against this OpenAPI 3 document: its status, content type and JSON body; beats the one apic.yaml names")
 	pf.StringVar(&a.g.openapiBase, "openapi-base", "", "where the OpenAPI document's paths sit when the API is served under a prefix the document does not name: a URL or a path, {{variables}} allowed, such as '{{baseUrl}}'; beats openapiBase in apic.yaml")
@@ -294,7 +296,7 @@ func (a *App) runnerFor(p *project.Project, mod func(*runner.Options)) (*runner.
 	}
 	runner.Version = Version
 	a.g.redact = a.redacts(p)
-	opts := runner.Options{Env: a.g.env, Vars: vars, NoSession: a.g.noSess, Timeout: a.g.timeout, Insecure: a.g.insecure, Redact: a.g.redact, Cookies: a.g.cookies, CACert: a.g.cacert, Cert: a.g.cert, Key: a.g.key, Proxy: a.g.proxy, NoProxy: a.g.noProxy, OpenAPI: a.g.openapi, NoOpenAPI: a.g.noOpenAPI, OpenAPIBase: a.g.openapiBase}
+	opts := runner.Options{Env: a.g.env, Vars: vars, NoSession: a.g.noSess, Timeout: a.g.timeout, Insecure: a.g.insecure, Redact: a.g.redact, Cookies: a.g.cookies, CACert: a.g.cacert, Cert: a.g.cert, Key: a.g.key, Proxy: a.g.proxy, NoProxy: a.g.noProxy, Resolve: a.g.resolve, OpenAPI: a.g.openapi, NoOpenAPI: a.g.noOpenAPI, OpenAPIBase: a.g.openapiBase}
 	if mod != nil {
 		mod(&opts)
 	}

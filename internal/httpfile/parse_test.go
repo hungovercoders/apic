@@ -15,8 +15,8 @@ func TestParseSample(t *testing.T) {
 	if len(f.Vars) != 2 || f.Vars[0].Name != "baseUrl" || f.Vars[0].Value != "https://api.example.com" {
 		t.Fatalf("vars = %+v", f.Vars)
 	}
-	if len(f.Requests) != 9 {
-		t.Fatalf("want 9 requests, got %d", len(f.Requests))
+	if len(f.Requests) != 10 {
+		t.Fatalf("want 10 requests, got %d", len(f.Requests))
 	}
 
 	login := f.Requests[0]
@@ -430,5 +430,25 @@ func TestParseSkipsByteOrderMark(t *testing.T) {
 	f, diags := Parse("bom.http", "\ufeff@host = example.com\r\n\r\nGET https://{{host}}/a\r\n")
 	if len(diags) != 0 || len(f.Vars) != 1 || f.Vars[0].Name != "host" || len(f.Requests) != 1 || f.Requests[0].Method != "GET" {
 		t.Fatalf("diags=%+v vars=%+v requests=%d", diags, f.Vars, len(f.Requests))
+	}
+}
+
+// # @import belongs to the file, not to the request it stands before.
+func TestParseImport(t *testing.T) {
+	f, _, err := ParseFile("testdata/sample.http")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Imports) != 1 || f.Imports[0].Path != "./shared/base.http" || f.Imports[0].Column != 11 {
+		t.Fatalf("imports = %+v", f.Imports)
+	}
+	last := f.Requests[len(f.Requests)-1]
+	if last.Name != "with-import" || len(last.Directives) != 1 {
+		t.Errorf("the request after it: %s %+v", last.Name, last.Directives)
+	}
+	// A file of imports and variables alone is a whole file.
+	g, diags := Parse("vars.http", "# @import ./base.http\n@tenant = acme\n")
+	if len(diags) != 0 || len(g.Imports) != 1 || len(g.Vars) != 1 {
+		t.Errorf("imports and variables alone: %+v %+v", g, diags)
 	}
 }

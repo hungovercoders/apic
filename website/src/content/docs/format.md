@@ -63,6 +63,7 @@ skipping hidden directories, `node_modules`, `vendor` and `testdata`.
 | `# @step a user named {name} exists` | A Gherkin phrase that runs this request from a `.feature` file; `{name}` becomes a variable. Repeatable. See [testing.md](testing.md). |
 | `# @ref login` | Run `login` first when this request is missing a variable (once per invocation). Repeatable. See [Dependencies](#dependencies). |
 | `# @forceRef login` | Run `login` first every time this request runs. Repeatable. |
+| `# @import ./shared.http` | Use the `@name = value` variables of another request file in this one. It holds for the whole file, wherever it is written. Repeatable. See [Variables from another file](#variables-from-another-file). |
 | `# @no-redirect` | Do not follow 3xx redirects. Without it they are followed, and one that leaves the host the request addressed loses its credentials: `Authorization`, cookies, API-key headers, any header whose value came from a secret or from `# @auth`, any header named like a credential, and the `Referer`. A 307 or 308 to another host is not followed when the request carried a secret and has a body: the 3xx is the response. |
 | `# @no-session` | Do not persist this request's captures. |
 | `# @no-cookies` | Send no cookies with this request and keep none it sets, when the [cookie jar](#cookies) is on. |
@@ -86,9 +87,36 @@ Unknown directives are reported as warnings by `apic validate` and ignored.
 5. `http-client.private.env.json` for the selected environment
 6. `http-client.env.json` for the selected environment (`$shared` applies to all)
 7. `.env` in the project root
-8. `@name = value` in the `.http` file
+8. `@name = value` in the `.http` file, then in the files it [imports](#variables-from-another-file)
 
 `describe` shows which source each variable resolved from.
+
+### Variables from another file
+
+A file's `@name = value` variables are its own. `# @import` shares them,
+so a base URL or an API version is written once:
+
+```http
+# @import ../shared/base.http
+
+### List users
+# @name list-users
+GET {{api}}/users
+```
+
+where `shared/base.http` holds `@api = https://api.example.com/v1`. The
+path is read from the importing file's directory. The file's own
+variables beat an imported one of the same name, a later import beats an
+earlier one, and an imported file's own imports are followed. Sources 1
+to 7 above still come first, so an environment overrides an imported
+value as it does a local one.
+
+Only variables come across. The imported file's requests are already
+reachable by name, as every request in the project is, and nothing in it
+is run. The target must be a request file the project already loads:
+`apic validate` reports a path that leaves the project, names another
+kind of file, or names nothing, as `bad-import`, and such an import
+brings nothing in. Two files may import each other.
 
 ### Environment files
 
@@ -223,6 +251,12 @@ Used by `@capture` and `@assert`:
 | `header.<name>.#` / `header.<name>[1]` | how many values a header has, and the n-th (from 0; `[-1]` is the last), for `Set-Cookie`, `Link` and the like |
 | `cookie.<name>` | value of a cookie the response set (`Set-Cookie`), whether or not the jar is on |
 | `body` | raw body |
+| `body.sha256` / `body.md5` | the body's hash, in lowercase hexadecimal: `# @assert body.sha256 == 5891b5b5…` checks a download is the file it should be |
+| `body.size` | the body's length in bytes |
+| `certificate.daysLeft` | whole days until the server's TLS certificate expires, negative once it has: `# @assert certificate.daysLeft > 14` |
+| `certificate.subject` / `certificate.issuer` / `certificate.notBefore` / `certificate.notAfter` | who the certificate is for, who signed it, and its validity as RFC 3339 times. Nothing is there over plain HTTP, so an assertion on it fails. These report what the server presented; trusting it is TLS's job, done before any selector runs, and `--insecure` changes that and not these |
+| `body/<xpath>` | the text of the first node an XPath selects in an XML or HTML body: `body//book[@id='b1']/title`, `body//input[@name='csrf']/@value`. See [XML and HTML](#xml-and-html) |
+| `body.count(<xpath>)` | how many nodes the path selects: `# @assert body.count(//item) == 3` |
 | `body.$` | whole body (must be JSON) |
 | `body.$.<path>` | a JSONPath into the body; see [Body paths](#body-paths) |
 | `duration` | round-trip time in milliseconds |
@@ -263,6 +297,59 @@ supported; write them as filters, `body.$.items[?(@.id == 2)].name`.
 Parentheses inside a filter, unions (`[0,1]`) and slice steps
 (`[0:9:2]`) are not supported either; `apic validate` names the part it
 cannot read.
+
+### XML and HTML
+
+For an API that answers in XML, or a page whose form holds a token, a
+selector that starts `body/` is an XPath:
+
+```http
+### Read a feed
+# @name feed
+# @assert body.count(//item) > 0
+# @assert body/rss/channel/title == Example news
+# @assert body//item[1]/link startsWith https://
+# @capture first = body//item[1]/guid
+GET {{baseUrl}}/feed.xml
+
+### Log in through a form
+# @name login-page
+# @capture csrf = body//input[@name='csrf']/@value
+GET {{baseUrl}}/login
+```
+
+It is a small part of XPath 1.0, chosen for what an assertion needs:
+
+| Path | Selects |
+|---|---|
+| `body/catalog/book/title` | by name, from the root |
+| `body//title` | at any depth |
+| `body/catalog/*` | any element |
+| `body//book[2]`, `body//book[last()]` | by position among its siblings, from 1 |
+| `body//book[@lang]`, `body//book[@lang='en']` | by an attribute, or its value |
+| `body//book[title='Dune']` | by the text of a child |
+| `body//tag[text()='new']` | by its own text |
+| `body//book/@id` | an attribute |
+| `body//price/text()` | an element's own text, without its children's |
+
+The value is the text of the first node selected, with everything under
+it and the space around it trimmed, as XPath's `string()` gives it; a
+path that selects nothing is "not there", so `exists` and `not exists`
+work. Elements match by local name, whatever namespace prefix the
+document or the path uses. Axes, functions and operators are not
+supported and `apic validate` says so: a check that needs them belongs
+in a script around `apic run --json`.
+
+A body that is not well-formed XML is read as HTML: void elements
+(`<br>`, `<input>`, `<meta>`), unquoted attributes and named entities
+are accepted, and names compare in lower case. It is not a browser's
+parser, so an element whose end tag the page leaves out (`<li>`, `<p>`)
+stays open and holds what follows it; a script's or a stylesheet's
+content can end the reading early.
+
+A document's DTD is not read, so an entity it declares is never
+expanded and nothing outside the response is fetched. A document more
+than 256 elements deep, or of more than 200,000 elements, is refused.
 
 ## Assertion operators
 
@@ -520,7 +607,7 @@ parts into `--form-string` and `-F name=@file` options.
 ## Canonical form
 
 `apic fmt` rewrites a file the way this page writes them: one blank line
-between blocks, directives in a fixed order (`name`, `description`,
+between blocks, directives in a fixed order (`import`, `name`, `description`,
 `disabled`, `step`, `auth`, `ref`, `forceRef`, `sleep`, `retry`, `timeout`, `no-redirect`,
 `no-session`, `no-cookies`, `assert`, `capture`, then the rest as
 written), header names in canonical case, query continuations indented,

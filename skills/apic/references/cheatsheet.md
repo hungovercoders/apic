@@ -35,6 +35,8 @@ Content-Type: application/json
 |---|---|
 | `apic run <target>...` | Send requests; several targets run in order as a flow; `--output file` saves one response body |
 | `apic run <target> --data rows.csv` | Run once per row of a CSV file or JSON array; each row's columns are variables |
+| `apic run a.http b.http c.http --jobs 3` | Run the targets at once, each apart from the session, printed in order |
+| `apic run <target> --repeat 20 --delay 3s` | Run it twenty times, three seconds apart; `--delay` alone paces a flow |
 | `apic run <target> --assert <expr> --capture <name=selector>` | A check or a capture for this run only, before writing it into the file |
 | `apic run <target> --dry-run` | The request as it would be sent, resolved; nothing sent, nothing captured |
 | `apic run <target> --body-limit 4k` | At most that much body in the output, marked `body_truncated`; the history keeps it all |
@@ -52,7 +54,7 @@ Content-Type: application/json
 | `apic trust` | Approve this project to run its `# @auth exec` commands (`--revoke`, `--show`); `APIC_ALLOW_EXEC=1` in CI |
 | `apic skill [name]` | Print a briefing for an AI agent: `apic` (how to use apic, the default), `apic-design` (how to design the API) or `apic-security` (how to secure it and prove it) |
 | `apic skill install` | Write the `apic` skill into `.claude/skills` and `.agents/skills` of the project; `--all` adds `apic-design` and `apic-security`, `--skill <name>` picks exactly those, `--user` writes under your home directory so every project has them |
-| `apic import <spec>` | `.http` files from an OpenAPI 3 document or a Postman collection (`--postman-env` for its environments) |
+| `apic import <spec>` | `.http` files from an OpenAPI 3 document, a Postman collection (`--postman-env` for its environments), an Insomnia export or a HAR capture (`--har-host` to keep one host) |
 | `apic import --curl '<cmd>' --into f.http` | One request block from a curl command |
 | `apic validate` | Parse everything and report problems (CI); `--format github\|sarif`; `--strict` fails on warnings; `lint:` in `apic.yaml` adds rules of your choosing |
 | `apic fmt [--check\|--diff]` | Canonical formatting for `.http` files; `-` filters stdin; `file.http#name` for one request |
@@ -67,7 +69,7 @@ Content-Type: application/json
 
 **Global flags:** `-C/--dir`, `-e/--env`, `--var k=v`, `--json`,
 `--no-color`, `--timeout`, `--no-session`, `--insecure`, `--cacert`,
-`--cert`, `--key`, `--redact`, `--cookies`, `--proxy`, `--no-proxy`,
+`--cert`, `--key`, `--redact`, `--cookies`, `--proxy`, `--no-proxy`, `--resolve`,
 `--openapi`, `--openapi-base`, `--no-openapi`.
 
 **Exit codes:** `0` ok · `1` assertion or capture failed · `2` usage, parse
@@ -87,6 +89,7 @@ Written as comments before the request line, so editors ignore them.
 | `# @step a user named {name} exists` | Gherkin phrase that runs this request |
 | `# @ref login` | Run `login` first when a variable is missing |
 | `# @forceRef login` | Run `login` first every time |
+| `# @import ./shared.http` | Use another request file's `@name = value` variables in this file |
 | `# @no-redirect` | Do not follow 3xx |
 | `# @no-session` | Do not persist this request's captures |
 | `# @no-cookies` | Send and keep no cookies for this request |
@@ -140,6 +143,9 @@ First match wins:
 | `header.<name>` | first value of a response header; `.#` counts its values, `[1]` picks one |
 | `cookie.<name>` | value of a cookie the response set |
 | `body` | raw body |
+| `body.sha256` · `body.md5` · `body.size` | the body's hash (hex) and its length in bytes |
+| `certificate.daysLeft` | days until the TLS certificate expires; also `.subject`, `.issuer`, `.notBefore`, `.notAfter` |
+| `body//book[@id='b1']/title` · `body.count(//book)` | XPath over an XML or HTML body: first match's text, and a count |
 | `body.$` | whole JSON body |
 | `body.$.<path>` | `body.$.items[0].id`, `[-1]`, `[1:3]`, `[*]`, `body.$..id`, `body.$.items[?(@.done == true)].id`, `.#` or `.length` (count), `body.$["key.with.dots"]`; see [format](https://apic.sh/format/#body-paths) |
 | `duration` | round-trip time in milliseconds |

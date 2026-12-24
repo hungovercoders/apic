@@ -79,3 +79,8 @@ X-REQUEST-TYPE: GraphQL
 # @disabled
 # @sleep 1500ms
 GET {{baseUrl}}/reports/slow
+
+### Variables from another file of the project
+# @import ./shared/base.http
+# @name with-import
+GET {{baseUrl}}/imported

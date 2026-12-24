@@ -6,6 +6,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -26,7 +27,16 @@ type runFlags struct {
 	verbose, bodyOnly, keepGoing, noRetry, dryRun, shareSession bool
 	asserts, captures                                           []string
 	retry, report, output, data, bodyLimit                      string
+	repeat, jobs                                                int
+	delay                                                       time.Duration
 }
+
+// The most --repeat and --delay take: enough for a soak check or a
+// rate-limited API, and not a load generator.
+const (
+	maxRepeat = 1000
+	maxDelay  = 10 * time.Minute
+)
 
 func (a *App) runCmd() *cobra.Command {
 	var f runFlags
@@ -58,6 +68,7 @@ sending it: no dependency runs, no auth is applied and nothing is captured.`,
   apic run smoke.http --json | jq .response.status
   apic run get-user --body-only | jq .email
   apic run smoke.http --keep-going --report report.html
+  apic run smoke.http --keep-going --report results.tap
   apic run daily-report --output reports/daily.csv
   apic run list-todos --assert 'body.$[?(@.done != true)].# == 0'
   apic run create-todo --capture id=body.$.id --json
@@ -71,13 +82,16 @@ sending it: no dependency runs, no auth is applied and nothing is captured.`,
 	cmd.Flags().BoolVar(&f.keepGoing, "keep-going", false, "in a flow, continue after a failure")
 	cmd.Flags().StringVar(&f.retry, "retry", "", "re-send until the assertions pass: \"<attempts> [interval]\", e.g. \"10 2s\" (requests with # @retry keep their own)")
 	cmd.Flags().BoolVar(&f.noRetry, "no-retry", false, "send every request once, ignoring # @retry, --retry and apic.yaml")
-	cmd.Flags().StringVar(&f.report, "report", "", "also write a self-contained HTML report of the run to this file")
+	cmd.Flags().StringVar(&f.report, "report", "", "also write a report of the run to this file: a self-contained HTML page, or TAP when the file is named .tap")
 	cmd.Flags().StringVar(&f.output, "output", "", "save the response body to this file (one request only; like a \">>! file\" line in the request)")
 	cmd.Flags().StringVar(&f.data, "data", "", "run the targets once per row of a CSV file (header row names the variables) or JSON array of objects; - reads stdin")
 	cmd.Flags().BoolVar(&f.shareSession, "data-share-session", false, "with --data, let captures from one iteration reach the next and the session file")
 	cmd.Flags().StringArrayVar(&f.asserts, "assert", nil, "check the response with an expression, as # @assert would, for this run only (repeatable)")
 	cmd.Flags().StringArrayVar(&f.captures, "capture", nil, "capture a value, name=selector, as # @capture would, for this run only (repeatable)")
 	cmd.Flags().BoolVar(&f.dryRun, "dry-run", false, "resolve the targets and print the requests that would be sent, without sending them")
+	cmd.Flags().IntVar(&f.jobs, "jobs", 1, "run this many targets at once, each on its own and apart from the session, printing results in the order given (at most 64)")
+	cmd.Flags().IntVar(&f.repeat, "repeat", 1, "run the targets this many times, one after another, stopping at the first that fails unless --keep-going (at most 1000)")
+	cmd.Flags().DurationVar(&f.delay, "delay", 0, "pause this long before each request after the first, e.g. 500ms or 2s (at most 10m)")
 	cmd.Flags().StringVar(&f.bodyLimit, "body-limit", "", "show at most this much of each response body, e.g. 4k or 64k; the result says body_truncated and the history keeps it all")
 	return cmd
 }
@@ -99,7 +113,10 @@ func (a *App) run(cmd *cobra.Command, args []string, f *runFlags) error {
 	}
 	// A data run records no history: a response per row would push
 	// out what the history is for.
-	r, err := a.runnerFor(p, func(o *runner.Options) { o.NoHistory = f.data != "" })
+	if err := f.checkPace(); err != nil {
+		return err
+	}
+	r, err := a.runnerFor(p, func(o *runner.Options) { o.NoHistory = f.data != "" || f.repeat > 1 })
 	if err != nil {
 		return err
 	}
@@ -110,6 +127,15 @@ func (a *App) run(cmd *cobra.Command, args []string, f *runFlags) error {
 	if f.data != "" {
 		if j.rows, err = a.readRows(f.data); err != nil {
 			return err
+		}
+	}
+	if f.repeat > 1 {
+		// A repeat is a data run of rows with nothing in them, on one
+		// runner: what one pass captures the next one has, as it would
+		// if the command were run again.
+		j.rows = make([]datafile.Row, f.repeat)
+		for i := range j.rows {
+			j.rows[i].Values = map[string]string{}
 		}
 	}
 	j.configure(r)
@@ -127,13 +153,19 @@ func (a *App) run(cmd *cobra.Command, args []string, f *runFlags) error {
 	started := time.Now()
 	var results []*runner.Result
 	var runErr error
-	if len(j.rows) == 0 {
+	switch {
+	case f.jobs > 1 && len(args) > 1:
+		results, runErr = j.runJobs(cmd.Context(), r, args)
+		if j.human() {
+			output.Summary(a.Stdout, results)
+		}
+	case len(j.rows) == 0:
 		r.OnResult = j.onResult
 		results, runErr = r.RunAll(cmd.Context(), reqs)
 		if j.flow && j.human() {
 			output.Summary(a.Stdout, results)
 		}
-	} else {
+	default:
 		results, runErr = j.runRows(cmd, r, args)
 	}
 	if j.printErr != nil {
@@ -155,13 +187,30 @@ func (a *App) run(cmd *cobra.Command, args []string, f *runFlags) error {
 	return nil
 }
 
+// checkPace holds --repeat and --delay to their bounds.
+func (f *runFlags) checkPace() error {
+	switch {
+	case f.repeat < 1 || f.repeat > maxRepeat:
+		return runner.Usage(runner.CodeFlag, fmt.Sprintf("--repeat %d: expected a number from 1 to %d", f.repeat, maxRepeat))
+	case f.delay < 0 || f.delay > maxDelay:
+		return runner.Usage(runner.CodeFlag, fmt.Sprintf("--delay %s: expected a duration from 0 to %s", f.delay, maxDelay))
+	case f.repeat > 1 && f.data != "":
+		return runner.Usage(runner.CodeFlag, "--repeat and --data each run the targets several times: give one of them")
+	case f.jobs < 1 || f.jobs > maxJobs:
+		return runner.Usage(runner.CodeFlag, fmt.Sprintf("--jobs %d: expected a number from 1 to %d", f.jobs, maxJobs))
+	case f.jobs > 1 && (f.data != "" || f.repeat > 1 || f.delay > 0):
+		return runner.Usage(runner.CodeFlag, "--jobs runs targets side by side; --data, --repeat and --delay run them one after another: give one or the other")
+	}
+	return nil
+}
+
 // checkDryRun refuses the flags --dry-run has nothing to do with.
 func (f *runFlags) checkDryRun() error {
 	switch {
 	case !f.dryRun:
 		return nil
-	case f.data != "":
-		return runner.Usage(runner.CodeFlag, "--dry-run shows one request per target; it does not take --data")
+	case f.data != "" || f.repeat > 1:
+		return runner.Usage(runner.CodeFlag, "--dry-run shows one request per target; it does not take --data or --repeat")
 	case f.output != "" || f.report != "":
 		return runner.Usage(runner.CodeFlag, "--dry-run sends nothing, so there is no response to save or report")
 	}
@@ -190,7 +239,7 @@ func (j *runJob) human() bool { return !j.a.g.json && !j.f.bodyOnly }
 // configure applies the run's flags to a runner: the first one, and each
 // iteration's own under --data.
 func (j *runJob) configure(r *runner.Runner) {
-	r.Opts.KeepGoing = j.f.keepGoing
+	r.Opts.KeepGoing, r.Opts.Delay = j.f.keepGoing, j.f.delay
 	r.Opts.Retry, r.Opts.NoRetry = j.f.retry, j.f.noRetry
 	r.Opts.Asserts, r.Opts.Captures = j.asserts, j.captures
 	if j.human() {
@@ -213,7 +262,7 @@ func (j *runJob) checkOutputs(r *runner.Runner, targets int) error {
 	case j.flow:
 		return runner.Usage(runner.CodeFlag, fmt.Sprintf("--output saves one response; the targets name %d requests (add `>> file` lines to the requests instead)", targets))
 	case len(j.rows) > 0:
-		return runner.Usage(runner.CodeFlag, fmt.Sprintf("--output saves one response; --data runs the request %d times (add a `>> file` line with a {{placeholder}} in the path instead)", len(j.rows)))
+		return runner.Usage(runner.CodeFlag, fmt.Sprintf("--output saves one response; --data and --repeat run the request %d times (add a `>> file` line with a {{placeholder}} in the path instead)", len(j.rows)))
 	}
 	if err := outputOverlapsSources(j.f.output, r.Project, nil); err != nil {
 		return err
@@ -260,7 +309,7 @@ func (j *runJob) onResult(res *runner.Result, err error) {
 // iteration and a tally at the end.
 func (j *runJob) runRows(cmd *cobra.Command, r *runner.Runner, args []string) ([]*runner.Result, error) {
 	passed, failed := 0, 0
-	results, err := j.a.runRows(cmd, r, j.rows, args, j.f.shareSession, j.f.keepGoing, func(it *runner.Iteration, ir *runner.Runner) {
+	results, err := j.a.runRows(cmd, r, j.rows, args, j.f.shareSession || j.f.repeat > 1, j.f.keepGoing, func(it *runner.Iteration, ir *runner.Runner) {
 		j.iteration, j.printed = it, 0
 		j.configure(ir)
 		ir.OnResult = j.onResult
@@ -309,11 +358,18 @@ func allOK(results []*runner.Result) bool {
 	return ok
 }
 
-// writeReport writes the --report HTML for the run.
+// writeReport writes the --report file for the run: TAP when the file
+// is named .tap, the HTML page otherwise.
 func (j *runJob) writeReport(r *runner.Runner, started time.Time, results []*runner.Result, runErr error) error {
 	var buf bytes.Buffer
 	meta := report.Meta{Version: Version, Env: r.Opts.Env, Time: started, Redacted: j.a.g.redact, Project: r.Project.Root}
-	if err := report.Run(&buf, meta, results); err != nil {
+	var err error
+	if strings.EqualFold(filepath.Ext(j.f.report), ".tap") {
+		err = report.RunTAP(&buf, results)
+	} else {
+		err = report.Run(&buf, meta, results)
+	}
+	if err != nil {
 		return runner.Usage(runner.CodeFile, fmt.Sprintf("write report %s: %v", j.f.report, err))
 	}
 	if err := os.WriteFile(j.f.report, buf.Bytes(), 0o600); err != nil { // 0600: a report can hold the bodies and tokens of the run
@@ -440,6 +496,12 @@ func (a *App) runRows(cmd *cobra.Command, r *runner.Runner, rows []datafile.Row,
 		if share {
 			r.Opts.Vars = vars
 		} else {
+			// A fresh runner does not know one was sent before it.
+			if i > 0 {
+				if err := runner.Pause(cmd.Context(), r.Opts.Delay); err != nil {
+					return all, err
+				}
+			}
 			var err error
 			ir, err = a.runnerFor(r.Project, func(o *runner.Options) {
 				o.Vars = vars

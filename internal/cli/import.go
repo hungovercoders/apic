@@ -11,31 +11,44 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/hungovercoders/apic/internal/curlimport"
+	"github.com/hungovercoders/apic/internal/harimport"
 	"github.com/hungovercoders/apic/internal/httpfile"
+	"github.com/hungovercoders/apic/internal/insomnia"
 	"github.com/hungovercoders/apic/internal/openapi"
 	"github.com/hungovercoders/apic/internal/postman"
 	"github.com/hungovercoders/apic/internal/runner"
+	"github.com/hungovercoders/apic/internal/scaffold"
 )
 
 func (a *App) importCmd() *cobra.Command {
 	var out, envName, curl, into, name string
 	var force bool
-	var postmanEnvs []string
+	var postmanEnvs, harHosts []string
 	cmd := &cobra.Command{
-		Use:   "import <openapi.yaml|openapi.json|collection.postman.json> | --curl <command>",
-		Short: "Scaffold .http files from an OpenAPI 3 document, a Postman collection or a curl command",
+		Use:   "import <openapi.yaml|collection.postman.json|insomnia.yaml|session.har> | --curl <command>",
+		Short: "Scaffold .http files from an OpenAPI 3 document, a Postman or Insomnia collection, a HAR capture or a curl command",
 		Long: `Generate .http files from an OpenAPI 3 document (one file per tag, a named
 request per operation, example bodies from the schemas, an env file with the
 server URL) or from a Postman v2.1 collection (folders become files, requests
 become named requests, variables become env files, and the simple pm.test
-checks become # @assert and # @capture lines). The format is detected from
-the file. Existing files are left alone unless --force is given.
+checks become # @assert and # @capture lines), from an Insomnia export
+(version 4 JSON or version 5 YAML: top-level folders become files, the base
+environment becomes $shared and each sub-environment an environment), or
+from a HAR capture saved by a browser or a proxy (the API calls only, one
+file per host, each asserting the status it got). The format is detected
+from the file. Existing files are left alone unless --force is given.
+
+A capture or an export holds live credentials. Authorization and Cookie
+headers, and anything named like a secret, become variables whose values
+go to http-client.private.env.json, which is not for committing.
 
 --curl turns one curl command into a request block: printed, or appended
 to the file --into names (created if needed). --curl - reads the command
 from stdin, so a copied command can be piped in.`,
 		Example: `  apic import openapi.yaml -o api --env-name dev
   apic import collection.postman.json -o api --postman-env staging.postman_environment.json
+  apic import insomnia-export.yaml -o api
+  apic import session.har -o api --har-host api.example.com
   apic import --curl 'curl -X POST https://api.example.com/todos -H "Content-Type: application/json" -d "{}"' --into todos.http --name create-todo
   pbpaste | apic import --curl - --into todos.http`,
 		Args: cobra.MaximumNArgs(1),
@@ -55,6 +68,9 @@ from stdin, so a copied command can be piped in.`,
 			data, err := os.ReadFile(args[0]) //nolint:gosec // the file the user named on the command line
 			if err != nil {
 				return runner.Usage(runner.CodeFile, err.Error())
+			}
+			if done, err := a.importRecorded(args[0], data, out, envName, harHosts, force); done {
+				return err
 			}
 			if postman.LooksLikeCollection(data) {
 				res, err := postman.Import(args[0], postman.Options{OutDir: out, EnvFiles: postmanEnvs, Force: force})
@@ -88,13 +104,44 @@ from stdin, so a copied command can be piped in.`,
 		},
 	}
 	cmd.Flags().StringVarP(&out, "out", "o", ".", "directory to write .http files into")
-	cmd.Flags().StringVar(&envName, "env-name", "dev", "environment name for the generated http-client.env.json (OpenAPI)")
+	cmd.Flags().StringVar(&envName, "env-name", "dev", "environment name for the generated http-client.env.json (OpenAPI and HAR)")
 	cmd.Flags().StringArrayVar(&postmanEnvs, "postman-env", nil, "Postman environment export to turn into an environment (repeatable)")
+	cmd.Flags().StringArrayVar(&harHosts, "har-host", nil, "keep only a HAR capture's requests to this host (repeatable)")
 	cmd.Flags().BoolVar(&force, "force", false, "overwrite existing files")
 	cmd.Flags().StringVar(&curl, "curl", "", "a curl command to turn into a request (- reads stdin)")
 	cmd.Flags().StringVar(&into, "into", "", "append the request to this .http file (relative to the project root), creating it if needed")
 	cmd.Flags().StringVar(&name, "name", "", "request name (default: from the method and path)")
 	return cmd
+}
+
+// importRecorded imports a HAR capture or an Insomnia export, when the
+// file is one. done is false for any other format.
+func (a *App) importRecorded(path string, data []byte, out, envName string, harHosts []string, force bool) (done bool, err error) {
+	var res *scaffold.Result
+	switch {
+	case harimport.LooksLikeHAR(data):
+		res, err = harimport.Import(path, data, harimport.Options{OutDir: out, EnvName: envName, Hosts: harHosts, Force: force})
+	case len(harHosts) > 0:
+		return true, runner.Usage(runner.CodeFlag, "--har-host goes with a HAR capture")
+	case insomnia.LooksLikeExport(data):
+		res, err = insomnia.Import(path, data, insomnia.Options{OutDir: out, Force: force})
+	default:
+		return false, nil
+	}
+	if err != nil {
+		return true, runner.Usage(runner.CodeImport, err.Error())
+	}
+	if a.g.json {
+		return true, a.writeJSON(res)
+	}
+	a.printImport(out, res.Files, res.Skipped, res.EnvFile, res.BaseURL, res.Requests)
+	if res.PrivateEnvFile != "" {
+		fmt.Fprintf(a.Stdout, "note  %s holds the credentials found in %s: keep it out of version control\n", res.PrivateEnvFile, filepath.Base(path))
+	}
+	for _, u := range res.Unsupported {
+		fmt.Fprintf(a.Stdout, "note  %s: %s: %s\n", u.Request, u.What, u.Reason)
+	}
+	return true, nil
 }
 
 // importCurl turns a curl command into a request block.

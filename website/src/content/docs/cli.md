@@ -31,6 +31,7 @@ set, when `--no-color` is given, or when `--json` is used.
 | `--cacert <pem>` | Trust the certificates in this PEM file in addition to the system roots, for an API behind a private CA. |
 | `--proxy <url>` | Send every request through this proxy: an `http`, `https`, `socks5` or `socks5h` URL, or a bare `host:port` for HTTP. Beats `proxy:` in `apic.yaml` and `HTTP_PROXY`/`HTTPS_PROXY`. Credentials go in the URL's userinfo and are shown as `***` wherever the proxy is reported. |
 | `--no-proxy` | Send every request directly, ignoring `--proxy`, `apic.yaml` and the environment. |
+| `--resolve <host:port:address>` | Connect to `address` for requests to `host` on `port`, as curl's flag does: `--resolve api.example.com:443:10.0.0.5` tries one server under the production name. The URL, the `Host` header and the certificate TLS checks still name the host. Repeatable; a host it names is reached directly, past any proxy. A flag only: no request file or `apic.yaml` can say where a hostname leads. |
 | `--openapi <file>` | Check every response against this OpenAPI 3 document: its status, its content type and its JSON body. Beats `openapi:` in `apic.yaml`. See [Checking responses against an OpenAPI document](#checking-responses-against-an-openapi-document). |
 | `--openapi-base <url\|path>` | Where that document's paths sit when the API is served under a prefix the document does not name: a URL or a path, with `{{variables}}` allowed, such as `'{{baseUrl}}'`. Beats `openapiBase:` in `apic.yaml`. See [an API served under a prefix](#an-api-served-under-a-prefix). |
 | `--no-openapi` | Check responses against no document, ignoring `--openapi` and `apic.yaml`. |
@@ -102,7 +103,7 @@ narrow this with `dir: api`.
 ## apic run
 
 ```
-apic run <target>... [-v] [--body-only] [--keep-going] [--retry "<n> [interval]"] [--no-retry] [--output <file>] [--report <file.html>] [--data rows.csv|rows.json|- [--data-share-session]] [--assert <expr>]... [--capture <name=selector>]... [--dry-run]
+apic run <target>... [-v] [--body-only] [--keep-going] [--retry "<n> [interval]"] [--no-retry] [--output <file>] [--report <file.html|file.tap>] [--data rows.csv|rows.json|- [--data-share-session]] [--repeat <n>] [--delay <duration>] [--jobs <n>] [--assert <expr>]... [--capture <name=selector>]... [--dry-run]
 ```
 
 Sends requests and reports status, timing, body, captures and assertions.
@@ -131,11 +132,14 @@ shows progress.
 | `--body-only` | Print only the response body, pretty-printed when JSON. For piping. |
 | `--keep-going` | In a flow, continue after a failure. |
 | `--retry "<n> [interval]"` | Retry policy for requests without `# @retry`: attempts and the wait between them (default `1s`). Overrides `retry:` in `apic.yaml`. |
-| `--report <file.html>` | Also write a self-contained HTML report of the run: summary, every request with its status, timing, assertions (actual against expected), captures and the request and response headers and bodies, collapsed. Honours `--redact` like the text output and shows a "redacted" badge; sensitive headers are masked either way. Written `0600`, since it can hold the bodies and tokens of the run. Refused when the path is a project file. |
+| `--report <file>` | Also write a self-contained HTML report of the run: summary, every request with its status, timing, assertions (actual against expected), captures and the request and response headers and bodies, collapsed. Honours `--redact` like the text output and shows a "redacted" badge; sensitive headers are masked either way. Written `0600`, since it can hold the bodies and tokens of the run. Refused when the path is a project file. A file named `.tap` gets a [TAP](https://testanything.org/) report instead: a test point per request, with the status and the failed assertions under a failure. |
 | `--no-retry` | Send every request once, ignoring `# @retry`, `--retry` and `apic.yaml`. |
 | `--output <file>` | Save the response body to this file, relative to the working directory, overwriting: what a `>>! file` line in the request does (see [format.md](format.md#saving-a-response)). One request only; a flow is refused, and so is a project input as the target. The text output says `↳ saved to <file>` and `--json` carries `saved_to`. |
 | `--data <file>` | Run the targets once per row: a CSV file whose header row names the variables, or a JSON array of objects; `-` reads stdin. See [Data-driven runs](#data-driven-runs). |
 | `--data-share-session` | With `--data`, let one iteration's captures reach the next and the session file. |
+| `--repeat <n>` | Run the targets `n` times, one after another (1 to 1000). See [Repeating and pacing a run](#repeating-and-pacing-a-run). |
+| `--delay <duration>` | Pause this long before each request after the first (`500ms`, `2s`; at most `10m`). |
+| `--jobs <n>` | Run this many targets at once (1 to 64), each apart from the others and from the session, printing in the order given. See [Running targets side by side](#running-targets-side-by-side). |
 | `--assert <expr>` | Check the response with an expression, as `# @assert` would, for this run only; repeatable. The result lists it after the request's own assertions, and a failure exits 1 like any other. A bad expression is a flag error before anything is sent. Try a check here before writing it into the file. |
 | `--capture <name=selector>` | Capture a value, as `# @capture` would, for this run only; repeatable. It goes into the result and the session like a directive's capture. |
 | `--body-limit <size>` | Show at most this much of each response body (`4k`, `64k`, `1m`, or bytes) in the JSON, `--body-only` and the text output, with `"body_truncated": true` beside it; `size` is still the whole body's, and a cut JSON body comes as a string. The response history records the whole body first, so `apic select <id> body.$.<path>` reads any part of it afterwards. For a caller whose context the body goes into. |
@@ -204,9 +208,11 @@ apic run get-user --body-only | jq .email
 - `attempts` (omitted when no retry policy applied) is how many times the
   request was sent; the object describes the last attempt. Attempt lines
   are not printed under `--json`.
-- `iteration` (only under [`--data`](#data-driven-runs)) is
+- `iteration` (only under [`--data`](#data-driven-runs) and
+  [`--repeat`](#repeating-and-pacing-a-run)) is
   `{"index": 3, "total": 50, "row": {"id": "7"}}`: which row the object
   belongs to and the variables it supplied, values `***` under `--redact`.
+  Under `--repeat` it is which pass, and `row` is empty.
 - `skipped` (omitted otherwise) is `"disabled"` for a
   [`# @disabled`](format.md#pauses-and-disabled-requests) request that a
   file's flow did not send: `ok` is true and there is no `response`.
@@ -249,6 +255,61 @@ The text output heads each iteration `iteration 3/50 · id=7 name=alice`
 then runs every row and, as in a flow, every request; the exit code is 1
 if any iteration failed. `--output` is refused with `--data`, since it
 would be overwritten each time; `--report` covers every iteration.
+
+### Repeating and pacing a run
+
+```sh
+apic run health --repeat 20 --delay 3s        # the same check, twenty times, three seconds apart
+apic run smoke.http --delay 500ms             # a flow, kept under a rate limit
+apic run update-user --data users.csv --delay 1s
+```
+
+`--repeat n` runs the targets `n` times, as running the command `n`
+times would: on one session, so a pass has what the pass before it
+captured. It reports as a data run does, with a heading for each pass,
+a tally at the end and `iteration` on each `--json` object; a pass that
+fails stops the run unless `--keep-going`. Nothing is added to the
+response history, and `--data`, `--output` and `--dry-run` are refused
+with it.
+
+`--delay` waits before every request after the first: between the
+requests of a flow, the passes of `--repeat` and the rows of `--data`.
+The requests a `# @ref` runs first are not delayed.
+
+Both are bounded, `--repeat` at 1000 and `--delay` at ten minutes, and
+both are flags only: nothing in a project can set them, so a request
+file cannot make apic hammer an API. For load testing use a load
+testing tool.
+
+### Running targets side by side
+
+```sh
+apic run auth.http users.http orders.http billing.http --jobs 4
+apic run *.http --jobs 8 --keep-going --report report.html
+```
+
+`--jobs n` runs up to `n` of the targets at once, for a suite whose
+files do not depend on each other. Each target is a job: a file's
+requests still run in order, as a flow, and what one captures reaches
+the next request of the same file. The results print in the order the
+targets were given, whichever finished first, so the output, the
+`--json` lines and a `--report` read as they do without it.
+
+A job shares nothing with the others. It starts with a copy of the
+session and the cookies as they are on disk, so a token kept by an
+earlier `apic run login` is there for every job, and what a job
+captures stays in that job: it does not reach another job, the session
+file, the cookie file or the response history. That is what makes it
+safe for jobs to run at once, and it is why a target that needs what
+another target captures belongs in the same file, or after a login run
+on its own first. A sign-in that needs a browser is not started from a
+job, for the same reason.
+
+When a job fails, the ones already running finish and no more are
+started, unless `--keep-going`; the exit code is the failure's either
+way. `--jobs` goes up to 64 and is a flag only. It is refused with
+`--data`, `--repeat` and `--delay`, which run targets one after another,
+and with one target it changes nothing.
 
 ### Checking responses against an OpenAPI document
 
@@ -381,7 +442,7 @@ for the vocabulary.
 
 | Flag | Meaning |
 |---|---|
-| `-f, --format` | `pretty` (default), `progress`, `cucumber`, `junit`, `html` (a self-contained report, with `--output`). `--json` selects `cucumber`. |
+| `-f, --format` | `pretty` (default), `progress`, `cucumber`, `junit`, `html` (a self-contained report, with `--output`), `tap` (a [TAP](https://testanything.org/) test point per scenario). `--json` selects `cucumber`. |
 | `-o, --output <file>` | Write the report to a file. |
 | `-t, --tags <expr>` | Tag expression, e.g. `"@smoke && ~@slow"`. |
 | `--stop-on-failure` | Stop after the first failed scenario; the remaining scenarios are reported as skipped. |
@@ -822,6 +883,7 @@ Codes:
 | `bad-step` | A `# @step` phrase that does not parse. |
 | `ambiguous-step` | A `# @step` phrase that matches the same text as another step. |
 | `bad-ref` | A `# @ref` or `# @forceRef` whose target is not exactly one request in the project. |
+| `bad-import` | A `# @import` that names no request file of the project. |
 | `ref-cycle` | A `# @ref` chain that leads back to the request it started from. |
 | `var-expansion` | A file variable that refers to itself, or whose value expands through more than 10,000 variable references or 8 levels: a request that uses it is refused. |
 | `bad-retry` | A `# @retry` directive, or `retry` in `apic.yaml`, that is not `<attempts> [interval]`. |
@@ -829,7 +891,7 @@ Codes:
 | `bad-http-version` | A request line whose HTTP version is not `HTTP/1.1` or `HTTP/2`. |
 | `bad-auth-config` | A JetBrains `Security.Auth` configuration apic cannot use: not OAuth2, the Implicit grant, a missing Token URL or Client ID. |
 | `unknown-auth-key` | A warning: a `Security.Auth` field apic does not act on. |
-| `unknown-selector` | A selector that is not `status`, `statusText`, `duration`, `header.*`, `body` or `body.$*`. |
+| `unknown-selector` | A selector that is not `status`, `statusText`, `duration`, `header.*`, `cookie.*`, `certificate.*`, `body`, `body.sha256`, `body.md5`, `body.size`, `body.$*` or `body/<xpath>`. |
 | `missing-body-file` | A `< file` body, or a `< file` part of a multipart body, whose file does not exist. |
 | `bad-multipart` | A `multipart/form-data` body without a boundary, or whose parts are not laid out between `--boundary` delimiters. |
 | `bad-graphql` | A GraphQL request (`GRAPHQL` method or `X-REQUEST-TYPE: GraphQL`) without a query, or whose variables block is not a JSON object. |
@@ -889,6 +951,8 @@ In a GitHub Actions workflow:
 ```
 apic import <openapi.yaml|openapi.json> [-o <dir>] [--env-name <name>] [--force]
 apic import <collection.postman.json> [-o <dir>] [--postman-env <file>]... [--force]
+apic import <insomnia-export.yaml|insomnia-export.json> [-o <dir>] [--force]
+apic import <session.har> [-o <dir>] [--env-name <name>] [--har-host <host>]... [--force]
 apic import --curl '<command>' [--into <file.http>] [--name <name>]
 ```
 
@@ -948,6 +1012,68 @@ exports are refused with a message):
   under `unsupported` with the request and a reason, and printed as a
   `note` line.
 
+From an Insomnia export, in either format Insomnia writes (the version 5
+YAML collection, or the version 4 JSON export; older JSON formats are
+refused with a message):
+
+- a top-level folder becomes a file (`orders.http`) holding every request
+  under it, however deep; requests outside any folder go to a file named
+  after the collection;
+- each request becomes a named request, with its headers, query
+  parameters and path parameters; disabled ones are left out;
+- `{{ _.base_url }}` and `{{ base_url }}` become `{{base_url}}`; a nested
+  value, `{{ _.api.host }}`, becomes `{{api_host}}`, which is the name its
+  variable is given;
+- bodies: text and JSON as written, urlencoded, form-data (as a
+  [multipart body](format.md#multipart-uploads)) and GraphQL as the JSON
+  it sends; a body or a part that is a file on the exporting machine is
+  reported, since the file did not come with the export;
+- auth: bearer and basic become `# @auth`, an API key becomes the header
+  or query value, and the rest (OAuth 2, AWS, digest, NTLM, Hawk) are
+  reported for you to set up with [`# @auth`](auth.md);
+- variables: the base environment becomes `$shared` in
+  `http-client.env.json` and each sub-environment an environment; the
+  first becomes `env:` in `apic.yaml`;
+- scripts and template tags (`{% response … %}`, `{% uuid %}`) have no
+  equivalent and are listed under `unsupported`; gRPC, WebSocket and
+  Socket.IO requests are left out.
+
+From a HAR capture (HTTP Archive 1.2, as the network panel of a browser
+or a proxy such as mitmproxy or Charles saves one):
+
+- only the API calls are kept. The page itself, its images, fonts,
+  stylesheets and scripts, and `OPTIONS` preflights are left out, going by
+  the browser's own resource type when the capture has one and by the
+  response's content type when it does not; `--har-host` keeps the
+  requests to the hosts it names and no others;
+- one file per host (`api-example-com.http`), one request per distinct
+  method, URL and body, named from the method and path (`get-v1-users`);
+- each host becomes a variable in `http-client.env.json`, `baseUrl` for
+  the host with the most requests, so a request line reads
+  `GET {{baseUrl}}/v1/users`;
+- `# @assert status == <the status the capture recorded>`;
+- the headers the API was sent, without the ones a browser adds for
+  itself (`User-Agent`, `Referer`, `Origin`, `Sec-*`, `Accept-Encoding`,
+  `Content-Length`, HTTP/2's pseudo-headers and the like);
+- the body as it was sent. A body over 256 KB, a binary one, or one a
+  `.http` file cannot hold inline is left out and reported.
+
+A capture or an export is a recording of a logged-in session, so it holds
+live credentials, and neither importer writes one into a request file.
+`Authorization` and `Cookie` headers, an Insomnia request's token,
+password or API key, and any header, query parameter or variable named
+like a secret (`token`, `key`, `secret`, `password`, `session`,
+`signature`) become variables, `Authorization: {{authorization}}`, whose
+values go to `http-client.private.env.json`, written `0600`. Keep that
+file out of version control ([`apic init`](#apic-init) adds it to
+`.gitignore`), and treat the capture itself as a secret. A request
+**body** is kept as it was sent: a login's body holds the password that
+was typed, and the importer says so in a `note` for each body that looks
+like it. Move those to variables before committing.
+
+Both stop at 1,000 requests and a 64 MB file, and report what they left
+out.
+
 From a curl command (`--curl`, the reverse of `apic curl`): one `###`
 block with `# @name` (from `--name`, else the method and path, so
 `POST /todos` becomes `post-todos`), `# @assert status == 200`, the
@@ -967,7 +1093,8 @@ already has. `--curl -` reads the command from stdin.
 | Flag | Meaning |
 |---|---|
 | `-o, --out <dir>` | Output directory. Default `.`. |
-| `--env-name <name>` | Environment name in the generated env file (OpenAPI). Default `dev`. |
+| `--env-name <name>` | Environment name in the generated env file (OpenAPI and HAR). Default `dev`. |
+| `--har-host <host>` | Keep only a HAR capture's requests to this host. Repeatable. |
 | `--postman-env <file>` | A Postman environment export to import as an environment. Repeatable. |
 | `--force` | Overwrite existing files. |
 | `--curl <command>` | A curl command to turn into a request block; `-` reads stdin. |
@@ -975,8 +1102,8 @@ already has. `--curl -` reads the command from stdin.
 | `--name <name>` | The request's `# @name`. |
 
 `--json` prints `{"files": [...], "requests": N, "base_url": "...", "env_file": "...", "skipped": [...]}`;
-for a collection it adds `private_env_file` and
-`unsupported: [{"request", "what", "reason"}]`. For `--curl` it prints
+for a Postman or Insomnia collection and for a HAR capture it adds
+`private_env_file` and `unsupported: [{"request", "what", "reason"}]`. For `--curl` it prints
 `{"file", "name", "request", "warnings": [...]}`.
 
 ## apic mcp
@@ -1466,6 +1593,7 @@ These work with every command.
 | `--openapi-base <string>` | where the OpenAPI document's paths sit when the API is served under a prefix the document does not name: a URL or a path, {{variables}} allowed, such as '{{baseUrl}}'; beats openapiBase in apic.yaml |
 | `--proxy <string>` | send requests through this proxy (http, https or socks5 URL); beats proxy: in apic.yaml and HTTP(S)_PROXY |
 | `--redact` | mask all request headers, bodies, URL credentials, query values and captures in output (for CI logs); also APIC_REDACT=1, or redact: in apic.yaml |
+| `--resolve <string>` | connect to this address for a host and port, host:port:address, keeping the host in the URL and in the certificate check (repeatable) |
 | `--timeout <duration>` | request timeout (default 30s or apic.yaml) |
 | `--var <string>` | override a variable, name=value (repeatable) |
 
@@ -1622,17 +1750,18 @@ No flags of its own.
 
 ### apic import
 
-Scaffold .http files from an OpenAPI 3 document, a Postman collection or a curl command.
+Scaffold .http files from an OpenAPI 3 document, a Postman or Insomnia collection, a HAR capture or a curl command.
 
 ```
-apic import <openapi.yaml|openapi.json|collection.postman.json> | --curl <command> [flags]
+apic import <openapi.yaml|collection.postman.json|insomnia.yaml|session.har> | --curl <command> [flags]
 ```
 
 | Flag | Meaning |
 |---|---|
 | `--curl <string>` | a curl command to turn into a request (- reads stdin) |
-| `--env-name <string>` | environment name for the generated http-client.env.json (OpenAPI) (default `dev`) |
+| `--env-name <string>` | environment name for the generated http-client.env.json (OpenAPI and HAR) (default `dev`) |
 | `--force` | overwrite existing files |
+| `--har-host <string>` | keep only a HAR capture's requests to this host (repeatable) |
 | `--into <string>` | append the request to this .http file (relative to the project root), creating it if needed |
 | `--name <string>` | request name (default: from the method and path) |
 | `-o, --out <string>` | directory to write .http files into (default `.`) |
@@ -1731,11 +1860,14 @@ apic run <request|file.http|file.http#name>... [flags]
 | `--capture <string>` | capture a value, name=selector, as # @capture would, for this run only (repeatable) |
 | `--data <string>` | run the targets once per row of a CSV file (header row names the variables) or JSON array of objects; - reads stdin |
 | `--data-share-session` | with --data, let captures from one iteration reach the next and the session file |
+| `--delay <duration>` | pause this long before each request after the first, e.g. 500ms or 2s (at most 10m) |
 | `--dry-run` | resolve the targets and print the requests that would be sent, without sending them |
+| `--jobs <int>` | run this many targets at once, each on its own and apart from the session, printing results in the order given (at most 64) (default `1`) |
 | `--keep-going` | in a flow, continue after a failure |
 | `--no-retry` | send every request once, ignoring # @retry, --retry and apic.yaml |
 | `--output <string>` | save the response body to this file (one request only; like a "&gt;&gt;! file" line in the request) |
-| `--report <string>` | also write a self-contained HTML report of the run to this file |
+| `--repeat <int>` | run the targets this many times, one after another, stopping at the first that fails unless --keep-going (at most 1000) (default `1`) |
+| `--report <string>` | also write a report of the run to this file: a self-contained HTML page, or TAP when the file is named .tap |
 | `--retry <string>` | re-send until the assertions pass: "&lt;attempts&gt; [interval]", e.g. "10 2s" (requests with # @retry keep their own) |
 | `-v, --verbose` | show request and response headers |
 
@@ -1830,7 +1962,7 @@ apic test [path|file.feature]... [flags]
 
 | Flag | Meaning |
 |---|---|
-| `-f, --format <string>` | report format: pretty, progress, cucumber, junit, html (default `pretty`) |
+| `-f, --format <string>` | report format: pretty, progress, cucumber, junit, html, tap (default `pretty`) |
 | `-o, --output <string>` | write the report to a file instead of stdout |
 | `--steps` | print the built-in step vocabulary and declared phrases, then exit |
 | `--stop-on-failure` | stop after the first failed scenario |

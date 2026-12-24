@@ -132,7 +132,7 @@ var Catalogue = []Entry{
 		"Check the path and its permissions.",
 		"A file named on the command line (a report, a data file, a file to format, stdin) could not be read or written."},
 	{CodeImport, ExitUsage, "import failed",
-		"Check the input is an OpenAPI 3 document, a Postman v2 collection or a curl command.",
+		"Check the input is an OpenAPI 3 document, a Postman v2 collection, an Insomnia export, a HAR capture or a curl command.",
 		"`apic import` could not read what it was given, or refused to overwrite files without `--force`."},
 	{CodeFeatures, ExitUsage, "feature file problem",
 		"Check the feature files, the step text and the tag expression.",

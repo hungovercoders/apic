@@ -277,7 +277,11 @@ localhost, so `apic run <id> -C api --var baseUrl=http://localhost:8090`
 proves the requests match the contract before the backend exists; a
 `Prefer: code=404` header line asks for a documented error response, and
 a request the document does not allow is refused with a 4xx whose JSON
-`problems` say what broke (`--no-validate` switches that off). It
+`problems` say what broke (`--no-validate` switches that off). With
+`--dynamic` each body is made up from the response's schema, a different
+one each time, so a client is tried against every shape the document
+allows and not only its example; `--seed` repeats a run, and the
+`--json` startup object carries `dynamic` and the `seed` in use. It
 proves nothing about the API itself, so point `baseUrl` at the real one
 when there is one, and add `--openapi openapi.yaml`: every response is
 then checked against the document's statuses, content types and schemas,

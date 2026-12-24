@@ -117,7 +117,9 @@ already exists; use them before writing many by hand. `apic mock openapi.yaml
 imported requests run with `--var baseUrl=http://localhost:8090` before the
 API exists (a `Prefer: code=404` header line asks for that documented
 response; a request the document does not allow is refused with a 4xx
-listing what broke, unless the mock was started with `--no-validate`). For contract testing against the real API, `apic run <id> --openapi openapi.yaml`
+listing what broke, unless the mock was started with `--no-validate`; with
+`--dynamic` each body is made up from the response's schema, a different one
+each time, to try a client against every shape the document allows). For contract testing against the real API, `apic run <id> --openapi openapi.yaml`
 (or `openapi: openapi.yaml` in `apic.yaml`) checks every response's
 status, content type and JSON body against the document and reports it
 in `asserts` as `openapi GET /path/{id}`; a failed one is exit 1 and is

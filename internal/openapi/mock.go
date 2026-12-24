@@ -11,7 +11,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
+	"github.com/google/jsonschema-go/jsonschema"
 	"gopkg.in/yaml.v3"
 )
 
@@ -34,10 +36,22 @@ type Mock struct {
 	// its parameters, its body and the credentials its operation
 	// requires. One that departs is refused with a 4xx saying how.
 	Validate bool
-	Routes   []Route
-	Skipped  []string // operations that could not be registered, with the reason
+	// Dynamic answers with a body made up from the response's schema, a
+	// different one each time, where a request does not say otherwise
+	// with Prefer: dynamic=false. Seed is what the bodies are made from:
+	// the same seed gives a route's nth dynamic request the same body.
+	Dynamic bool
+	Seed    uint64
+	Routes  []Route
+	Skipped []string // operations that could not be registered, with the reason
+
 	mux      *http.ServeMux
 	patterns map[string]*dispatch // what is registered on the mux, by its "METHOD /path" pattern
+
+	// For dynamic bodies, which read the document on each request.
+	mu           sync.Mutex
+	d            *document
+	responseDefs map[string]any // components/schemas as a response reads them, once one is needed
 }
 
 // NewMock builds the mock for an OpenAPI 3 document (YAML or JSON). The
@@ -49,7 +63,7 @@ func NewMock(data []byte) (*Mock, error) {
 		return nil, err
 	}
 	prefix := d.basePath()
-	m := &Mock{mux: http.NewServeMux(), patterns: map[string]*dispatch{}}
+	m := &Mock{mux: http.NewServeMux(), patterns: map[string]*dispatch{}, d: d}
 	defs := map[string]any{}
 	conv := &converter{d: d, request: true}
 	for _, s := range d.entries(d.get(d.get(d.root, "components"), "schemas")) {
@@ -251,6 +265,7 @@ type mockRoute struct {
 	exact              *regexp.Regexp // set when the template has literal text around a parameter
 	mock               *Mock
 	rules              *requestRules // what the document asks of a request
+	calls              uint64        // dynamic bodies asked of it so far, under mock.mu
 }
 
 // mockResponse is one entry of an operation's responses, rendered once.
@@ -267,6 +282,12 @@ type mockMedia struct {
 	name        string // the media type alone, lower-case, for Accept matching
 	body        []byte // nil when the media type declares nothing the mock can serve
 	examples    map[string][]byte
+
+	// For a dynamic body: the schema, and what it compiles to the first
+	// time one is asked for.
+	schema   *yaml.Node
+	compiled bool
+	resolved *jsonschema.Resolved
 }
 
 func (d *document) mockRoute(method, path string, op *yaml.Node) *mockRoute {
@@ -324,7 +345,7 @@ func defaultResponse(rs []*mockResponse) *mockResponse {
 
 func (d *document) mockMedia(contentType string, media *yaml.Node) *mockMedia {
 	media = d.resolve(media)
-	mm := &mockMedia{contentType: contentType, name: mediaTypeName(contentType), examples: map[string][]byte{}}
+	mm := &mockMedia{contentType: contentType, name: mediaTypeName(contentType), examples: map[string][]byte{}, schema: d.get(media, "schema")}
 	if v, ok := d.mediaExample(media); ok {
 		mm.body = renderBody(contentType, v)
 	}
@@ -461,9 +482,11 @@ var reStatusCode = regexp.MustCompile(`^[1-5]\d\d$`)
 
 // ServeHTTP writes the operation's default response, or the one a Prefer
 // header asks for: code=<status> picks another documented response (an
-// exact key, its class, or default served with that status) and
-// example=<name> one of the media type's named examples. A choice the
-// document does not offer is a 406 with a JSON message.
+// exact key, its class, or default served with that status),
+// example=<name> one of the media type's named examples, and
+// dynamic=true a body made up from its schema (dynamic=false the example,
+// on a mock that is dynamic throughout). A choice the document does not
+// offer is a 406 with a JSON message.
 func (rt *mockRoute) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if rt.mock != nil && rt.mock.Validate && rt.rules != nil {
 		problems, fault := rt.rules.check(r)
@@ -477,6 +500,18 @@ func (rt *mockRoute) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	pref := parsePrefer(strings.Join(r.Header.Values("Prefer"), ","))
+	dynamic := rt.mock != nil && rt.mock.Dynamic
+	if v, asked := pref["dynamic"]; asked {
+		switch strings.ToLower(v) {
+		case "", "true":
+			dynamic = true
+		case "false":
+			dynamic = false
+		default:
+			writeMockError(w, http.StatusNotAcceptable, fmt.Sprintf("Prefer: dynamic=%s is neither true nor false", v))
+			return
+		}
+	}
 	res, status := rt.def, rt.def.status
 	if code := pref["code"]; code != "" {
 		if !reStatusCode.MatchString(code) {
@@ -507,6 +542,12 @@ func (rt *mockRoute) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		body = b
+	} else if dynamic && media != nil {
+		// A named example is the more exact ask, so it is served as it
+		// is. Where no body can be made, the example is the answer.
+		if made := rt.mock.vary(rt, media); made != nil {
+			body = made
+		}
 	}
 	for _, h := range res.headers {
 		w.Header().Add(h[0], h[1])

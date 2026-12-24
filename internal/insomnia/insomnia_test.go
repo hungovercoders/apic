@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -203,7 +204,8 @@ func TestImportV5(t *testing.T) {
 	if strings.Contains(read(t, filepath.Join(dir, "http-client.env.json")), "pass") {
 		t.Error("a password is in the public env file")
 	}
-	if info, _ := os.Stat(filepath.Join(dir, "http-client.private.env.json")); info.Mode().Perm() != 0o600 {
+	// Windows has no owner-only mode to report.
+	if info, _ := os.Stat(filepath.Join(dir, "http-client.private.env.json")); runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Errorf("private env file mode %v", info.Mode())
 	}
 	if cfg := read(t, filepath.Join(dir, "apic.yaml")); !strings.Contains(cfg, "env: local-dev\n") {

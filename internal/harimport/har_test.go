@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -85,8 +86,12 @@ func TestImportWritesAProjectThatValidates(t *testing.T) {
 	// The secrets are in the private file, which only its owner reads.
 	private := filepath.Join(dir, "http-client.private.env.json")
 	info, err := os.Stat(private)
-	if err != nil || info.Mode().Perm() != 0o600 {
-		t.Fatalf("private env file: %v %v", info, err)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Windows has no owner-only mode to report.
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+		t.Errorf("private env file mode %v", info.Mode())
 	}
 	var envs map[string]map[string]string
 	data, _ := os.ReadFile(private)

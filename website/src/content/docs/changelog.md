@@ -8,6 +8,12 @@ root; edit that file and run task docs:changelog. -->
 
 What changed for people using apic, release by release. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions [Semantic Versioning](https://semver.org/): while apic is 0.x, a minor bump adds a command, a directive, a flag or an MCP tool, and a patch bump fixes something without changing what the binary accepts. Every release's notes on GitHub are its section here, so a change a user would notice gets a line under Unreleased in the pull request that makes it.
 
+## [0.8.0] - 2026-12-24
+
+### Added
+
+- `apic mock --dynamic` answers each request with a body made up from the response's schema, a different one each time, so a client is tried against every shape the document allows and not only its example: optional properties come and go, lists change length, each `enum` value and `oneOf` branch turns up, and numbers and strings keep to their limits and reach them. Every body is checked against the schema before it is sent, and the example is served where none can be made. `Prefer: dynamic=true` asks it of one request and `Prefer: dynamic=false` asks for the example back; `--seed` repeats a run, and the `--json` startup object gains `dynamic` and `seed`. The values are made up, not lifelike, and nothing is computed from the request.
+
 ## [0.7.0] - 2026-12-24
 
 ### Added
@@ -161,6 +167,7 @@ The first release: `.http` files run from the terminal, CI or an AI agent, with 
 - `apic ui`, a terminal UI with its own terminal layer, and `apic demo`, an offline API and project to try everything on.
 - `apic skill` and `apic init` carry the Agent Skill that briefs an AI agent on all of the above.
 
+[0.8.0]: https://github.com/hungovercoders/apic/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/hungovercoders/apic/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/hungovercoders/apic/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/hungovercoders/apic/compare/v0.4.0...v0.5.0

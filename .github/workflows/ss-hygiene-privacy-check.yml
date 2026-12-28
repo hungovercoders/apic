@@ -32,7 +32,11 @@ concurrency:
 jobs:
   check-privacy:
     name: Privacy Statement Check
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SLOPSTOPPER_RUNNER || 'ubuntu-latest' }}
+    # A hung job is stopped here, not at GitHub's six-hour limit. Raise it
+    # for a suite that needs longer with the repository variable
+    # SLOPSTOPPER_TIMEOUT_MINUTES, which a refresh never touches.
+    timeout-minutes: ${{ fromJSON(vars.SLOPSTOPPER_TIMEOUT_MINUTES || '30') }}
 
     steps:
       - name: Checkout code

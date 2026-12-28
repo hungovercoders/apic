@@ -31,12 +31,16 @@ The installer refreshes `Taskfile.ss.yml`, the slopstopper block in `.gitignore`
 What still needs re-checking after a refresh:
 
 - **Anything hand-edited inside `ss-*.yml` workflow files** beyond what `.slopstopper.yml` covers. Common case: extra workflow-level `permissions:` for a custom integration, a non-standard schedule, or workflow-level env vars beyond the documented URL/PAGES set. Diff against upstream to find them. Push bespoke wording into the check's META in `slopstopper-cli` upstream rather than hand-editing the YAML locally, because workflow edits don't survive `install.sh` re-runs.
-- **Anything hand-edited inside `.ss/tests/*.spec.ts`, `.ss/playwright.config.js`, or `.ss/lighthouserc.json`.** These used to be seeded by `install.sh` but now live inside the `slopstopper-cli` wheel. The installer's byte-equality scrub removes unmodified copies (so the wheel's version wins via the templates resolver); customized copies survive in `.ss/` and continue to override.
+- **Anything hand-edited inside `.ss/tests/*.spec.ts`, `.ss/playwright.config.js`, or `.ss/lighthouserc.json`.** These used to be seeded by `install.sh` but now live inside the `slopstopper-cli` wheel. The installer's byte-equality scrub removes unmodified copies (so the wheel's version wins via the templates resolver); customized copies survive in `.ss/` and continue to override. A surviving `.ss/playwright.config.js` also keeps whatever worker count it was ejected with: one from before `reliability.workers` pins `workers: 1` in CI, so the browser checks stay serial after the upgrade. Delete it if the edits are no longer wanted; otherwise move it aside, `slopstopper templates eject playwright.config.js` (a no-op while a copy exists) and re-apply the edits to the fresh copy.
 - **The Node version pin.** It lives in `mise.toml` (`[tools] node`), not `.slopstopper.yml`. `install.sh` seeds `node = "20"` only when none is declared, so a bump you made (`mise use node@22`) survives a refresh and there's nothing to re-sync, since mise locally and CI via `jdx/mise-action` read the same pin. If you mirror URLs as repo variables, re-push those after editing `.slopstopper.yml`.
 - **The pre-push hook file** (`.githooks/pre-push`) is refreshed wholesale because it's slopstopper-owned, so hand-edits to it are lost. The `core.hooksPath` **wiring** is re-applied on every refresh **when safe**, meaning when hooksPath is unset or already `.githooks` and no other hook manager is present. It won't override a hooksPath the adopter pointed elsewhere, or a husky/lefthook/pre-commit setup. Note the flip side: an adopter who simply *unset* hooksPath will have it re-wired on the next refresh (empty is indistinguishable from never-set). To opt out durably, pass `--no-hooks` on refreshes or point hooksPath at their own dir.
 
 - **`.github/dependency-review-config.yml`** is seeded on the first refresh that ships it, and the dependency review switches from the old inline `deny-licenses` to this allowlist. Check that the licences your dependencies already use are on it before merging the refresh; a missing one fails the next PR that touches that dependency.
 - **`.github/labeler.yml`** if upstream's labeler template added categories you want (the installer never overwrites your existing file, so new categories don't land automatically).
+
+### Scanner versions move with the refresh
+
+Gitleaks, Trivy and Semgrep run in CI at the versions written in `.github/actions/ss-setup/install-tool.sh` (the two binaries are checked against a SHA-256 there too). The file is slopstopper's, replaced on every refresh, so a refresh is what moves a scanner: say so when the diff shows a version change, because a newer scanner can report findings the old one did not. Lizard is pinned by the CLI itself and moves with the CLI pin. Do not edit the file in the adopter's repo; a refresh overwrites it.
 
 ### Move the CLI pin (intentional upgrades)
 
@@ -86,6 +90,9 @@ Surfaces worth checking explicitly:
 - **`reliability.coverage.{pr,main,cron}`**, page-discovery modes. Adopters with a sitemap should opt in to `sitemap` on main and `changed` on PRs; otherwise reliability checks only audit `/` by default.
 - **`reliability.cwv.public_report`** (default `false`). Reports stay in `.ss/reports/cwv/lighthouse/` and the workflow artifact. `true` uploads the full Lighthouse report, screenshots and page content included, to Google's temporary public storage: only for a public site whose team wants the shareable link, never for a private repo or an authenticated preview.
 - **`reliability.sitemap.llms_ignore_paths`**, globs left out of the llms.txt cross-check only (`/tags/*`, `/page/*`). The report collapses five or more gaps under one section into a single note that names this knob; `ignore_paths` also drops the paths from the crawl and the sitemap diff, so use it only for paths the sitemap should not cover either.
+- **`reliability.workers`**, how many pages the four Playwright checks open at once (a count or `50%`). Unset is one per core in CI, so a refresh onto this default makes smoke, e2e, accessibility and broken-links several times faster with no change. Set `1` only if the first run after the refresh shows the audited site rate-limiting or challenging parallel requests.
+- **Three repository variables**, which no schema diff shows because they are not in `.slopstopper.yml`: `SLOPSTOPPER_CHECKS_ON_DEPLOY` (skip the push-to-`main` run of the URL-driven checks where a deploy already runs them), `SLOPSTOPPER_TIMEOUT_MINUTES` (raise each check job's 30-minute limit) and `SLOPSTOPPER_RUNNER` (the runner image, for the weeks after `ubuntu-latest` moves). A hand-edited `runs-on:` an earlier refresh kept wiping becomes that variable. `references/configure.md` "Trim what CI spends" says when each is right; offer the first on a repo whose deploys trigger the checks.
+- **The workflow-failure tracker** closes a recovered workflow's `❌ Workflow Failure:` issue in a daily sweep. An issue still open the morning after a green run is a finding (`slopstopper-triage` has the row); one open for a few hours is not.
 - **`reliability.coverage.cross_cutting_paths`**, escalation triggers for `changed` mode. If a PR-only audit skipped pages that should have been included, this is the lever.
 
 If a previously-failing check started passing after a refresh without any code change, eyeball whether a default got loosened upstream, which the slopstopper changelog flags.
@@ -104,6 +111,22 @@ Two surfaces to scan after a refresh:
 If anything looks unfamiliar, check `Taskfile.ss.yml` for the `desc:` and `summary:` (each shim documents the env vars it forwards). New checks are usually surfaced as part of a new workflow. If a new workflow landed in the diff above, you'll see the matching task here regardless, since `Taskfile.ss.yml` is refreshed wholesale.
 
 If new workflows did land and you want the README badges refreshed to match, re-run `slopstopper badges` and replace the existing Pipeline status block in `README.md`.
+
+### Re-apply the ruleset, if the repo has one
+
+```bash
+ls .github/rulesets/slopstopper.json 2>/dev/null && slopstopper ruleset --check
+```
+
+No file: the repo never made the checks required. Skip this, and offer it at Step 8 if the user has not been asked before.
+
+A file: the repo's ruleset requires the installed checks by name, and a refresh can add, remove or rename one. The installer has already rewritten the file when the list changed (it prints `.github/rulesets/slopstopper.json was rewritten`), but **the ruleset on GitHub still has the old list**. A check that no longer exists stays required there, and every pull request, this refresh's included, waits on it for ever as "Expected — Waiting for status to be reported". So, in this order:
+
+1. Show the user what changed: `git diff .github/rulesets/slopstopper.json` (the `+`/`-` contexts are the checks gained and lost).
+2. Commit the file with the refresh.
+3. Ask before applying, then `slopstopper ruleset --apply` (admin rights; it sends only the list of checks, so a bypass or enforcement set in GitHub's settings stays). A user without admin rights imports the file again under Settings → Rules → Rulesets, or asks someone who has them.
+
+A newly required check blocks the refresh pull request until it is green, which is the point; a check that was *removed* blocks it until step 3 is done, so do step 3 before expecting the pull request to merge.
 
 ### Clean up redundant artefacts
 

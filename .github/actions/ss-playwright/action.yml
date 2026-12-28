@@ -64,7 +64,7 @@ runs:
       # whatever the check's verdict (#565): `actions/cache` saves only when
       # the whole job succeeds, and a red PR re-runs most. On a hit the
       # install step below finds the build present and skips the download.
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       env:
         # A stalled segment download is otherwise abandoned after ten
         # minutes, most of the caller's budget (#566).
@@ -121,7 +121,7 @@ runs:
           # A Playwright older than the runner's OS refuses outright, and a
           # retry or a re-run gets the same answer: say what to change.
           if grep -q "does not support" "$log"; then
-            echo "::error::The installed Playwright does not support this runner's OS (see the line above). Raise it in the lockfile: npm install --save-dev @playwright/test@latest. Until then, set runs-on to the previous image."
+            echo "::error::The installed Playwright does not support this runner's OS (see the line above). Raise it in the lockfile: npm install --save-dev @playwright/test@latest. Until then, run on the previous image: gh variable set SLOPSTOPPER_RUNNER --body ubuntu-24.04"
             exit 1
           fi
           echo "::warning::Playwright browser download attempt ${attempt} failed or stalled after 5 minutes"
@@ -133,7 +133,7 @@ runs:
       # Only after a completed install, and only on a miss: the download is
       # the thing worth keeping, not the check's verdict (#565).
       if: steps.install.outcome == 'success' && steps.cache.outputs.cache-hit != 'true'
-      uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/ms-playwright
         key: ${{ steps.cache.outputs.cache-primary-key }}

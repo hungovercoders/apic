@@ -40,13 +40,19 @@ concurrency:
 jobs:
   cwv:
     name: Core Web Vitals (Lighthouse CI)
+    # A push is skipped where the repo says its deploys run the URL checks
+    # (repository variable SLOPSTOPPER_CHECKS_ON_DEPLOY=true): the pull
+    # request audited this build, and the deploy's own run audits the site
+    # it produced. Docs: docs/architecture/README.md.
     if: |
-      github.event_name == 'pull_request' ||
-      github.event_name == 'push' ||
-      github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'schedule' ||
-      (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success')
-    runs-on: ubuntu-latest
+      (github.event_name != 'deployment_status' ||
+       github.event.deployment_status.state == 'success') &&
+      (github.event_name != 'push' || vars.SLOPSTOPPER_CHECKS_ON_DEPLOY != 'true')
+    runs-on: ${{ vars.SLOPSTOPPER_RUNNER || 'ubuntu-latest' }}
+    # A hung job is stopped here, not at GitHub's six-hour limit. Raise it
+    # for a suite that needs longer with the repository variable
+    # SLOPSTOPPER_TIMEOUT_MINUTES, which a refresh never touches.
+    timeout-minutes: ${{ fromJSON(vars.SLOPSTOPPER_TIMEOUT_MINUTES || '30') }}
 
     steps:
       - name: Checkout code
@@ -89,7 +95,10 @@ jobs:
       - name: Start local server
         if: steps.audit-url.outputs.use_local == 'true'
         run: |
-          slopstopper serve &
+          # Its output goes to a file, which the stop step prints. A server
+          # left holding this step's output open keeps the runner waiting
+          # five seconds after the step has finished.
+          slopstopper serve > "$RUNNER_TEMP/slopstopper-serve.log" 2>&1 &
           echo "SERVER_PID=$!" >> "$GITHUB_ENV"
           for i in $(seq 1 15); do
             if curl -s http://localhost:8080 > /dev/null; then
@@ -116,7 +125,11 @@ jobs:
 
       - name: Stop local server
         if: steps.audit-url.outputs.use_local == 'true' && always()
-        run: kill "$SERVER_PID" || true
+        run: |
+          kill "$SERVER_PID" || true
+          echo "::group::Local server output"
+          cat "$RUNNER_TEMP/slopstopper-serve.log" 2>/dev/null || true
+          echo "::endgroup::"
 
       - name: Upload Lighthouse reports
         if: always()

@@ -14,14 +14,14 @@ The `task ss:hygiene:test` aggregate in Pass A is also what the installed **pre-
 
 **Two passes, in order:**
 
-### Pass A: Static checks (no URL, no build needed, runs in seconds)
+### Pass A: Static checks (no URL, no build and no Docker needed)
 
 Run the two static aggregates first. They cover every static workflow that ships with the install:
 
 ```bash
 npm install                  # pulls merged devDeps once
 task ss:hygiene:test         # docs-size + docs-structure + docs-accuracy + entry-files + csp-exceptions + privacy + complexity
-task ss:security:scan        # SAST + secrets + dependency CVEs + DAST (DAST needs a URL; skip or run it after Pass B)
+task ss:security:scan        # SAST + secrets + dependency CVEs + licences (DAST and API headers need a URL: Pass B)
 ```
 
 Or invoke each shim individually:
@@ -72,6 +72,7 @@ task ss:reliability:accessibility -- http://localhost:8080
 task ss:reliability:cwv           -- http://localhost:8080
 task ss:reliability:seo           -- http://localhost:8080
 task ss:reliability:llms-txt      -- http://localhost:8080    # needs an app/llms.txt
+task ss:reliability:agent-markdown -- http://localhost:8080   # passes with a note until pages offer markdown (opt-in: slopstopper markdown build <dir>)
 task ss:reliability:robots-txt    -- http://localhost:8080    # needs an app/robots.txt
 task ss:reliability:sitemap       -- http://localhost:8080    # crawls vs app/sitemap.xml
 task ss:reliability:broken-links         -- http://localhost:8080
@@ -105,5 +106,20 @@ gh repo view --json repositoryTopics --jq '.repositoryTopics[].name' | grep -qx 
 The `slopstopper` label on issues and PRs needs no setup: every workflow that raises one creates it on first use.
 
 A few checks are CI-only by design (Dependency Review needs GHAS or Dependency Graph; auto-label-pr needs `.github/labeler.yml`). If they fail on the first CI run, hand them to the **`slopstopper-triage`** skill, whose check-by-check table covers them alongside the local checks.
+
+### Offer to make the checks required
+
+Once the first pull request's checks are green, the suite reports but does not block: a red check can still be merged. `slopstopper ruleset` writes a GitHub ruleset that requires every installed check on the default branch. **Offer it; run neither command below unless the user says yes.** It changes who can merge, so it is their decision. Tell them, before they decide:
+
+- applying it needs **admin rights** on the repo, and a **private repo needs a paid GitHub plan** for rulesets;
+- once in force, **nothing reaches the default branch except through a pull request whose checks passed**. A direct push is refused, and so is a bot or release script that pushes to the default branch unless it is given a bypass in the ruleset's settings;
+- every check listed must be green first, or the next pull request cannot merge.
+
+```bash
+slopstopper ruleset            # writes .github/rulesets/slopstopper.json and lists what it requires; changes nothing on GitHub
+slopstopper ruleset --apply    # creates the ruleset with gh
+```
+
+Read the first command's output back: the checks it requires, and any workflow it left out with the reason (a `paths:` filter or a renamed-per-run job on a workflow the adopter edited). Commit the file with the install. If `--apply` is refused (no admin rights, a free plan on a private repo), pass GitHub's message on and point at the import: Settings → Rules → Rulesets → New ruleset → Import a ruleset. A user who wants the file but will import it themselves stops after the first command. If the user says no, write no file: a later refresh would keep rewriting it and telling them to apply it. The detail, including what the adopter may change in the file, is upstream in `docs/runbooks/RULESET.md`.
 
 If anything was green locally but red on CI: that's signal there's an environmental delta (Node version pin, missing env var, file-permissions, OS-specific tool). Diagnose, fix, and add the difference to the local pre-flight for next time.

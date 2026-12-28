@@ -17,7 +17,7 @@ The shape of the fix is one of four things:
 1. **A real finding.** The check is right and the code is wrong. Fix the code.
 2. **A false positive.** The heuristic misfires on this codebase. Suppress narrowly via the check's documented mechanism, always with a `# why` comment.
 3. **A threshold too tight for this repo.** The check is correct but its config isn't. Tune in `.slopstopper.yml`.
-4. **A slopstopper bug.** The check, template, workflow or installer is wrong for every repo, not just this one. Raise it on `hungovercoders/slopstopper` and, if the repo can't wait for the fix, work around it with a `slopstopper-workaround:` marker so the next refresh removes it once the fix ships.
+4. **A slopstopper bug.** The check, template, workflow or installer is wrong for every repo, not just this one. Raise it on `hungovercoders/slopstopper` (a public tracker: show the user the draft and get a yes before filing) and, if the repo can't wait for the fix, work around it with a `slopstopper-workaround:` marker so the next refresh removes it once the fix ships.
 
 Don't apply blanket suppressions and don't loosen thresholds without writing down why. Don't fix slopstopper's bugs silently inside an adopter repo.
 
@@ -68,7 +68,7 @@ Real finding → fix the code. False positive → the check's own suppression me
 
 The suppression table and the config-driven-knob table are in **`references/categorise.md`**.
 
-Slopstopper bug → **`references/upstream.md`**: how to tell, the issue to open (`gh issue create -R hungovercoders/slopstopper --label slopstopper`), and the marker every workaround carries.
+Slopstopper bug → **`references/upstream.md`**: how to tell, the issue to draft and show the user before it is filed (`gh issue create -R hungovercoders/slopstopper`, with no `--label`: only maintainers can set one there), and the marker every workaround carries.
 
 ## Step 5: Per-symptom gotcha table
 

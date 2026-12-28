@@ -11,7 +11,7 @@ If multiple checks fail with the same root cause, batch-fix once and re-run all 
 - **Setting up the AGENTS.md-first docs layout** (`AGENTS.md` under ~2k tokens with explicit "before you X, read Y" routes and a catch-all to `docs/README.md`; `CLAUDE.md` exactly `@AGENTS.md`; every doc under `docs/` routed) → fixes docs-structure + docs-size + docs-accuracy + entry-files together. The `entry-files` report ships a paste-ready fix per rule; the `docs-structure` report names every unrouted doc and the README that should route it. `slopstopper-install` Step 5 has the decide-first recipe (routes only / build / fan out) and the pre-0.15 migration.
 - **Moving the `slopstopper-cli` pin** → if a default tuning was widened upstream, multiple checks go green at once. The CLI is pinned in `mise.toml` (`"pipx:slopstopper-cli"`); bump it with `install.sh --upgrade-cli` (rewrites the pin via `mise use` + installs + commit so CI matches), then re-run the aggregates. Don't install slopstopper-cli globally by hand, because that drifts off the committed pin without updating CI.
 
-The aggregates make this fast: `task ss:hygiene:test` re-runs every hygiene check; `task ss:security:scan` re-runs every security check. Both are just sequenced `slopstopper run …` calls under the hood, so adopters who skip the Taskfile can chain the CLI invocations directly.
+The aggregates make this fast: `task ss:hygiene:test` re-runs every hygiene check; `task ss:security:scan` re-runs every static security check, and with `-- <url>` the URL-driven ones (DAST, API headers) too. Both are just sequenced `slopstopper run …` calls under the hood, so adopters who skip the Taskfile can chain the CLI invocations directly.
 
 ## Step 7: When to delete the check instead of fixing it
 

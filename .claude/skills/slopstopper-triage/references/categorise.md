@@ -49,6 +49,9 @@ Config-driven knobs (no file edit needed beyond `.slopstopper.yml`):
 | `reliability:smoke` | `pages.smoke`, `smoke.og_image_path` | `/`, `/og-image.png` |
 | `reliability:e2e` | `pages.e2e`, `e2e.max_links` | `/`, `25` |
 | `reliability:{accessibility,seo,broken_links}` | `pages.<check>`, `reliability.coverage.<event>` | `/`, hand-list mode |
+| `reliability:seo` | `reliability.seo.min_text_chars` | `50` non-space characters of visible text in the served HTML; `0` turns the assertion off |
+| `reliability:agent-markdown` | `reliability.agent_markdown.require` / `.routes` / `.min_share` / `.max_tokens`; `pages.agent_markdown` | `false` / `[negotiate, link, twin]` / `0.25` / `25000`; `require` is `false`, `true` or `deployed` (required except on a local build) |
+| `reliability:robots-txt` | `reliability.robots_txt.allow_disallow_all` / `.check_links` / `.ai_answers` / `.ai_training` / `.ai_extra_agents` | `false` / `false` / `ignore` / `ignore` / `[]`; the two `ai_*` intents are `allow`, `block` or `ignore` |
 | `hygiene:csp-exceptions` | `headers.source`, `headers.format` | unset (graceful skip) |
 | `hygiene:privacy` | `privacy.page` / `.url` / `.require_link` / `.hosts` | `auto` (first source `privacy.*`) / `auto` / `true` / `[]`; `page: ''` opts out visibly |
 | `hygiene:complexity` | `hygiene.complexity.max_ccn` / `.exclude` | 15 / `[]` (tests and gitignored paths are skipped without it) |

@@ -135,6 +135,15 @@ mise use node@22
 
 Hardcoding inside `ss-reliability-*.yml` workflow files still works but gets wiped on `install.sh` re-run, so avoid it unless you have a reason.
 
+### Trim what CI spends (optional)
+
+Four settings, none needed for a green first PR. The three variables are repository variables, not files, so a refresh keeps them; setting one needs admin on the repo, so ask the user first.
+
+- **`SLOPSTOPPER_CHECKS_ON_DEPLOY`.** Each URL-driven check runs on pull requests, on pushes to `main`, on a schedule and after a deploy. Where a deploy triggers them, the push run audits a build the pull request already audited. Set it only when that is true of this repo: `ss-cloudflare-deployed.yml` was installed and `urls.production` is set, or the host raises GitHub `deployment_status` events (check a merged commit for runs with that event). Then `gh variable set SLOPSTOPPER_CHECKS_ON_DEPLOY --body true`, and after the next merge confirm the push runs show `skipped` and the deploy's runs appear. Set it anywhere else and `main` is audited only on the schedule.
+- **`SLOPSTOPPER_TIMEOUT_MINUTES`.** Every check job stops after 30 minutes. Set it (`--body 60`) only for a suite that legitimately needs longer; a timeout on a small site is a hang to fix.
+- **`SLOPSTOPPER_RUNNER`.** The image every check job runs on, `ubuntu-latest` by default. Set it (`--body ubuntu-24.04`) only while a tool has not caught up with a new `ubuntu-latest`, and unset it afterwards. Never edit `runs-on` in a workflow: a refresh rewrites it.
+- **`reliability.workers`** in `.slopstopper.yml`. In CI the four Playwright checks open one page per core. Leave it unset unless the audited site rate-limits or challenges parallel requests, then set `1`.
+
 ## Step 6: Surface what's installed via README badges
 
 After the workflows are live, surface them in the target's README. One GitHub Actions badge per `ss-*.yml` workflow plus a "powered by slopstopper" advert badge gives anyone landing on the repo an instant sense of what's being checked and that the gates are real.

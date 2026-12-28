@@ -8,14 +8,11 @@ name: SlopStopper · Hygiene - Entry-File Budget Check
 # Docs: docs/hygiene/README.md.
 
 on:
+  # Every pull request, with no `paths:` filter: a workflow that starts
+  # only on some pull requests cannot be a required check, because the
+  # others would wait for it for ever (`slopstopper ruleset`). The job
+  # takes seconds.
   pull_request:
-    paths:
-      - 'README.md'
-      - 'AGENTS.md'
-      - 'CLAUDE.md'
-      - 'docs/README.md'
-      - '.slopstopper.yml'
-      - '.github/workflows/ss-hygiene-entry-files-check.yml'
   push:
     branches: [main]
     paths:
@@ -40,7 +37,11 @@ concurrency:
 jobs:
   check-entry-files:
     name: Entry-File Budget Check
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SLOPSTOPPER_RUNNER || 'ubuntu-latest' }}
+    # A hung job is stopped here, not at GitHub's six-hour limit. Raise it
+    # for a suite that needs longer with the repository variable
+    # SLOPSTOPPER_TIMEOUT_MINUTES, which a refresh never touches.
+    timeout-minutes: ${{ fromJSON(vars.SLOPSTOPPER_TIMEOUT_MINUTES || '30') }}
 
     steps:
       - name: Checkout code

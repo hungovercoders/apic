@@ -1,6 +1,6 @@
 ---
 name: slopstopper-install
-description: Install slopstopper into a repo for the first time OR refresh an existing slopstopper install. Use when a user asks to add slopstopper, install the slopstopper quality suite, refresh slopstopper, upgrade slopstopper, pull in new slopstopper checks, see what's new in slopstopper, or tailor which checks apply to a UI / API / library repo. Covers pre-flight, picking a project-shape profile, install command, idempotent re-run on existing installs, post-install URL config, AGENTS.md-first docs layout setup, README badges, customizations that get wiped on refresh, new-knob discovery, and a local-first verification loop that closes every check before pushing. For per-check failure diagnosis use the slopstopper-triage skill.
+description: Install slopstopper into a repo for the first time OR refresh an existing slopstopper install. Use when a user asks to add slopstopper, install the slopstopper quality suite, refresh slopstopper, upgrade slopstopper, pull in new slopstopper checks, see what's new in slopstopper, make the slopstopper checks required before a merge (a GitHub ruleset), or tailor which checks apply to a UI / API / library repo. Covers pre-flight, picking a project-shape profile, install command, idempotent re-run on existing installs, post-install URL config, AGENTS.md-first docs layout setup, README badges, customizations that get wiped on refresh, new-knob discovery, and a local-first verification loop that closes every check before pushing. For per-check failure diagnosis use the slopstopper-triage skill.
 ---
 
 
@@ -24,7 +24,7 @@ ls .slopstopper.yml .ss/.workflows-installed 2>/dev/null
 
 ## What slopstopper is, in three lines
 
-A Python CLI plus GitHub Actions workflows that run security, hygiene and reliability checks on every PR. One command to install into any repo. The `slopstopper-cli` Python package owns every check's logic. Every workflow boils down to `slopstopper run <category>:<check>` (runs the check, writes `.ss/reports/`) and `slopstopper emit <category>:<check> --target {pr-comment,issue}` (posts the result). The install lands ~31 workflows, pins the CLI via **mise** (`mise.toml`), merges devDeps into `package.json` (or creates a minimal one), seeds `.slopstopper.yml`, and creates a `Taskfile.yml` if the target has none. Don't run it blind.
+A Python CLI plus GitHub Actions workflows that run security, hygiene and reliability checks on every PR. One command to install into any repo. The `slopstopper-cli` Python package owns every check's logic. Every workflow boils down to `slopstopper run <category>:<check>` (runs the check, writes `.ss/reports/`) and `slopstopper emit <category>:<check> --target {pr-comment,issue}` (posts the result). The install lands ~32 workflows, pins the CLI via **mise** (`mise.toml`), merges devDeps into `package.json` (or creates a minimal one), seeds `.slopstopper.yml`, and creates a `Taskfile.yml` if the target has none. Don't run it blind.
 
 ## The playbook
 
@@ -36,16 +36,16 @@ A Python CLI plus GitHub Actions workflows that run security, hygiene and reliab
 | **4. Configure** | `.slopstopper.yml`: profile, `urls.production` / `urls.preview`, page lists, the four API checks (inert until `api.*` is set, so this is the highest-value step on an API repo; under `ui` they install only once the repo shows an API, so re-run the installer after setting `api.*`), hygiene thresholds, Node version. | `references/configure.md` |
 | **5. Docs layout (AGENTS.md first)** | If keeping the docs checks: `AGENTS.md` carries what most tasks need under ~2k tokens with explicit routes, `CLAUDE.md` is `@AGENTS.md`, `docs/README.md` is the map, every doc routed. Decide routes-only / build / fan-out first; paste-ready scaffolds and fixes. | `references/map-pattern.md` |
 | **6. Badges** | `slopstopper badges` → the README block. | `references/configure.md` |
-| **Refresh-only** | Diff installed workflows against upstream, re-apply the customizations the installer wipes, move the CLI pin, spot new knobs and new checks, clean up obsolete artefacts, remove workarounds whose upstream issue is closed. | `references/refresh.md` |
+| **Refresh-only** | Diff installed workflows against upstream, re-apply the customizations the installer wipes, move the CLI pin, spot new knobs and new checks, re-apply the ruleset if the repo has one, clean up obsolete artefacts, remove workarounds whose upstream issue is closed. | `references/refresh.md` |
 | **7. Verify locally** | Pass A (static, seconds) then Pass B (needs a URL). Get **every check green locally before pushing**, so CI confirms rather than discovers. Hand off to `slopstopper-triage` for any red check. | `references/verify.md` |
-| **8. Push** | Own branch, own commit, watch the confirmation pass. Confirm the `slopstopper` repo topic landed. | `references/verify.md` |
+| **8. Push** | Own branch, own commit, watch the confirmation pass. Confirm the `slopstopper` repo topic landed. Once CI is green, **offer** to make the checks required before a merge (`slopstopper ruleset`); never apply it unasked, because it changes who can merge. | `references/verify.md` |
 
 ## Step 9: When NOT to install slopstopper
 
 Say so plainly if:
 
 - The target has no CI at all and the user only wants one check. Point them at `pipx install slopstopper-cli` and a single `slopstopper run …` instead.
-- It's a one-file script or library where 31 workflows is overkill (`--profile library` still ships 14).
+- It's a one-file script or library where 32 workflows is overkill (`--profile library` still ships 14).
 - It's a **private repo with a tight CI-minutes budget**. Actions minutes are free on public repos and billed on private ones; the dynamic checks (Playwright, Lighthouse, ZAP-in-Docker) are the expensive ones. Call the cost out and let the user decide (Step 1.12 in `references/preflight.md`).
 
 ## Step 10: When to hand off

@@ -18,12 +18,19 @@ inputs:
     description: Python to put on PATH (mise's pipx backend needs one)
     required: false
     default: '3.11'
+  tools:
+    description: >-
+      Scanners this job runs, space-separated (gitleaks, semgrep, trivy).
+      Each is installed at the version install-tool.sh pins, and a release
+      binary is checked against its SHA-256 first.
+    required: false
+    default: ''
 
 runs:
   using: composite
   steps:
     - name: Set up Python
-      uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: ${{ inputs.python-version }}
 
@@ -32,12 +39,25 @@ runs:
       # from mise.toml and puts them on PATH for later steps. The pins live in
       # mise.toml ([tools]); mise resolves them per-repo, so CI and local runs
       # share one version.
-      uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+      uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
     - name: Install slopstopper-cli from source (slopstopper.dev only)
       # In the slopstopper repo the CLI runs from source (HEAD) and mise.toml
       # carries no slopstopper-cli pin, so this step installs it editable.
-      # Adopter repos skip it (no cli/ source) and use the mise-pinned wheel.
-      if: ${{ hashFiles('cli/pyproject.toml') != '' }}
+      # Adopter repos skip it and use the mise-pinned wheel. The test is for
+      # slopstopper's own package, not for any cli/pyproject.toml: an
+      # adopter's monorepo can have a Python package of its own under cli/,
+      # which this step would otherwise pip-install in every job.
+      if: ${{ hashFiles('cli/slopstopper/__init__.py') != '' }}
       shell: bash
       run: pip install -e ./cli
+
+    - name: Install the pinned scanners this job runs
+      # install-tool.sh, beside this file, is the one place a scanner's
+      # version and checksum are written. No workflow downloads a tool itself.
+      if: ${{ inputs.tools != '' }}
+      shell: bash
+      env:
+        SS_TOOLS: ${{ inputs.tools }}
+      # Unquoted on purpose: the input is a space-separated list.
+      run: bash "$GITHUB_ACTION_PATH/install-tool.sh" $SS_TOOLS

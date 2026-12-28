@@ -16,7 +16,9 @@ name: SlopStopper · PR Summary
 # does not support globs. Add a row when you add a check workflow.
 #
 # Permissions note: `workflow_run` runs in the base-repo context with a
-# token that can write PR comments even for fork PRs. It never checks out
+# token that can write PR comments even for fork PRs. GitHub leaves the
+# event's pull-request list empty for a fork, so `slopstopper summary`
+# finds the PR from the run's head commit. It never checks out
 # or executes PR code and only reads run conclusions via the API, so the
 # usual `pull_request_target` footgun doesn't apply here.
 
@@ -39,6 +41,7 @@ on:
       - "SlopStopper · Broken Links Check"
       - "SlopStopper · Core Web Vitals"
       - "SlopStopper · llms.txt Check"
+      - "SlopStopper · Agent Markdown Check"
       - "SlopStopper · robots.txt Check"
       - "SlopStopper · SEO Metatag Check"
       - "SlopStopper · sitemap Check"
@@ -70,8 +73,18 @@ jobs:
     # This job only runs for a pull request. A push to main has no PR to
     # comment on, and `slopstopper summary` would exit 0 in that case
     # anyway, so the condition just skips the job entirely.
-    if: github.event.workflow_run.event == 'pull_request'
-    runs-on: ubuntu-latest
+    #
+    # A check dispatched on a PR's branch (the preview checks
+    # ss-cloudflare-deployed.yml starts once the preview is up) finishes
+    # with the event `workflow_dispatch`. Without the second clause its
+    # result never re-rendered the summary, which stayed on ⏳, or stayed
+    # green over a preview check that went on to fail.
+    if: >
+      github.event.workflow_run.event == 'pull_request' ||
+      (github.event.workflow_run.event == 'workflow_dispatch' &&
+       github.event.workflow_run.head_branch != github.event.repository.default_branch)
+    runs-on: ${{ vars.SLOPSTOPPER_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code

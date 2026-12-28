@@ -24,7 +24,7 @@ jobs:
     # A fork's token is read-only on pull_request, so it cannot add labels.
     # Skip rather than fail: a maintainer labels those by hand.
     if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SLOPSTOPPER_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 2
     steps:
       - name: Label PR based on changed files

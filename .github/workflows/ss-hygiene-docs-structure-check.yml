@@ -7,12 +7,11 @@ name: SlopStopper · Hygiene - Documentation Structure Check
 # Docs: docs/hygiene/README.md.
 
 on:
+  # Every pull request, with no `paths:` filter: a workflow that starts
+  # only on some pull requests cannot be a required check, because the
+  # others would wait for it for ever (`slopstopper ruleset`). The job
+  # takes seconds.
   pull_request:
-    paths:
-      - 'docs/**'
-      - 'AGENTS.md'
-      - '.slopstopper.yml'
-      - '.github/workflows/ss-hygiene-docs-structure-check.yml'
   push:
     branches:
       - main
@@ -36,7 +35,11 @@ concurrency:
 
 jobs:
   check-docs-structure:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SLOPSTOPPER_RUNNER || 'ubuntu-latest' }}
+    # A hung job is stopped here, not at GitHub's six-hour limit. Raise it
+    # for a suite that needs longer with the repository variable
+    # SLOPSTOPPER_TIMEOUT_MINUTES, which a refresh never touches.
+    timeout-minutes: ${{ fromJSON(vars.SLOPSTOPPER_TIMEOUT_MINUTES || '30') }}
 
     steps:
       - name: Checkout code

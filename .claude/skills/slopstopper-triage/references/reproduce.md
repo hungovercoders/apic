@@ -31,12 +31,13 @@
 | `ss-reliability-core-web-vitals.yml` | `task ss:reliability:cwv -- <URL>` | `slopstopper run reliability:cwv <URL>` | ✓ | ✓ | – |
 | `ss-reliability-seo-check.yml` | `task ss:reliability:seo -- <URL>` | `slopstopper run reliability:seo <URL>` | ✓ | ✓ | – |
 | `ss-reliability-llms-txt-check.yml` | `task ss:reliability:llms-txt -- <URL>` | `slopstopper run reliability:llms-txt <URL>` | ✓ | ✓ | – |
+| `ss-reliability-agent-markdown-check.yml` | `task ss:reliability:agent-markdown -- <URL>` | `slopstopper run reliability:agent-markdown <URL>` | ✓ | ✓ | – |
 | `ss-reliability-robots-txt-check.yml` | `task ss:reliability:robots-txt -- <URL>` | `slopstopper run reliability:robots-txt <URL>` | ✓ | ✓ | – |
 | `ss-reliability-sitemap-check.yml` | `task ss:reliability:sitemap -- <URL>` | `slopstopper run reliability:sitemap <URL>` | ✓ | ✓ | – |
 | `ss-reliability-broken-links-check.yml` | `task ss:reliability:broken-links -- <URL>` | `slopstopper run reliability:broken-links <URL>` | ✓ | ✓ | – |
 | `ss-reliability-api-health-check.yml` | `task ss:reliability:api-health -- <URL>` | `slopstopper run reliability:api-health <URL>` | ✓ | – (never builds locally) | – |
 | `ss-reliability-api-latency-check.yml` | `task ss:reliability:api-latency -- <URL>` | `slopstopper run reliability:api-latency <URL>` | ✓ | – (never builds locally) | – |
-| `ss-workflow-failure-issue.yml` | (CI-only, operational, runs on workflow_run) | – | – | – | – |
+| `ss-workflow-failure-issue.yml` | (CI-only, operational: raises on a failed workflow_run, closes recovered issues in a daily sweep) | – | – | – | – |
 
 For dynamic checks (`URL ✓`): pass the URL as a bare-positional arg after `--` (Task) or directly (CLI). Pointing at `http://localhost:8080` with `slopstopper serve` serving the built site is the fastest local loop.
 

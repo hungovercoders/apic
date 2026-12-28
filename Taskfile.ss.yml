@@ -71,7 +71,9 @@ tasks:
       meta description, canonical, viewport, OpenGraph (og:title /
       description / type / url / image) and Twitter Card (twitter:card
       / title / description / image). Also HEAD-checks og:image to
-      confirm it is reachable and returns image/* content.
+      confirm it is reachable and returns image/* content, and asserts the
+      page's text is in the served HTML, not only there after JavaScript
+      runs (`reliability.seo.min_text_chars`).
 
       Configuration (environment variables; SEO_PAGES is also read
       from .slopstopper.yml's `pages.seo`):
@@ -81,6 +83,8 @@ tasks:
         SEO_VERIFY_OG_IMAGE   - 0 to skip HEAD-fetching og:image (default: 1)
         SEO_OG_IMAGE_BASE     - rewrite absolute og:image / twitter:image
                                 origin to this base before HEAD-checking
+        SEO_MIN_TEXT_CHARS    - visible text a served page must carry, in
+                                characters (default: 50; 0 turns it off)
 
       Usage:
         task ss:reliability:seo -- https://your-site.example.com
@@ -188,6 +192,36 @@ tasks:
     cmds:
       - slopstopper run reliability:llms-txt -- {{.CLI_ARGS}}
 
+  reliability:agent-markdown:
+    desc: Check each page offers a sound markdown version of itself for AI agents
+    summary: |
+      Asks each page for markdown three ways (`Accept: text/markdown`, a
+      `<link rel="alternate" type="text/markdown">` in the head, a `.md`
+      twin) and checks that what comes back is the page: not HTML, not
+      empty, carrying the page's heading and most of its text. Reports the
+      tokens each page costs an agent. A markdown version that is offered
+      and broken fails; a page that offers none is a note unless `require`
+      says otherwise.
+
+      Configuration (environment variables; routes / min_share / max_tokens
+      are read from .slopstopper.yml's `reliability.agent_markdown`):
+        AGENT_MARKDOWN_TEST_URL  - base URL to audit (required)
+        AGENT_MARKDOWN_PAGES     - comma-separated paths (default: pages.agent_markdown, then pages.seo)
+        AGENT_MARKDOWN_REQUIRE   - false | true | deployed
+
+      Flags:
+        --pages /,/docs          - the pages to ask
+        --require MODE           - false: a page without markdown is a note;
+                                   true: it fails; deployed: it fails except
+                                   on a local build
+        --routes negotiate,link,twin - which routes to try, in order
+
+      Usage:
+        task ss:reliability:agent-markdown -- https://your-site.example.com
+        task ss:reliability:agent-markdown -- https://your-site.example.com --require true
+    cmds:
+      - slopstopper run reliability:agent-markdown -- {{.CLI_ARGS}}
+
   reliability:robots-txt:
     desc: Audit robots.txt for discoverability + accidental de-indexing on a live URL
     summary: |
@@ -197,16 +231,20 @@ tasks:
       from search. The hard-fail bar is scoped to real damage (reachable,
       non-empty, no blanket disallow, at least one `Sitemap:`); the text/plain
       content-type and a stray `Llms:` line (not a directive; Lighthouse
-      scores it 0) are advisory notes.
+      scores it 0) are advisory notes. The report lists which known AI
+      agents the file disallows; `ai_answers` / `ai_training` (allow, block
+      or ignore) decide whether that fails.
 
-      Configuration (environment variables; allow_disallow_all / check_links
-      are also read from .slopstopper.yml's `reliability.robots_txt`):
+      Configuration (environment variables; allow_disallow_all, check_links,
+      ai_answers, ai_training and ai_extra_agents are also read from
+      .slopstopper.yml's `reliability.robots_txt`):
         ROBOTS_TXT_TEST_URL  - base URL to audit (required)
         ROBOTS_TXT_PATH      - path to the file (default: /robots.txt)
 
       Flags:
         --check-links         - HEAD-verify Sitemap: targets resolve
         --allow-disallow-all  - permit a blanket `Disallow: /` without failing
+        --ai-answers / --ai-training {allow,block,ignore}
 
       Usage:
         task ss:reliability:robots-txt -- https://your-site.example.com
@@ -583,18 +621,26 @@ tasks:
       - slopstopper run security:https -- {{.CLI_ARGS}}
 
   security:scan:
-    desc: Run full security scan suite (SAST + vulnerabilities + licences + DAST + API headers + secrets)
+    desc: Run the security scans (SAST + vulnerabilities + licences + secrets; add `-- <url>` for DAST + API headers too)
+    # With no argument: the four static scans, which need no URL, no build
+    # and no Docker. With a target after `--`, DAST and api-headers run
+    # against it as well, as their own shims would.
+    #   task ss:security:scan
+    #   task ss:security:scan -- https://staging.example.com
     # Runs every scan even when an earlier one fails. sast exits 1 on
     # findings, and a sequential `task:` list would stop there and never
     # reach secrets. Calls the CLI the way each shim does and exits with
-    # the worst code: 2 (couldn't run) > 1 > 0. A target passed after `--`
-    # goes to dast and api-headers, as their shims pass it; the other
-    # four take no arguments and would reject it.
-    #   task ss:security:scan -- https://staging.example.com
+    # the worst code: 2 (couldn't run) > 1 > 0.
     cmds:
       - |
         worst=0
-        for check in sast vulnerability:all licences dast api-headers secrets; do
+        checks="sast vulnerability:all licences secrets"
+        if [ -n "{{.CLI_ARGS}}" ]; then
+          checks="$checks dast api-headers"
+        else
+          echo "ℹ️  Static scans only. For DAST and API headers too: task ss:security:scan -- <url>"
+        fi
+        for check in $checks; do
           code=0
           # `|| code=$?` is needed because Task's shell exits on a failure.
           case "$check" in

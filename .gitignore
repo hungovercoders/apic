@@ -37,8 +37,11 @@ test-results/
 node_modules/
 # slopstopper's Claude Code skills are installed at project level so every
 # contributor benefits. If you've added .claude/* to .gitignore above,
-# these negations keep the skills tracked.
-!.claude/
+# these negations keep the skills tracked. They reach no further than
+# .claude/skills/: a line here that re-included .claude/ itself would
+# un-ignore everything in it, local settings included. So `.claude/`
+# (the directory, not its contents) keeps the skills ignored too, and
+# the installer says so.
 !.claude/skills/
 !.claude/skills/**
 # slopstopper end

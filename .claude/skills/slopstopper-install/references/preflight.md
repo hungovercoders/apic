@@ -4,11 +4,11 @@
 
 ## Step 1: Pre-flight: read the target repo before installing
 
-**First: what shape is this repo?** Ask before anything else, because it decides which checks are even relevant. The nine browser-and-SEO reliability checks (smoke, E2E, accessibility, Core Web Vitals, SEO, broken links, llms.txt, robots.txt, sitemap) assume HTML, a DOM and a public web surface. On an HTTP API they don't no-op. They build and audit nothing and go **red**. Pick a profile up front:
+**First: what shape is this repo?** Ask before anything else, because it decides which checks are even relevant. The ten browser-and-SEO reliability checks (smoke, E2E, accessibility, Core Web Vitals, SEO, broken links, llms.txt, agent markdown, robots.txt, sitemap) assume HTML, a DOM and a public web surface. On an HTTP API they don't no-op. They build and audit nothing and go **red**. Pick a profile up front:
 
 | Shape | Profile | Install with | Gets |
 | ----- | ------- | ------------ | ---- |
-| Serves HTML to a browser | `ui` (default) | `bash install.sh` | everything (28 checks; 24 until the repo has an API) |
+| Serves HTML to a browser | `ui` (default) | `bash install.sh` | everything (29 checks; 25 until the repo has an API) |
 | JSON/gRPC API, no browser surface | `api` | `bash install.sh --profile api` | the static layer, the four API checks (`api-health`, `api-latency`, `api-headers`, `openapi`), the HTTPS redirect check and DAST via ZAP's OpenAPI mode; no browser checks (18 checks) |
 | Library, CLI or package, nothing deployed | `library` | `bash install.sh --profile library` | the static layer only (11 checks) |
 
@@ -32,7 +32,9 @@ Then, whatever the shape, learn enough about the target to predict where it'll b
    ```
    to the existing Taskfile.
 
-2. **Does the target already have GitHub Actions workflows?** Slopstopper adds up to 31 new `ss-*.yml` workflows (32 on a Cloudflare repo, which also gets `ss-cloudflare-deployed.yml`). That is 28 checks on `ui` (24 until the repo shows an API, since the four API checks are held back; 18 under `--profile api`, 11 under `--profile library`) plus three that ship under every profile: `ss-pr-summary.yml` (the single status comment), `ss-workflow-failure-issue.yml` (raises an issue when a check fails on main) and the doc-updater. They're all `ss-`-prefixed so they group in the Actions UI, but the user should know they're getting that many checks running on every PR.
+2. **Does the target already have GitHub Actions workflows?** Slopstopper adds up to 32 new `ss-*.yml` workflows (33 on a Cloudflare repo, which also gets `ss-cloudflare-deployed.yml`). That is 29 checks on `ui` (25 until the repo shows an API, since the four API checks are held back; 18 under `--profile api`, 11 under `--profile library`) plus three that ship under every profile: `ss-pr-summary.yml` (the single status comment), `ss-workflow-failure-issue.yml` (raises an issue when a check fails on main) and the doc-updater. They're all `ss-`-prefixed so they group in the Actions UI, but the user should know they're getting that many checks running on every PR.
+
+   **What is the default branch?** `git symbolic-ref --short refs/remotes/origin/HEAD`. The workflows run on pushes to it and raise their issues for it. Where it is not `main` the installer writes its name into the workflows it copies and prints `Default branch is …`; where it cannot read the branch and the repo has no `main`, it warns, and `git remote set-head origin --auto` followed by a re-run fixes that. After a default-branch rename, re-run the installer.
 
 3. **What `engines.node` does the target need?** Node is pinned in `mise.toml` (`[tools] node`), so mise installs it locally and the workflows get the same version from that pin via `jdx/mise-action` (no `setup-node` step, no repo variable). `install.sh` seeds `node = "20"` on first install and leaves any existing node pin / `.node-version` / `.nvmrc` alone. If the target needs Node 22+ (Astro 6, recent Next, SvelteKit), run `mise use node@22`. That pin is the one source of truth and survives `install.sh` re-runs.
 
@@ -52,6 +54,6 @@ Then, whatever the shape, learn enough about the target to predict where it'll b
 
 11. **Does the target already have a `.github/labeler.yml`?** Slopstopper ships the auto-label workflow (`ss-hygiene-auto-label-pr.yml`) but not the config, because labels are repo-specific. Without one, the check errors with `The config file was not found`. Plan to ship a labeler config mapping the target's directory structure to labels.
 
-12. **Is the target a private repo?** Flag two things, not one. First, some workflows post issues, comments, and PR labels, so they need `issues: write`, `pull-requests: write` permissions. That is usually fine, but check if the org restricts it. Second, and more important: **GitHub Actions minutes are free on public repos but billed on private ones.** The full suite runs up to 28 checks on every PR (23 on a `ui` repo with no API), and the scheduled reliability/smoke runs add recurring minutes on top of that. The heavier dynamic checks (Playwright, Lighthouse CI, ZAP-in-Docker) are the expensive ones. On a public repo this is a non-issue; on a private repo with a tight minutes budget, slopstopper may not be a good fit as-is. Call the cost out explicitly during pre-flight so the user decides with eyes open. Consider a partial adoption (Step 9) rather than the full suite.
+12. **Is the target a private repo?** Flag two things, not one. First, some workflows post issues, comments, and PR labels, so they need `issues: write`, `pull-requests: write` permissions. That is usually fine, but check if the org restricts it. Second, and more important: **GitHub Actions minutes are free on public repos but billed on private ones.** The full suite runs up to 29 checks on every PR (24 on a `ui` repo with no API), and the scheduled reliability/smoke runs add recurring minutes on top of that. The heavier dynamic checks (Playwright, Lighthouse CI, ZAP-in-Docker) are the expensive ones. On a public repo this is a non-issue; on a private repo with a tight minutes budget, slopstopper may not be a good fit as-is. Call the cost out explicitly during pre-flight so the user decides with eyes open. Consider a partial adoption (Step 9) rather than the full suite.
 
 Report what you found to the user before running the installer. The Node-version question and the deploy-model question together drive the largest chunk of first-PR red checks, so call them out specifically.

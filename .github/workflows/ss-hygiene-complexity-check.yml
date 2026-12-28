@@ -28,7 +28,11 @@ concurrency:
 jobs:
   complexity-check:
     name: Check Code Complexity with Lizard
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SLOPSTOPPER_RUNNER || 'ubuntu-latest' }}
+    # A hung job is stopped here, not at GitHub's six-hour limit. Raise it
+    # for a suite that needs longer with the repository variable
+    # SLOPSTOPPER_TIMEOUT_MINUTES, which a refresh never touches.
+    timeout-minutes: ${{ fromJSON(vars.SLOPSTOPPER_TIMEOUT_MINUTES || '30') }}
 
     steps:
       - name: Checkout code
@@ -38,12 +42,9 @@ jobs:
         # Python, the mise-pinned toolchain (task, node, slopstopper-cli) and,
         # in the slopstopper repo only, the CLI from source. One local
         # composite action; install.sh copies it in next to the workflows.
+        # Lizard comes with the CLI, as its one runtime dependency, at the
+        # version the CLI pins. The check runs it from the CLI's own Python.
         uses: ./.github/actions/ss-setup
-
-      - name: Install Lizard
-        run: |
-          pip install --upgrade pip
-          pip install lizard
 
       - name: Run complexity analysis
         id: check
